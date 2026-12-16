@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.local/
+*.sqlite*
+*.pem
+*.key
+.env*
+.DS_Store

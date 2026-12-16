@@ -1,0 +1,2 @@
+<Host name="investment.zhongjiehuang.com" appBase="/opt/investment/current/tomcat"
+      deployOnStartup="true" autoDeploy="false" unpackWARs="false" deployXML="false"/>

@@ -1,0 +1,125 @@
+{
+  "primary": {
+    "release": "10faf792c370299b",
+    "counts": {
+      "strategy_editions": 6,
+      "strategy_decisions": 7,
+      "strategy_orders": 0,
+      "strategy_reviews": 0,
+      "adaptive_forecasts": 5,
+      "adaptive_outcomes": 0,
+      "operating_hypotheses": 4,
+      "operating_checks": 1,
+      "snapshots": 2,
+      "method_cases": 9,
+      "method_views": 36,
+      "method_actual": 0,
+      "method_trials": 0,
+      "method_events": 0,
+      "world_observations": 27,
+      "world_hypotheses": 7,
+      "world_checks": 0
+    },
+    "meta": {
+      "deployed_paper_policy": "paper-us-v2.2",
+      "strategy_cash": 100000.0,
+      "strategy_latest": "c4f59e12719b4921003b0c80"
+    },
+    "jobs": [
+      [
+        "c33eeea26380e1d48a02b1eb",
+        "partial",
+        1
+      ],
+      [
+        "c9dbbcb1a06c65305d441c19",
+        "partial",
+        1
+      ],
+      [
+        "f5911cecff2a1db61f3597d1",
+        "partial",
+        1
+      ]
+    ]
+  },
+  "restart_exercised": true,
+  "restart_preserved": true,
+  "backup_sha256": "ad0371376523c0cc75f2c510c9aad143a683746dbeefd6b87356fe334da56ac0",
+  "replica_matches": true,
+  "restore": {
+    "release": "10faf792c370299b",
+    "rollback_release": "937fcbda9e8b593a",
+    "restore_equal": true,
+    "old_approval_blocked": true,
+    "restart_idempotent": true,
+    "cash": 100000.0,
+    "forecast_snapshots": 5,
+    "orders": 0,
+    "counts": {
+      "datasets": 2,
+      "snapshots": 2,
+      "jobs": 4,
+      "bars": 2508,
+      "trades": 0,
+      "reviews": 0,
+      "strategy_editions": 6,
+      "strategy_decisions": 7,
+      "strategy_reviews": 0,
+      "strategy_jobs": 3,
+      "strategy_orders": 0,
+      "strategy_marks": 0,
+      "strategy_forecasts": 10,
+      "strategy_outcomes": 0,
+      "adaptive_decisions": 5,
+      "adaptive_forecasts": 5,
+      "adaptive_publications": 5,
+      "adaptive_endpoints": 0,
+      "adaptive_attempts": 0,
+      "adaptive_outcomes": 0,
+      "adaptive_guesses": 0,
+      "adaptive_prices": 56,
+      "adaptive_cohorts": 1,
+      "adaptive_models": 0,
+      "adaptive_events": 0,
+      "operating_hypotheses": 4,
+      "operating_checks": 1,
+      "v2_forward_marks": 0,
+      "strategy_execution_opens": 16428,
+      "method_decisions": 1,
+      "method_cohorts": 1,
+      "method_cases": 9,
+      "method_views": 36,
+      "method_prices": 40,
+      "method_windows": 0,
+      "method_actual": 0,
+      "method_trials": 0,
+      "method_events": 0,
+      "method_attempts": 0,
+      "world_observations": 27,
+      "world_hypotheses": 7,
+      "world_checks": 0,
+      "world_attempts": 0,
+      "world_editions": 1,
+      "world_coverage": 9,
+      "world_current": 27,
+      "world_conflicts": 0
+    }
+  },
+  "web_and_worker_healthy": true,
+  "primary_timers": [
+    "active",
+    "active"
+  ],
+  "edge_services": [
+    "active",
+    "active"
+  ],
+  "pre_integration_rollback_exercise": {
+    "release": "dc2830949ab04f20",
+    "rollback_release": "7c5c78f124ca9f22",
+    "restore_equal": true,
+    "old_approval_blocked": true,
+    "restart_idempotent": true
+  }
+}

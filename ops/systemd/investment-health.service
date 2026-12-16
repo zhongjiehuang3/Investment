@@ -1,0 +1,11 @@
+[Unit]
+Description=Probe the Investment database and research worker
+[Service]
+Type=oneshot
+User=investment
+EnvironmentFile=/etc/investment/mysql.env
+ExecStart=/usr/bin/python3 /opt/investment/current/ops/health.py
+ProtectSystem=strict
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes

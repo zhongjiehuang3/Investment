@@ -1,0 +1,14 @@
+[Unit]
+Description=Local connection from shared Tomcat to Investment
+
+[Socket]
+ListenStream=/run/investment-wsgi.sock
+SocketUser=root
+SocketGroup=tomcat
+SocketMode=0660
+Accept=no
+Backlog=2
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

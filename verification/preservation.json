@@ -1,0 +1,95 @@
+{
+  "all_preexisting_rows_verified_by_sha256": true,
+  "scope": "historical datasets, research, simulations, learning and decisions",
+  "tables": {
+    "adaptive_events": {
+      "original": 0,
+      "current": 0
+    },
+    "adaptive_forecasts": {
+      "original": 5,
+      "current": 5
+    },
+    "adaptive_models": {
+      "original": 0,
+      "current": 0
+    },
+    "adaptive_outcomes": {
+      "original": 0,
+      "current": 0
+    },
+    "adaptive_publications": {
+      "original": 5,
+      "current": 5
+    },
+    "changes": {
+      "original": 3,
+      "current": 3
+    },
+    "datasets": {
+      "original": 2,
+      "current": 2
+    },
+    "hypotheses": {
+      "original": 0,
+      "current": 0
+    },
+    "notes": {
+      "original": 0,
+      "current": 0
+    },
+    "operating_checks": {
+      "original": 1,
+      "current": 1
+    },
+    "operating_hypotheses": {
+      "original": 4,
+      "current": 4
+    },
+    "reviews": {
+      "original": 0,
+      "current": 0
+    },
+    "snapshots": {
+      "original": 2,
+      "current": 2
+    },
+    "strategy_decisions": {
+      "original": 6,
+      "current": 7
+    },
+    "strategy_editions": {
+      "original": 6,
+      "current": 6
+    },
+    "strategy_forecasts": {
+      "original": 10,
+      "current": 10
+    },
+    "strategy_marks": {
+      "original": 0,
+      "current": 0
+    },
+    "strategy_orders": {
+      "original": 0,
+      "current": 0
+    },
+    "strategy_outcomes": {
+      "original": 0,
+      "current": 0
+    },
+    "strategy_reviews": {
+      "original": 0,
+      "current": 0
+    },
+    "trades": {
+      "original": 0,
+      "current": 0
+    },
+    "v2_forward_marks": {
+      "original": 0,
+      "current": 0
+    }
+  },
+  "preserved": 44
+}

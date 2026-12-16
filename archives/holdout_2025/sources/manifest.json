@@ -1,0 +1,221 @@
+{
+  "completed_at": "2026-12-02T13:12:38+00:00",
+  "files": {
+    "market:AMGN": {
+      "compressed_bytes": 15650,
+      "content_sha256": "d38818cce22e89de58a93098519517659809af78d33e1e6ae20133a31a5015ae",
+      "file": "market-AMGN.json.gz"
+    },
+    "market:AMZN": {
+      "compressed_bytes": 16882,
+      "content_sha256": "b3419be5d3a90794c14808d5be7366d1bbb359a6b8a762062f0ea3953ffcae6b",
+      "file": "market-AMZN.json.gz"
+    },
+    "market:CRM": {
+      "compressed_bytes": 16165,
+      "content_sha256": "fda1295c309239e04b750272153472bc9f9db87966ffe1569463b9fa2bad6cee",
+      "file": "market-CRM.json.gz"
+    },
+    "market:DOW": {
+      "compressed_bytes": 14209,
+      "content_sha256": "cfaee7791ea3e8b32bd1c099be19d8f07915481963efbb6c4874bbba9b52a1c7",
+      "file": "market-DOW.json.gz"
+    },
+    "market:HON": {
+      "compressed_bytes": 15407,
+      "content_sha256": "6d3a81d127431ccb5f90bfe27c3dadaaf5f39e8ede017f4fb42bc27f4624ddb3",
+      "file": "market-HON.json.gz"
+    },
+    "market:INTC": {
+      "compressed_bytes": 15142,
+      "content_sha256": "3b4edb11649db02292bb1496c3cf2907ac9830aacd2aa9c0fe527213a9fd4e01",
+      "file": "market-INTC.json.gz"
+    },
+    "market:NVDA": {
+      "compressed_bytes": 17552,
+      "content_sha256": "a103e3b21f4f05bcf9a788e4b0824be73f04cc220bbd8104cab2e90ec45e9560",
+      "file": "market-NVDA.json.gz"
+    },
+    "market:PFE": {
+      "compressed_bytes": 14413,
+      "content_sha256": "20f427a4fc7043b6122da59cc689615e061b866e9442e6e86776c2d1a1c92b41",
+      "file": "market-PFE.json.gz"
+    },
+    "market:RTX": {
+      "compressed_bytes": 14990,
+      "content_sha256": "60c7193da16362c3d069b30f1071188bbb710277f37440fa078124cd3bdce583",
+      "file": "market-RTX.json.gz"
+    },
+    "market:SHW": {
+      "compressed_bytes": 15649,
+      "content_sha256": "7c14556bbe694a397e30354c7754f930ab59f6d5d42e20d85b4800f911740d93",
+      "file": "market-SHW.json.gz"
+    },
+    "market:SPY": {
+      "compressed_bytes": 17328,
+      "content_sha256": "b5f9255b392ede276f17ea1227e0136a93425601f049a4f40afb2a5ddf2a40c5",
+      "file": "market-SPY.json.gz"
+    },
+    "market:WBA": {
+      "compressed_bytes": 255,
+      "content_sha256": "8ae09ceeab7a5df0ae795a73228ed478edb22a7079b7090c24e56ba32ff6ffa1",
+      "file": "market-WBA.json.gz"
+    },
+    "market:XOM": {
+      "compressed_bytes": 15153,
+      "content_sha256": "47170c84e29952e45f67fd9a8005717afc4c7314584572acee3af045766cdb63",
+      "file": "market-XOM.json.gz"
+    },
+    "notices:AMGN": {
+      "compressed_bytes": 2865,
+      "content_sha256": "851ea770131c170a9dce7985d555ea35a80afbd1cdb06184c7fefc872cbccf8d",
+      "file": "notices-AMGN.json.gz"
+    },
+    "notices:AMZN": {
+      "compressed_bytes": 2680,
+      "content_sha256": "e3944fb40e38fdaa175e0b3fa105e4ef8dc3bec9c0ab35455cf0e239e36fafc5",
+      "file": "notices-AMZN.json.gz"
+    },
+    "notices:CRM": {
+      "compressed_bytes": 3240,
+      "content_sha256": "5e6d970c71375c7102594b0f935f89135a8efc13950c4f63fa9dc744d1e3e870",
+      "file": "notices-CRM.json.gz"
+    },
+    "notices:DOW": {
+      "compressed_bytes": 2401,
+      "content_sha256": "7c21e0d06495271283f6415cde311228821def285d3cc8351f84bda10fc88ab3",
+      "file": "notices-DOW.json.gz"
+    },
+    "notices:HON": {
+      "compressed_bytes": 4047,
+      "content_sha256": "f85af19c0f14e399b1272f00272ff3cbe8debdbe196d7573ae2152484cf4ea9d",
+      "file": "notices-HON.json.gz"
+    },
+    "notices:INTC": {
+      "compressed_bytes": 4039,
+      "content_sha256": "83349a2bc40c642b9d091989efd73343c7c9eef0caa4d3b73dd3a7067bac8307",
+      "file": "notices-INTC.json.gz"
+    },
+    "notices:NVDA": {
+      "compressed_bytes": 2551,
+      "content_sha256": "637cf8a6950fd807920edd1005b6634662942485d6d4c835b6ede6f23d10d033",
+      "file": "notices-NVDA.json.gz"
+    },
+    "notices:PFE": {
+      "compressed_bytes": 3291,
+      "content_sha256": "953f3180167321448676c05de9cc1882e88d30f20fc0ebe47c53821e97a6821d",
+      "file": "notices-PFE.json.gz"
+    },
+    "notices:RTX": {
+      "compressed_bytes": 3047,
+      "content_sha256": "00633798bf3b225f0e2837cd7edcd24c2d19204dcae6ac7a9c7913ab9ba83a1b",
+      "file": "notices-RTX.json.gz"
+    },
+    "notices:SHW": {
+      "compressed_bytes": 3262,
+      "content_sha256": "2f4cb94e671847aed58f70e659035388f68884ea70d5e860007df23cd78e7e32",
+      "file": "notices-SHW.json.gz"
+    },
+    "notices:WBA": {
+      "compressed_bytes": 3698,
+      "content_sha256": "ddce29c2649bbac5455ff5c1adeccfecf5ad821c89449ab179f9ed1f9507ea76",
+      "file": "notices-WBA.json.gz"
+    },
+    "notices:XOM": {
+      "compressed_bytes": 3376,
+      "content_sha256": "dcde9810feff8b7af89e2784438ea31c5e687ff3794a36719a4a584ccb24acdf",
+      "file": "notices-XOM.json.gz"
+    },
+    "sec:AMGN": {
+      "compressed_bytes": 99638,
+      "content_sha256": "8bafbe5e95fac53b516e5b05e7c489a086b602e27e3eff916a7916943d115a3f",
+      "file": "sec-AMGN.json.gz"
+    },
+    "sec:AMZN": {
+      "compressed_bytes": 138081,
+      "content_sha256": "a32c4016475f337b4b5d2123b41ce90ef73acdedc9f82db1489210df657024e3",
+      "file": "sec-AMZN.json.gz"
+    },
+    "sec:CRM": {
+      "compressed_bytes": 117951,
+      "content_sha256": "3b75b0e712393a58a382bdd342a05d1b1a26d82b3d26cd1b1df901dfc45a5274",
+      "file": "sec-CRM.json.gz"
+    },
+    "sec:DOW": {
+      "compressed_bytes": 103639,
+      "content_sha256": "94822b84de1b68788fcbc3be412f45df7a69dd21a703dcd69daeea7af80d2795",
+      "file": "sec-DOW.json.gz"
+    },
+    "sec:HON": {
+      "compressed_bytes": 120830,
+      "content_sha256": "86561a97407b0108f398deab6b10cd2607608c7854d804551dd36aaf86052281",
+      "file": "sec-HON.json.gz"
+    },
+    "sec:INTC": {
+      "compressed_bytes": 122217,
+      "content_sha256": "9d71ba0200b8b520fab890cc00d5e9575000bd2c913e11f57001a400f65d0099",
+      "file": "sec-INTC.json.gz"
+    },
+    "sec:NVDA": {
+      "compressed_bytes": 109629,
+      "content_sha256": "c5ba8f6a9b4d0075aa1a12d6bb67680558d27f5c76373594146c8dc4d8c3c6e4",
+      "file": "sec-NVDA.json.gz"
+    },
+    "sec:PFE": {
+      "compressed_bytes": 145161,
+      "content_sha256": "0e0e41809b3a4f5c19160a30610263be204699fa29522ec0c9cda51199b7c379",
+      "file": "sec-PFE.json.gz"
+    },
+    "sec:RTX": {
+      "compressed_bytes": 139656,
+      "content_sha256": "99bf9901d12ee7d22971488286c5a56966e3ba583d9ceb47c1ca537358e307db",
+      "file": "sec-RTX.json.gz"
+    },
+    "sec:SHW": {
+      "compressed_bytes": 129921,
+      "content_sha256": "9be1203cf3ef5609dacdb8b910a1625cdef9921dab9d6e5d7bf7e8a9dc290755",
+      "file": "sec-SHW.json.gz"
+    },
+    "sec:WBA": {
+      "compressed_bytes": 99227,
+      "content_sha256": "141f614bff45fe4f3b621444bceb3756b1b9dfa79f83a888982646ff67bdaeac",
+      "file": "sec-WBA.json.gz"
+    },
+    "sec:XOM": {
+      "compressed_bytes": 85282,
+      "content_sha256": "b11e7b939db36f1df8c18caba40d2eabdcff653e59ea42dec1bb5182cf14f3d6",
+      "file": "sec-XOM.json.gz"
+    }
+  },
+  "protocol_sha256": "596e6916cbad8feebfefbbc6fa5d618d962dda5af33cd74ddde974677c4ae061",
+  "raw_releases": [
+    {
+      "announced": "2020-08-24",
+      "content_sha256": "6c413491451fb726027dc0c7e2fcd49c71e2c4266cb00fc8be9999b8c6292330",
+      "effective": "2020-08-31",
+      "file": "announcement-original_2020.html.gz",
+      "group": "original_2020",
+      "retrieved_at": "2026-12-02T13:12:19+00:00",
+      "url": "https://press.spglobal.com/2020-08-24-Salesforce-com-Amgen-and-Honeywell-International-Set-to-Join-Dow-Jones-Industrial-Average"
+    },
+    {
+      "announced": "2024-02-20",
+      "content_sha256": "98bae1159ce2936d0af54f1f28cb3b92d7dc204a28ad191591095014da0833dc",
+      "effective": "2024-02-26",
+      "file": "announcement-feb_2024.html.gz",
+      "group": "feb_2024",
+      "retrieved_at": "2026-12-02T13:12:19+00:00",
+      "url": "https://press.spglobal.com/2024-02-20-Amazon-com-Set-to-Join-Dow-Jones-Industrial-Average-Uber-to-Join-Dow-Jones-Transportation-Average"
+    },
+    {
+      "announced": "2024-11-01",
+      "content_sha256": "0ebc9cd72ed11cace6c677cee7954be7ffa20e018fe8cf166809d01914ad3187",
+      "effective": "2024-11-08",
+      "file": "announcement-nov_2024.html.gz",
+      "group": "nov_2024",
+      "retrieved_at": "2026-12-02T13:12:19+00:00",
+      "url": "https://press.spglobal.com/2024-11-01-NVIDIA-and-Sherwin-Williams-Set-to-Join-Dow-Jones-Industrial-Average-Vistra-to-Join-Dow-Jones-Utility-Average"
+    }
+  ],
+  "started_at": "2026-12-02T13:12:19+00:00"
+}

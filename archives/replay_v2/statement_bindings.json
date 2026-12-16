@@ -1,0 +1,9 @@
+{
+  "method":"逐份原始 10-K 与 Companyfacts 同 accession 校对。三个数依次为报表列示的可流通证券、当期有息债账面值、非流动有息债账面值，单位百万美元。前两家预置对应关系只用于列明的备案；其他企业、重述和未核验字段保留缺失。Amgen 的可供出售证券附注合计包含现金等价物，只加回资产负债表上单列的 marketable securities。Salesforce 的战略权益投资不作为可动用证券加回。",
+  "tags":["AvailableForSaleSecuritiesDebtSecuritiesCurrent","LongTermDebtCurrent","LongTermDebtNoncurrent"],
+  "locators":{"AMGN":"Consolidated Balance Sheets: Marketable securities, Current portion of long-term debt, Long-term debt. See Liquidity and Capital Resources.","CRM":"Consolidated Balance Sheets: Marketable securities; Debt note: total carrying value less current portion reconciles to noncurrent debt."},
+  "rows":{
+    "AMGN":{"0000318154-20-000017":[2874,2953,26950],"0000318154-21-000010":[4381,91,32895],"0000318154-22-000010":[48,87,33222],"0000318154-23-000017":[1676,1591,37354],"0000318154-24-000011":[0,1443,63170]},
+    "CRM":{"0001108524-20-000014":[3802,4,2673],"0001108524-22-000013":[5073,4,10592],"0001108524-23-000011":[5492,1182,9419],"0001108524-24-000005":[5722,999,8427]}
+  }
+}

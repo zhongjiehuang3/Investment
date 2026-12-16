@@ -1,0 +1,2107 @@
+{
+  "schema_version": 1,
+  "ticker": "AAPL",
+  "name": "Apple 苹果",
+  "currency": "USD",
+  "market": "NASDAQ",
+  "data_mode": "真实资料",
+  "as_of": "2026-09-26",
+  "retrieved_at": "2026-12-02T09:00:51Z",
+  "source_fingerprint": "a98b2f1f0f139aaa5a363d742f1fa65cd82e41c8b36badccd3d858f8cdc8ec41",
+  "definitions": {
+    "revenue": {
+      "label": "营业收入",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "Apple 合并财务报表列报的营业收入，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    "operating_income": {
+      "label": "经营利润",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "Apple 合并财务报表列报的经营利润，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:OperatingIncomeLoss"
+    },
+    "operating_cashflow": {
+      "label": "经营活动现金流",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "Apple 合并财务报表列报的经营活动现金流，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:NetCashProvidedByUsedInOperatingActivities"
+    },
+    "capex": {
+      "label": "购建固定资产支出",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "现金流量表中购建不动产、厂房及设备的付款，按现金支出额正数展示。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
+    },
+    "net_income": {
+      "label": "净利润",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "Apple 合并财务报表列报的净利润，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:NetIncomeLoss"
+    },
+    "cash": {
+      "label": "现金及现金等价物",
+      "unit": "百万美元",
+      "period_type": "财年末",
+      "method": "资产负债表日的现金及现金等价物，另列有价证券。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:CashAndCashEquivalentsAtCarryingValue"
+    },
+    "current_securities": {
+      "label": "流动有价证券",
+      "unit": "百万美元",
+      "period_type": "财年末",
+      "method": "Apple 合并财务报表列报的流动有价证券，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:MarketableSecuritiesCurrent"
+    },
+    "noncurrent_securities": {
+      "label": "非流动有价证券",
+      "unit": "百万美元",
+      "period_type": "财年末",
+      "method": "Apple 合并财务报表列报的非流动有价证券，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:MarketableSecuritiesNoncurrent"
+    },
+    "commercial_paper": {
+      "label": "商业票据",
+      "unit": "百万美元",
+      "period_type": "财年末",
+      "method": "Apple 合并财务报表列报的商业票据，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:CommercialPaper"
+    },
+    "current_term_debt": {
+      "label": "流动定期债务",
+      "unit": "百万美元",
+      "period_type": "财年末",
+      "method": "Apple 合并财务报表列报的流动定期债务，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:LongTermDebtCurrent"
+    },
+    "noncurrent_term_debt": {
+      "label": "非流动定期债务",
+      "unit": "百万美元",
+      "period_type": "财年末",
+      "method": "Apple 合并财务报表列报的非流动定期债务，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:LongTermDebtNoncurrent"
+    },
+    "shares": {
+      "label": "期末在外普通股",
+      "unit": "百万股",
+      "period_type": "财年末",
+      "method": "资产负债表日实际在外普通股，按百万股展示。估值分母使用此值。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:CommonStockSharesOutstanding"
+    },
+    "diluted_average_shares": {
+      "label": "稀释加权平均股数",
+      "unit": "百万股",
+      "period_type": "财年累计",
+      "method": "整个财年计算稀释每股收益用的加权平均股数。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding"
+    },
+    "tax_expense": {
+      "label": "所得税费用",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "Apple 合并财务报表列报的所得税费用，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:IncomeTaxExpenseBenefit"
+    },
+    "pretax_income": {
+      "label": "税前利润",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "Apple 合并财务报表列报的税前利润，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+    },
+    "research_expense": {
+      "label": "研发费用",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "Apple 合并财务报表列报的研发费用，换算为百万美元。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:ResearchAndDevelopmentExpense"
+    },
+    "services_revenue": {
+      "label": "服务收入",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "按服务类别披露的净收入，含部分产品售价中分配给服务的递延价值摊销。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    "services_cost": {
+      "label": "服务销售成本",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "与服务净收入相对应的销售成本，来自服务类别维度。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:CostOfGoodsAndServicesSold"
+    },
+    "products_revenue": {
+      "label": "产品收入",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "按产品类别披露的净收入，剔除列为服务的部分。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    "products_cost": {
+      "label": "产品销售成本",
+      "unit": "百万美元",
+      "period_type": "财年累计",
+      "method": "与产品净收入相对应的销售成本，来自产品类别维度。",
+      "kind": "披露事实",
+      "xbrl": "us-gaap:CostOfGoodsAndServicesSold"
+    },
+    "fcf": {
+      "label": "自由现金流观察值",
+      "unit": "百万美元",
+      "method": "经营活动现金流减购建固定资产支出。该观察值含融资项目影响，估值另建企业自由现金流。",
+      "period_type": "财年累计",
+      "kind": "确定性计算",
+      "components": [
+        "operating_cashflow",
+        "capex"
+      ]
+    },
+    "marketable_securities": {
+      "label": "有价证券",
+      "unit": "百万美元",
+      "method": "流动与非流动有价证券之和，按资产负债表账面值。",
+      "period_type": "财年末",
+      "kind": "确定性计算",
+      "components": [
+        "current_securities",
+        "noncurrent_securities"
+      ]
+    },
+    "debt": {
+      "label": "有息债务",
+      "unit": "百万美元",
+      "method": "商业票据、流动定期债务及非流动定期债务的账面价值合计。租赁、经营负债另计。",
+      "period_type": "财年末",
+      "kind": "确定性计算",
+      "components": [
+        "commercial_paper",
+        "current_term_debt",
+        "noncurrent_term_debt"
+      ]
+    },
+    "operating_margin": {
+      "label": "经营利润率",
+      "unit": "%",
+      "method": "经营利润除以营业收入，再乘以 100。",
+      "period_type": "财年累计",
+      "kind": "确定性计算",
+      "components": [
+        "operating_income",
+        "revenue"
+      ]
+    },
+    "services_gross_profit": {
+      "label": "服务毛利",
+      "unit": "百万美元",
+      "method": "服务净收入减服务销售成本。",
+      "period_type": "财年累计",
+      "kind": "确定性计算",
+      "components": [
+        "services_revenue",
+        "services_cost"
+      ]
+    },
+    "products_gross_profit": {
+      "label": "产品毛利",
+      "unit": "百万美元",
+      "method": "产品净收入减产品销售成本。",
+      "period_type": "财年累计",
+      "kind": "确定性计算",
+      "components": [
+        "products_revenue",
+        "products_cost"
+      ]
+    },
+    "services_gross_margin": {
+      "label": "服务毛利率",
+      "unit": "%",
+      "method": "服务毛利除以服务收入，再乘以 100。",
+      "period_type": "财年累计",
+      "kind": "确定性计算",
+      "components": [
+        "services_gross_profit",
+        "services_revenue"
+      ]
+    },
+    "products_gross_margin": {
+      "label": "产品毛利率",
+      "unit": "%",
+      "method": "产品毛利除以产品收入，再乘以 100。",
+      "period_type": "财年累计",
+      "kind": "确定性计算",
+      "components": [
+        "products_gross_profit",
+        "products_revenue"
+      ]
+    },
+    "effective_tax_rate": {
+      "label": "历史有效税率",
+      "unit": "%",
+      "method": "财年所得税费用除以税前利润，再乘以 100。估值中的长期税率为独立假设。",
+      "period_type": "财年累计",
+      "kind": "确定性计算",
+      "components": [
+        "tax_expense",
+        "pretax_income"
+      ]
+    }
+  },
+  "sources": {
+    "apple-10k-2026": {
+      "id": "apple-10k-2026",
+      "title": "Apple FY2026 Form 10-K",
+      "publisher": "Apple · SEC EDGAR",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+      "filed_at": "2026-11-03",
+      "period": "2025-09-28 — 2026-09-26",
+      "accession": "0000320193-26-000026",
+      "sha256": "ffe80ba3d76c7614ac065672f1a59fe0ae9323f8704df02e4dd8914eb3cdbaea",
+      "retrieved_at": "2026-12-02T09:00:51Z",
+      "kind": "经审计年度申报",
+      "facts_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "document_provider": "SEC EDGAR",
+      "facts_checked_at": "2026-12-02T09:00:51Z"
+    },
+    "apple-q4-2026": {
+      "id": "apple-q4-2026",
+      "title": "Apple FY2026 第四季度业绩公告",
+      "publisher": "Apple Newsroom",
+      "filed_at": "2026-11-02",
+      "period": "截至 2026-09-26 的财季",
+      "retrieved_at": "2026-12-02T08:34:32Z",
+      "url": "https://www.apple.com/newsroom/2026/11/apple-reports-fourth-quarter-results/",
+      "sha256": "0d79d709c2d7f538e9727263168980ef517ce8273afde2dc56a1c40ab07d636f",
+      "kind": "管理层公告"
+    },
+    "eu-dma-2025": {
+      "id": "eu-dma-2025",
+      "title": "欧委会关于 App Store 引导规则的决定",
+      "publisher": "欧洲委员会",
+      "filed_at": "2025-04-23",
+      "period": "2025-04-23 委员会决定",
+      "retrieved_at": "2026-12-02T08:34:33Z",
+      "url": "https://digital-markets-act.ec.europa.eu/commission-finds-apple-and-meta-breach-digital-markets-act-2025-04-23_en",
+      "sha256": "6fd61fe935c7e89f989c918183d5060127165afc676daeb4c8f59c5aabecd81e",
+      "kind": "监管机构原文"
+    },
+    "apple-10k-2022": {
+      "id": "apple-10k-2022",
+      "title": "Apple FY2022 Form 10-K",
+      "publisher": "Apple · SEC EDGAR",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+      "filed_at": "2022-10-28",
+      "period": "2021-09-26 — 2022-09-24",
+      "accession": "0000320193-22-000108",
+      "sha256": "97f3f6efd3f335069e0ddf77e79caf42c713c28a336a9c22e17f9c8d5f7a93b0",
+      "retrieved_at": "2026-12-02T09:00:51Z",
+      "kind": "经审计年度申报",
+      "facts_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "document_provider": "SEC EDGAR",
+      "facts_checked_at": "2026-12-02T09:00:51Z"
+    },
+    "apple-10k-2023": {
+      "id": "apple-10k-2023",
+      "title": "Apple FY2023 Form 10-K",
+      "publisher": "Apple · SEC EDGAR",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+      "filed_at": "2023-11-03",
+      "period": "2022-09-25 — 2023-09-30",
+      "accession": "0000320193-23-000106",
+      "sha256": "dc631776775387ad501acc7dff58f70ed998f50395b0d2e1d88798254444225d",
+      "retrieved_at": "2026-12-02T09:00:51Z",
+      "kind": "经审计年度申报",
+      "facts_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "document_provider": "SEC EDGAR",
+      "facts_checked_at": "2026-12-02T09:00:51Z"
+    },
+    "apple-10k-2024": {
+      "id": "apple-10k-2024",
+      "title": "Apple FY2024 Form 10-K",
+      "publisher": "Apple · SEC EDGAR",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+      "filed_at": "2024-11-01",
+      "period": "2023-10-01 — 2024-09-28",
+      "accession": "0000320193-24-000123",
+      "sha256": "cae745ea447c8553957d4171f0030f0626c710d06bac9850ff4dc1dc0a52a515",
+      "retrieved_at": "2026-12-02T09:00:51Z",
+      "kind": "经审计年度申报",
+      "facts_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "document_provider": "SEC EDGAR",
+      "facts_checked_at": "2026-12-02T09:00:51Z"
+    },
+    "apple-10k-2025": {
+      "id": "apple-10k-2025",
+      "title": "Apple FY2025 Form 10-K",
+      "publisher": "Apple · SEC EDGAR",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+      "filed_at": "2025-10-31",
+      "period": "2024-09-29 — 2025-09-27",
+      "accession": "0000320193-25-000079",
+      "sha256": "d7a034c5ef87c3be3b06e6ef75496adb21457e2dadb777ad3a0d609902bf7aa9",
+      "retrieved_at": "2026-12-02T09:00:51Z",
+      "kind": "经审计年度申报",
+      "facts_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+      "document_provider": "SEC EDGAR",
+      "facts_checked_at": "2026-12-02T09:00:51Z"
+    }
+  },
+  "years": [
+    {
+      "year": 2022,
+      "start": "2021-09-26",
+      "end": "2022-09-24",
+      "filed_at": "2022-10-28",
+      "source_id": "apple-10k-2022",
+      "values": {
+        "revenue": 394328,
+        "operating_income": 119437,
+        "operating_cashflow": 122151,
+        "capex": 10708,
+        "net_income": 99803,
+        "cash": 23646,
+        "current_securities": 24658,
+        "noncurrent_securities": 120805,
+        "commercial_paper": 9982,
+        "current_term_debt": 11128,
+        "noncurrent_term_debt": 98959,
+        "shares": 15943.425,
+        "diluted_average_shares": 16325.819,
+        "tax_expense": 19300,
+        "pretax_income": 119103,
+        "research_expense": 26251,
+        "services_revenue": 78129,
+        "services_cost": 22075,
+        "products_revenue": 316199,
+        "products_cost": 201471,
+        "fcf": 111443,
+        "marketable_securities": 145463,
+        "debt": 120069,
+        "operating_margin": 30.288744,
+        "services_gross_profit": 56054,
+        "products_gross_profit": 114728,
+        "services_gross_margin": 71.745447,
+        "products_gross_margin": 36.28348,
+        "effective_tax_rate": 16.204462
+      },
+      "provenance": {
+        "revenue": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfNS0xLTEtMS02NzUwNQ_64b4e529-7abd-45e7-bc9d-e2a37adfc32a",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_income": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfMTgtMS0xLTEtNjc1MDU_ab80b841-7096-4288-8d20-efcc181e6c3f",
+          "locator": "合并财务报表 · us-gaap:OperatingIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_cashflow": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY185MS9mcmFnOmYxZmI0ZWRiOTZjYzRlNzNhMTJlOTViZTk4MDIxMjRkL3RhYmxlOmI1MTAwNTZjOWQ0YjRiOGNiMmNhNjIyZmI4OTVlZDFhL3RhYmxlcmFuZ2U6YjUxMDA1NmM5ZDRiNGI4Y2IyY2E2MjJmYjg5NWVkMWFfMTgtMS0xLTEtNjc1MDU_d9bdc7b6-39c0-4dac-8ae2-677261fb5a1c",
+          "locator": "合并财务报表 · us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "capex": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY185MS9mcmFnOmYxZmI0ZWRiOTZjYzRlNzNhMTJlOTViZTk4MDIxMjRkL3RhYmxlOmI1MTAwNTZjOWQ0YjRiOGNiMmNhNjIyZmI4OTVlZDFhL3RhYmxlcmFuZ2U6YjUxMDA1NmM5ZDRiNGI4Y2IyY2E2MjJmYjg5NWVkMWFfMjMtMS0xLTEtNjc1MDU_2067b4e1-aab4-4093-8fc4-fdf2d5d806e2",
+          "locator": "合并财务报表 · us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "net_income": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfMjItMS0xLTEtNjc1MDU_2e3e4878-1554-4b0b-908c-74d5e0e671ef",
+          "locator": "合并财务报表 · us-gaap:NetIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "cash": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY184NS9mcmFnOjY4YWUxNzFkNjljZTQwMmVhODkwYWJlMmQwMDNhODIyL3RhYmxlOjZiNGY3MjFkYmYyMzQ1OWI5ZTgwYzg0NzQ3YmUyZTFjL3RhYmxlcmFuZ2U6NmI0ZjcyMWRiZjIzNDU5YjllODBjODQ3NDdiZTJlMWNfMy0xLTEtMS02NzUwNQ_07d5c26b-9d93-40cc-91c6-2a609c5f8d4d",
+          "locator": "合并资产负债表 · us-gaap:CashAndCashEquivalentsAtCarryingValue",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_securities": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY184NS9mcmFnOjY4YWUxNzFkNjljZTQwMmVhODkwYWJlMmQwMDNhODIyL3RhYmxlOjZiNGY3MjFkYmYyMzQ1OWI5ZTgwYzg0NzQ3YmUyZTFjL3RhYmxlcmFuZ2U6NmI0ZjcyMWRiZjIzNDU5YjllODBjODQ3NDdiZTJlMWNfNC0xLTEtMS02NzUwNQ_67d55546-c3e2-4dfa-b5af-21b4eb2a29b0",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_securities": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY184NS9mcmFnOjY4YWUxNzFkNjljZTQwMmVhODkwYWJlMmQwMDNhODIyL3RhYmxlOjZiNGY3MjFkYmYyMzQ1OWI5ZTgwYzg0NzQ3YmUyZTFjL3RhYmxlcmFuZ2U6NmI0ZjcyMWRiZjIzNDU5YjllODBjODQ3NDdiZTJlMWNfMTItMS0xLTEtNjc1MDU_5aabb498-5132-42c0-a1eb-020fb85d852f",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "commercial_paper": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY184NS9mcmFnOjY4YWUxNzFkNjljZTQwMmVhODkwYWJlMmQwMDNhODIyL3RhYmxlOjZiNGY3MjFkYmYyMzQ1OWI5ZTgwYzg0NzQ3YmUyZTFjL3RhYmxlcmFuZ2U6NmI0ZjcyMWRiZjIzNDU5YjllODBjODQ3NDdiZTJlMWNfMjMtMS0xLTEtNjc1MDU_be72a1cf-9886-4a53-b9cf-f02661521f49",
+          "locator": "合并资产负债表 · us-gaap:CommercialPaper",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_term_debt": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY184NS9mcmFnOjY4YWUxNzFkNjljZTQwMmVhODkwYWJlMmQwMDNhODIyL3RhYmxlOjZiNGY3MjFkYmYyMzQ1OWI5ZTgwYzg0NzQ3YmUyZTFjL3RhYmxlcmFuZ2U6NmI0ZjcyMWRiZjIzNDU5YjllODBjODQ3NDdiZTJlMWNfMjQtMS0xLTEtNjc1MDU_97f3c118-badc-4e71-ab42-d68f53dc5f79",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_term_debt": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY184NS9mcmFnOjY4YWUxNzFkNjljZTQwMmVhODkwYWJlMmQwMDNhODIyL3RhYmxlOjZiNGY3MjFkYmYyMzQ1OWI5ZTgwYzg0NzQ3YmUyZTFjL3RhYmxlcmFuZ2U6NmI0ZjcyMWRiZjIzNDU5YjllODBjODQ3NDdiZTJlMWNfMjgtMS0xLTEtNjc1MDU_d61e8c89-fbb0-439e-8f56-f2f4c4ba580d",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "shares": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY184NS9mcmFnOjY4YWUxNzFkNjljZTQwMmVhODkwYWJlMmQwMDNhODIyL3RhYmxlOjZiNGY3MjFkYmYyMzQ1OWI5ZTgwYzg0NzQ3YmUyZTFjL3RhYmxlcmFuZ2U6NmI0ZjcyMWRiZjIzNDU5YjllODBjODQ3NDdiZTJlMWNfMzYtMC0xLTEtNjc1MDUvdGV4dHJlZ2lvbjozNWI1MWRhZDI5ZGM0N2Y2YmM0M2ExMjQ4Njg0OWI1N184NQ_b7a0dcb4-4187-4f80-be29-878fb31f6a0e",
+          "locator": "合并资产负债表 · us-gaap:CommonStockSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "diluted_average_shares": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfMzAtMS0xLTEtNjc1MDU_424d3c1d-4294-42d5-a1e4-97d0fc581917",
+          "locator": "合并财务报表 · us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "tax_expense": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfMjEtMS0xLTEtNjc1MDU_d14d3f01-ad03-41f3-bce8-e2aa40162e5c",
+          "locator": "合并财务报表 · us-gaap:IncomeTaxExpenseBenefit",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "pretax_income": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfMjAtMS0xLTEtNjc1MDU_909b5d83-f84b-4733-844a-7963db7bf7c0",
+          "locator": "合并财务报表 · us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "research_expense": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfMTQtMS0xLTEtNjc1MDU_88caff82-2116-4476-9405-63f0f8e88c75",
+          "locator": "合并财务报表 · us-gaap:ResearchAndDevelopmentExpense",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_revenue": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfNC0xLTEtMS02NzUwNQ_bc62c5bd-ff02-4dd0-bf37-a17136fbd61a",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_cost": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfOS0xLTEtMS02NzUwNQ_02c15e3f-093a-49b3-9198-9a3a6d9f13a8",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_revenue": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfMy0xLTEtMS02NzUwNQ_63b6e443-f38e-4b98-9120-b06ffd20ba80",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_cost": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm#id3VybDovL2RvY3MudjEvZG9jOmVmNWVmYjdhNzI4ZDQyODViNmI0YWYxZTg4MDEwMWJjL3NlYzplZjVlZmI3YTcyOGQ0Mjg1YjZiNGFmMWU4ODAxMDFiY183OS9mcmFnOjY3NTM0Njk2MWQzYzQxNmZiODNmZTBiZTA3MmRhYmY4L3RhYmxlOjEzNGVlMTQ2MzlkNzQwNDBiYTNkZTU3ZGNmMGQ4ODI2L3RhYmxlcmFuZ2U6MTM0ZWUxNDYzOWQ3NDA0MGJhM2RlNTdkY2YwZDg4MjZfOC0xLTEtMS02NzUwNQ_939b5416-7c57-4984-b380-25420c9ccd85",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "fcf": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+          "locator": "经营活动现金流减购建固定资产支出。该观察值含融资项目影响，估值另建企业自由现金流。",
+          "components": [
+            "operating_cashflow",
+            "capex"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "marketable_securities": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+          "locator": "流动与非流动有价证券之和，按资产负债表账面值。",
+          "components": [
+            "current_securities",
+            "noncurrent_securities"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "debt": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+          "locator": "商业票据、流动定期债务及非流动定期债务的账面价值合计。租赁、经营负债另计。",
+          "components": [
+            "commercial_paper",
+            "current_term_debt",
+            "noncurrent_term_debt"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "operating_margin": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+          "locator": "经营利润除以营业收入，再乘以 100。",
+          "components": [
+            "operating_income",
+            "revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_profit": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+          "locator": "服务净收入减服务销售成本。",
+          "components": [
+            "services_revenue",
+            "services_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_profit": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+          "locator": "产品净收入减产品销售成本。",
+          "components": [
+            "products_revenue",
+            "products_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_margin": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+          "locator": "服务毛利除以服务收入，再乘以 100。",
+          "components": [
+            "services_gross_profit",
+            "services_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_margin": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+          "locator": "产品毛利除以产品收入，再乘以 100。",
+          "components": [
+            "products_gross_profit",
+            "products_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "effective_tax_rate": {
+          "source_id": "apple-10k-2022",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm",
+          "locator": "财年所得税费用除以税前利润，再乘以 100。估值中的长期税率为独立假设。",
+          "components": [
+            "tax_expense",
+            "pretax_income"
+          ],
+          "verification": "由披露项目计算"
+        }
+      }
+    },
+    {
+      "year": 2023,
+      "start": "2022-09-25",
+      "end": "2023-09-30",
+      "filed_at": "2023-11-03",
+      "source_id": "apple-10k-2023",
+      "values": {
+        "revenue": 383285,
+        "operating_income": 114301,
+        "operating_cashflow": 110543,
+        "capex": 10959,
+        "net_income": 96995,
+        "cash": 29965,
+        "current_securities": 31590,
+        "noncurrent_securities": 100544,
+        "commercial_paper": 5985,
+        "current_term_debt": 9822,
+        "noncurrent_term_debt": 95281,
+        "shares": 15550.061,
+        "diluted_average_shares": 15812.547,
+        "tax_expense": 16741,
+        "pretax_income": 113736,
+        "research_expense": 29915,
+        "services_revenue": 85200,
+        "services_cost": 24855,
+        "products_revenue": 298085,
+        "products_cost": 189282,
+        "fcf": 99584,
+        "marketable_securities": 132134,
+        "debt": 111088,
+        "operating_margin": 29.821412,
+        "services_gross_profit": 60345,
+        "products_gross_profit": 108803,
+        "services_gross_margin": 70.827465,
+        "products_gross_margin": 36.500663,
+        "effective_tax_rate": 14.719174
+      },
+      "provenance": {
+        "revenue": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-69",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_income": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-93",
+          "locator": "合并财务报表 · us-gaap:OperatingIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_cashflow": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-298",
+          "locator": "合并财务报表 · us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "capex": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-310",
+          "locator": "合并财务报表 · us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "net_income": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-105",
+          "locator": "合并财务报表 · us-gaap:NetIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "cash": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-150",
+          "locator": "合并资产负债表 · us-gaap:CashAndCashEquivalentsAtCarryingValue",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_securities": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-152",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_securities": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-164",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "commercial_paper": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-180",
+          "locator": "合并资产负债表 · us-gaap:CommercialPaper",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_term_debt": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-182",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_term_debt": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-186",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "shares": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-201",
+          "locator": "合并资产负债表 · us-gaap:CommonStockSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "diluted_average_shares": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-117",
+          "locator": "合并财务报表 · us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "tax_expense": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-102",
+          "locator": "合并财务报表 · us-gaap:IncomeTaxExpenseBenefit",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "pretax_income": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-99",
+          "locator": "合并财务报表 · us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "research_expense": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-84",
+          "locator": "合并财务报表 · us-gaap:ResearchAndDevelopmentExpense",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_revenue": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-66",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_cost": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-75",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_revenue": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-63",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_cost": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm#f-72",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "fcf": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+          "locator": "经营活动现金流减购建固定资产支出。该观察值含融资项目影响，估值另建企业自由现金流。",
+          "components": [
+            "operating_cashflow",
+            "capex"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "marketable_securities": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+          "locator": "流动与非流动有价证券之和，按资产负债表账面值。",
+          "components": [
+            "current_securities",
+            "noncurrent_securities"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "debt": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+          "locator": "商业票据、流动定期债务及非流动定期债务的账面价值合计。租赁、经营负债另计。",
+          "components": [
+            "commercial_paper",
+            "current_term_debt",
+            "noncurrent_term_debt"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "operating_margin": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+          "locator": "经营利润除以营业收入，再乘以 100。",
+          "components": [
+            "operating_income",
+            "revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_profit": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+          "locator": "服务净收入减服务销售成本。",
+          "components": [
+            "services_revenue",
+            "services_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_profit": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+          "locator": "产品净收入减产品销售成本。",
+          "components": [
+            "products_revenue",
+            "products_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_margin": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+          "locator": "服务毛利除以服务收入，再乘以 100。",
+          "components": [
+            "services_gross_profit",
+            "services_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_margin": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+          "locator": "产品毛利除以产品收入，再乘以 100。",
+          "components": [
+            "products_gross_profit",
+            "products_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "effective_tax_rate": {
+          "source_id": "apple-10k-2023",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm",
+          "locator": "财年所得税费用除以税前利润，再乘以 100。估值中的长期税率为独立假设。",
+          "components": [
+            "tax_expense",
+            "pretax_income"
+          ],
+          "verification": "由披露项目计算"
+        }
+      }
+    },
+    {
+      "year": 2024,
+      "start": "2023-10-01",
+      "end": "2024-09-28",
+      "filed_at": "2024-11-01",
+      "source_id": "apple-10k-2024",
+      "values": {
+        "revenue": 391035,
+        "operating_income": 123216,
+        "operating_cashflow": 118254,
+        "capex": 9447,
+        "net_income": 93736,
+        "cash": 29943,
+        "current_securities": 35228,
+        "noncurrent_securities": 91479,
+        "commercial_paper": 9967,
+        "current_term_debt": 10912,
+        "noncurrent_term_debt": 85750,
+        "shares": 15116.786,
+        "diluted_average_shares": 15408.095,
+        "tax_expense": 29749,
+        "pretax_income": 123485,
+        "research_expense": 31370,
+        "services_revenue": 96169,
+        "services_cost": 25119,
+        "products_revenue": 294866,
+        "products_cost": 185233,
+        "fcf": 108807,
+        "marketable_securities": 126707,
+        "debt": 106629,
+        "operating_margin": 31.510223,
+        "services_gross_profit": 71050,
+        "products_gross_profit": 109633,
+        "services_gross_margin": 73.880356,
+        "products_gross_margin": 37.180618,
+        "effective_tax_rate": 24.091185
+      },
+      "provenance": {
+        "revenue": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-66",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_income": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-90",
+          "locator": "合并财务报表 · us-gaap:OperatingIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_cashflow": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-295",
+          "locator": "合并财务报表 · us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "capex": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-307",
+          "locator": "合并财务报表 · us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "net_income": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-102",
+          "locator": "合并财务报表 · us-gaap:NetIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "cash": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-147",
+          "locator": "合并资产负债表 · us-gaap:CashAndCashEquivalentsAtCarryingValue",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_securities": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-149",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_securities": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-161",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "commercial_paper": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-177",
+          "locator": "合并资产负债表 · us-gaap:CommercialPaper",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_term_debt": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-179",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_term_debt": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-183",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "shares": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-198",
+          "locator": "合并资产负债表 · us-gaap:CommonStockSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "diluted_average_shares": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-114",
+          "locator": "合并财务报表 · us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "tax_expense": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-99",
+          "locator": "合并财务报表 · us-gaap:IncomeTaxExpenseBenefit",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "pretax_income": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-96",
+          "locator": "合并财务报表 · us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "research_expense": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-81",
+          "locator": "合并财务报表 · us-gaap:ResearchAndDevelopmentExpense",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_revenue": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-63",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_cost": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-72",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_revenue": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-60",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_cost": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm#f-69",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "fcf": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+          "locator": "经营活动现金流减购建固定资产支出。该观察值含融资项目影响，估值另建企业自由现金流。",
+          "components": [
+            "operating_cashflow",
+            "capex"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "marketable_securities": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+          "locator": "流动与非流动有价证券之和，按资产负债表账面值。",
+          "components": [
+            "current_securities",
+            "noncurrent_securities"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "debt": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+          "locator": "商业票据、流动定期债务及非流动定期债务的账面价值合计。租赁、经营负债另计。",
+          "components": [
+            "commercial_paper",
+            "current_term_debt",
+            "noncurrent_term_debt"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "operating_margin": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+          "locator": "经营利润除以营业收入，再乘以 100。",
+          "components": [
+            "operating_income",
+            "revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_profit": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+          "locator": "服务净收入减服务销售成本。",
+          "components": [
+            "services_revenue",
+            "services_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_profit": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+          "locator": "产品净收入减产品销售成本。",
+          "components": [
+            "products_revenue",
+            "products_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_margin": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+          "locator": "服务毛利除以服务收入，再乘以 100。",
+          "components": [
+            "services_gross_profit",
+            "services_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_margin": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+          "locator": "产品毛利除以产品收入，再乘以 100。",
+          "components": [
+            "products_gross_profit",
+            "products_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "effective_tax_rate": {
+          "source_id": "apple-10k-2024",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm",
+          "locator": "财年所得税费用除以税前利润，再乘以 100。估值中的长期税率为独立假设。",
+          "components": [
+            "tax_expense",
+            "pretax_income"
+          ],
+          "verification": "由披露项目计算"
+        }
+      }
+    },
+    {
+      "year": 2025,
+      "start": "2024-09-29",
+      "end": "2025-09-27",
+      "filed_at": "2025-10-31",
+      "source_id": "apple-10k-2025",
+      "values": {
+        "revenue": 416161,
+        "operating_income": 133050,
+        "operating_cashflow": 111482,
+        "capex": 12715,
+        "net_income": 112010,
+        "cash": 35934,
+        "current_securities": 18763,
+        "noncurrent_securities": 77723,
+        "commercial_paper": 7979,
+        "current_term_debt": 12350,
+        "noncurrent_term_debt": 78328,
+        "shares": 14773.26,
+        "diluted_average_shares": 15004.697,
+        "tax_expense": 20719,
+        "pretax_income": 132729,
+        "research_expense": 34550,
+        "services_revenue": 109158,
+        "services_cost": 26844,
+        "products_revenue": 307003,
+        "products_cost": 194116,
+        "fcf": 98767,
+        "marketable_securities": 96486,
+        "debt": 98657,
+        "operating_margin": 31.9708,
+        "services_gross_profit": 82314,
+        "products_gross_profit": 112887,
+        "services_gross_margin": 75.408124,
+        "products_gross_margin": 36.77065,
+        "effective_tax_rate": 15.610002
+      },
+      "provenance": {
+        "revenue": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-78",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_income": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-102",
+          "locator": "合并财务报表 · us-gaap:OperatingIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_cashflow": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-307",
+          "locator": "合并财务报表 · us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "capex": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-319",
+          "locator": "合并财务报表 · us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "net_income": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-114",
+          "locator": "合并财务报表 · us-gaap:NetIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "cash": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-159",
+          "locator": "合并资产负债表 · us-gaap:CashAndCashEquivalentsAtCarryingValue",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_securities": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-161",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_securities": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-173",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "commercial_paper": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-189",
+          "locator": "合并资产负债表 · us-gaap:CommercialPaper",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_term_debt": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-191",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_term_debt": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-195",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "shares": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-210",
+          "locator": "合并资产负债表 · us-gaap:CommonStockSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "diluted_average_shares": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-126",
+          "locator": "合并财务报表 · us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "tax_expense": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-111",
+          "locator": "合并财务报表 · us-gaap:IncomeTaxExpenseBenefit",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "pretax_income": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-108",
+          "locator": "合并财务报表 · us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "research_expense": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-93",
+          "locator": "合并财务报表 · us-gaap:ResearchAndDevelopmentExpense",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_revenue": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-75",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_cost": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-84",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_revenue": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-72",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_cost": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#f-81",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "fcf": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+          "locator": "经营活动现金流减购建固定资产支出。该观察值含融资项目影响，估值另建企业自由现金流。",
+          "components": [
+            "operating_cashflow",
+            "capex"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "marketable_securities": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+          "locator": "流动与非流动有价证券之和，按资产负债表账面值。",
+          "components": [
+            "current_securities",
+            "noncurrent_securities"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "debt": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+          "locator": "商业票据、流动定期债务及非流动定期债务的账面价值合计。租赁、经营负债另计。",
+          "components": [
+            "commercial_paper",
+            "current_term_debt",
+            "noncurrent_term_debt"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "operating_margin": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+          "locator": "经营利润除以营业收入，再乘以 100。",
+          "components": [
+            "operating_income",
+            "revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_profit": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+          "locator": "服务净收入减服务销售成本。",
+          "components": [
+            "services_revenue",
+            "services_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_profit": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+          "locator": "产品净收入减产品销售成本。",
+          "components": [
+            "products_revenue",
+            "products_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_margin": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+          "locator": "服务毛利除以服务收入，再乘以 100。",
+          "components": [
+            "services_gross_profit",
+            "services_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_margin": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+          "locator": "产品毛利除以产品收入，再乘以 100。",
+          "components": [
+            "products_gross_profit",
+            "products_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "effective_tax_rate": {
+          "source_id": "apple-10k-2025",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+          "locator": "财年所得税费用除以税前利润，再乘以 100。估值中的长期税率为独立假设。",
+          "components": [
+            "tax_expense",
+            "pretax_income"
+          ],
+          "verification": "由披露项目计算"
+        }
+      }
+    },
+    {
+      "year": 2026,
+      "start": "2025-09-28",
+      "end": "2026-09-26",
+      "filed_at": "2026-11-03",
+      "source_id": "apple-10k-2026",
+      "values": {
+        "revenue": 478834,
+        "operating_income": 158063,
+        "operating_cashflow": 145097,
+        "capex": 9041,
+        "net_income": 132175,
+        "cash": 36305,
+        "current_securities": 20417,
+        "noncurrent_securities": 80213,
+        "commercial_paper": 1997,
+        "current_term_debt": 9906,
+        "noncurrent_term_debt": 68208,
+        "shares": 14532.259,
+        "diluted_average_shares": 14720.306,
+        "tax_expense": 27062,
+        "pretax_income": 159237,
+        "research_expense": 45765,
+        "services_revenue": 123301,
+        "services_cost": 29358,
+        "products_revenue": 355533,
+        "products_cost": 215874,
+        "fcf": 136056,
+        "marketable_securities": 100630,
+        "debt": 80111,
+        "operating_margin": 33.009978,
+        "services_gross_profit": 93943,
+        "products_gross_profit": 139659,
+        "services_gross_margin": 76.189974,
+        "products_gross_margin": 39.281586,
+        "effective_tax_rate": 16.994794
+      },
+      "provenance": {
+        "revenue": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-76",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_income": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-100",
+          "locator": "合并财务报表 · us-gaap:OperatingIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "operating_cashflow": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-307",
+          "locator": "合并财务报表 · us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "capex": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-319",
+          "locator": "合并财务报表 · us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "net_income": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-112",
+          "locator": "合并财务报表 · us-gaap:NetIncomeLoss",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "cash": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-157",
+          "locator": "合并资产负债表 · us-gaap:CashAndCashEquivalentsAtCarryingValue",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_securities": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-159",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_securities": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-171",
+          "locator": "合并资产负债表 · us-gaap:MarketableSecuritiesNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "commercial_paper": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-189",
+          "locator": "合并资产负债表 · us-gaap:CommercialPaper",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "current_term_debt": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-191",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtCurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "noncurrent_term_debt": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-195",
+          "locator": "合并资产负债表 · us-gaap:LongTermDebtNoncurrent",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "shares": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-210",
+          "locator": "合并资产负债表 · us-gaap:CommonStockSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "diluted_average_shares": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-124",
+          "locator": "合并财务报表 · us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "tax_expense": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-109",
+          "locator": "合并财务报表 · us-gaap:IncomeTaxExpenseBenefit",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "pretax_income": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-106",
+          "locator": "合并财务报表 · us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "research_expense": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-91",
+          "locator": "合并财务报表 · us-gaap:ResearchAndDevelopmentExpense",
+          "verification": "年报原文与 Companyfacts 交叉核验",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_revenue": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-73",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "services_cost": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-82",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ServiceMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_revenue": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-70",
+          "locator": "合并财务报表 · us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "products_cost": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm#f-79",
+          "locator": "合并财务报表 · us-gaap:CostOfGoodsAndServicesSold · srt:ProductOrServiceAxis / us-gaap:ProductMember",
+          "verification": "年报分类项目",
+          "retrieved_at": "2026-12-02T09:00:51Z"
+        },
+        "fcf": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "locator": "经营活动现金流减购建固定资产支出。该观察值含融资项目影响，估值另建企业自由现金流。",
+          "components": [
+            "operating_cashflow",
+            "capex"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "marketable_securities": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "locator": "流动与非流动有价证券之和，按资产负债表账面值。",
+          "components": [
+            "current_securities",
+            "noncurrent_securities"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "debt": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "locator": "商业票据、流动定期债务及非流动定期债务的账面价值合计。租赁、经营负债另计。",
+          "components": [
+            "commercial_paper",
+            "current_term_debt",
+            "noncurrent_term_debt"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "operating_margin": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "locator": "经营利润除以营业收入，再乘以 100。",
+          "components": [
+            "operating_income",
+            "revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_profit": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "locator": "服务净收入减服务销售成本。",
+          "components": [
+            "services_revenue",
+            "services_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_profit": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "locator": "产品净收入减产品销售成本。",
+          "components": [
+            "products_revenue",
+            "products_cost"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "services_gross_margin": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "locator": "服务毛利除以服务收入，再乘以 100。",
+          "components": [
+            "services_gross_profit",
+            "services_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "products_gross_margin": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "locator": "产品毛利除以产品收入，再乘以 100。",
+          "components": [
+            "products_gross_profit",
+            "products_revenue"
+          ],
+          "verification": "由披露项目计算"
+        },
+        "effective_tax_rate": {
+          "source_id": "apple-10k-2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+          "locator": "财年所得税费用除以税前利润，再乘以 100。估值中的长期税率为独立假设。",
+          "components": [
+            "tax_expense",
+            "pretax_income"
+          ],
+          "verification": "由披露项目计算"
+        }
+      }
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "service-economics",
+      "title": "服务增长能否转成毛利",
+      "kind": "研究假设",
+      "claim": "若现有设备继续产生付费服务需求，下一财年服务毛利有望高于 FY2026。",
+      "evidence": [
+        {
+          "text": "FY2026 服务收入与服务毛利均高于 FY2025。公司将收入增长主要归因于广告和云服务。",
+          "source_id": "apple-10k-2026",
+          "locator": "Part II, Item 7 · Services / Gross Margin",
+          "kind": "披露事实"
+        },
+        {
+          "text": "管理层表示，主要产品和地区的活跃设备基数在财年末创新高。公告没有披露各渠道的付费转化率。",
+          "source_id": "apple-q4-2026",
+          "kind": "管理层陈述"
+        }
+      ],
+      "counterevidence": [
+        {
+          "text": "公司称服务成本增长已抵消部分毛利改善；业务组合变化也会影响毛利率。",
+          "source_id": "apple-10k-2026",
+          "locator": "Part II, Item 7 · Services Gross Margin",
+          "kind": "披露事实"
+        },
+        {
+          "text": "欧委会认定苹果违反了允许开发者引导用户到其他购买渠道的义务。渠道变化可能影响平台收益。",
+          "source_id": "eu-dma-2025",
+          "kind": "监管事实与研究推论"
+        }
+      ],
+      "indicator": "比较 FY2027 与 FY2026 的服务毛利金额，并单列收入与毛利率的贡献。",
+      "deadline": "2027-11-30",
+      "invalidation": "FY2027 完整年度服务毛利不高于 FY2026；若披露口径改变且无法衔接，记为无法检验。",
+      "forecast": {
+        "metric": "services_gross_profit",
+        "comparison": "gt_prior",
+        "base_year": 2026,
+        "target_year": 2027
+      },
+      "status": "待验证"
+    },
+    {
+      "id": "platform-distribution",
+      "title": "平台分发优势能否持续",
+      "kind": "研究假设",
+      "claim": "设备入口和开发者供给仍可能带来分发收入，但替代购买渠道会限制抽成能力。",
+      "evidence": [
+        {
+          "text": "第三方 App 销售按苹果实际留存佣金净额计入服务收入，入口具有直接变现渠道。",
+          "source_id": "apple-10k-2026",
+          "locator": "Part II, Item 8 · Note 2, Revenue",
+          "kind": "会计政策"
+        }
+      ],
+      "counterevidence": [
+        {
+          "text": "2025 年欧委会就 App Store 引导规则作出违规决定，开发者可告知顾客其他购买选项。",
+          "source_id": "eu-dma-2025",
+          "kind": "监管事实"
+        },
+        {
+          "text": "Apple 表示开发者使用替代分发与支付时，公司可收取较低佣金，部分交易可能没有佣金。",
+          "source_id": "apple-10k-2026",
+          "locator": "Part I, Item 1A · Third-party software developers",
+          "kind": "公司风险披露"
+        }
+      ],
+      "indicator": "记录监管决定、费率表及替代结算条款。服务合计收入无法单独识别 App Store 的有效佣金率。",
+      "deadline": "2027-05-31",
+      "invalidation": "已披露的新条款或交易数据表明目标市场的分发交易不再给苹果带来相关佣金；缺少交易拆分时保持未决。",
+      "status": "待验证"
+    },
+    {
+      "id": "cash-conversion",
+      "title": "经营利润能否兑现为现金",
+      "kind": "研究假设",
+      "claim": "若经营现金流能够覆盖固定资产投入，自由现金流观察值下一财年将维持为正。",
+      "evidence": [
+        {
+          "text": "FY2026 经营活动现金流为正，且高于购建固定资产的现金支出。",
+          "source_id": "apple-10k-2026",
+          "locator": "Part II, Item 8 · Consolidated Statements of Cash Flows",
+          "kind": "披露事实"
+        }
+      ],
+      "counterevidence": [
+        {
+          "text": "公司披露基础设施和人工智能投入推动研发开支上升，也披露了制造采购承诺。现金流会受付款时点与营运资金影响。",
+          "source_id": "apple-10k-2026",
+          "locator": "Part II, Item 7 · R&D / Liquidity; Item 8 · Cash Flows",
+          "kind": "披露事实与研究推论"
+        }
+      ],
+      "indicator": "核对 FY2027 现金流量表的经营现金流与购建固定资产支出，同时查看应付及应收变动。",
+      "deadline": "2027-11-30",
+      "invalidation": "FY2027 经营现金流减购建固定资产支出小于或等于零；口径不一致时记为无法检验。",
+      "forecast": {
+        "metric": "fcf",
+        "comparison": "gt",
+        "threshold": 0,
+        "target_year": 2027
+      },
+      "status": "待验证"
+    }
+  ],
+  "graph": {
+    "title": "哪些变化能转化为苹果的利润？",
+    "period": "截至 FY2026 的研究线索",
+    "unit": "定性研究关系",
+    "nodes": [
+      {
+        "id": "demand",
+        "stage": "变化",
+        "label": "云服务需求",
+        "detail": "苹果称云服务和广告带动服务收入增长，二者贡献尚未分别披露。",
+        "evidence": [
+          {
+            "text": "年报将云服务和广告列为 FY2026 服务收入增长的主要来源。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "年报按服务整体披露收入，无法从中分离终端云需求或价格影响。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "condition": "后续申报继续提供与用户使用或付费相关的证据。"
+      },
+      {
+        "id": "rules",
+        "stage": "变化",
+        "label": "分发规则开放",
+        "detail": "欧盟的引导义务允许开发者告知用户其他购买渠道。",
+        "evidence": [
+          {
+            "text": "欧委会在 2025 年对 App Store 的引导限制作出违规决定。",
+            "source_id": "eu-dma-2025"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "决定针对具体地区与行为；全球实际交易迁移比例仍缺少披露。",
+            "source_id": "eu-dma-2025"
+          }
+        ],
+        "condition": "新条款被实际使用，才会改变交易渠道结构。"
+      },
+      {
+        "id": "devices",
+        "stage": "稀缺资源",
+        "label": "活跃设备入口",
+        "detail": "持续使用中的设备给服务提供触达机会，付费转化仍须验证。",
+        "evidence": [
+          {
+            "text": "财季公告称各主要品类和地区的活跃设备创新高。",
+            "source_id": "apple-q4-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "公司没有给出每台设备的可比服务消费或留存率。",
+            "source_id": "apple-q4-2026"
+          }
+        ],
+        "condition": "用户持续使用设备，并选择在苹果生态内消费。"
+      },
+      {
+        "id": "developers",
+        "stage": "稀缺资源",
+        "label": "开发者与分发",
+        "detail": "第三方应用供给影响设备吸引力；开发者也能选择替代支付与分发。",
+        "evidence": [
+          {
+            "text": "苹果把第三方软件供给列为设备购买决策的影响因素。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "替代购买渠道给开发者提供其他触达和收费方式。",
+            "source_id": "eu-dma-2025"
+          }
+        ],
+        "condition": "平台能留住应用供给及相应的交易活动。"
+      },
+      {
+        "id": "serviceprofit",
+        "stage": "利润机制",
+        "label": "服务毛利",
+        "detail": "服务组合与相关成本共同决定毛利；设备规模只提供可能的客户基础。",
+        "evidence": [
+          {
+            "text": "公司明确披露了服务收入、成本及毛利。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "FY2026 服务成本增长部分抵消组合变化带来的毛利改善。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "condition": "收入增量足以覆盖为提供服务而增加的成本。"
+      },
+      {
+        "id": "commission",
+        "stage": "利润机制",
+        "label": "渠道佣金",
+        "detail": "对第三方应用销售，苹果以留存的佣金净额确认收入。",
+        "evidence": [
+          {
+            "text": "年报收入确认政策说明了第三方应用收入的净额口径。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "通过替代渠道的交易可能减少苹果取得的佣金。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "condition": "交易继续通过可收费的渠道，相关条款得以执行。"
+      },
+      {
+        "id": "apple",
+        "stage": "企业",
+        "label": "苹果 Apple",
+        "detail": "在合并收入、经营利润与现金流中核对利润机制的最终兑现。",
+        "evidence": [
+          {
+            "text": "10-K 同时提供服务分类信息、合并利润表及现金流量表。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "公司未独立披露 App Store 利润，合并业绩还受硬件组合和税项影响。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "condition": "服务业务的改善能够在费用与再投资后留给资本提供者。"
+      }
+    ],
+    "edges": [
+      {
+        "id": "demand-devices",
+        "from": "demand",
+        "to": "devices",
+        "label": "触达",
+        "detail": "云与广告需求可能通过已安装设备转化为使用量。",
+        "evidence": [
+          {
+            "text": "管理层披露活跃设备创新高。",
+            "source_id": "apple-q4-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "服务收入没有把设备转化、价格与组合分别列报。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "condition": "新增需求与活跃设备使用重合。"
+      },
+      {
+        "id": "rules-developers",
+        "from": "rules",
+        "to": "developers",
+        "label": "开放渠道",
+        "detail": "引导规则变化可能把交易选择权转移给开发者。",
+        "evidence": [
+          {
+            "text": "欧委会决定要求允许开发者向顾客介绍替代选项。",
+            "source_id": "eu-dma-2025"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "公开决定没有量化用户转向站外购买的规模。",
+            "source_id": "eu-dma-2025"
+          }
+        ],
+        "condition": "开发者采用替代方案，且消费者完成站外交易。"
+      },
+      {
+        "id": "devices-serviceprofit",
+        "from": "devices",
+        "to": "serviceprofit",
+        "label": "付费转化",
+        "detail": "设备入口的价值通过服务收入及成本兑现。",
+        "evidence": [
+          {
+            "text": "财年服务收入和毛利高于上年。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "管理层把部分改善归因于服务构成变化。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "condition": "转化推动的新增毛利可以覆盖新增服务成本。"
+      },
+      {
+        "id": "developers-commission",
+        "from": "developers",
+        "to": "commission",
+        "label": "交易计费",
+        "detail": "应用交易按留存在平台的佣金形成收入。",
+        "evidence": [
+          {
+            "text": "第三方 App 交易按留存佣金净额确认。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "替代支付和分发可降低佣金或使佣金归零。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "condition": "相关交易进入苹果可收费渠道。"
+      },
+      {
+        "id": "serviceprofit-apple",
+        "from": "serviceprofit",
+        "to": "apple",
+        "label": "贡献毛利",
+        "detail": "服务毛利是集团毛利的可核验组成项目。",
+        "evidence": [
+          {
+            "text": "原始年报分别列示产品、服务和合计毛利。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "合并研发与销售管理费用会消耗部分毛利。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "condition": "观察毛利后继续验证经营利润和现金流。"
+      },
+      {
+        "id": "commission-apple",
+        "from": "commission",
+        "to": "apple",
+        "label": "计入服务",
+        "detail": "渠道佣金计入服务收入，单项利润未披露。",
+        "evidence": [
+          {
+            "text": "年报说明第三方应用销售佣金归入服务收入。",
+            "source_id": "apple-10k-2026"
+          }
+        ],
+        "counterevidence": [
+          {
+            "text": "监管决定可能改变平台收费条款。",
+            "source_id": "eu-dma-2025"
+          }
+        ],
+        "condition": "新收费安排能维持实际交易和可保留的费率。"
+      }
+    ]
+  },
+  "business": {
+    "summary": "苹果向个人与机构销售设备，并通过设备上的服务持续取得收入。服务收入涵盖广告、云服务、数字内容与支付等业务。",
+    "customer": "设备使用者、应用开发者、广告主与企业客户",
+    "mechanism": "硬件带来用户入口，软件与分发网络连接用户、开发者和内容。附加服务能否带来可持续利润，取决于付费需求、服务成本和分发规则。",
+    "source_id": "apple-10k-2026"
+  },
+  "research_as_of": "2026-12-02",
+  "warnings": [],
+  "scope": "最近五份原始年度 10-K，各财年按当期提交数值；季度、后续修订及重述需另行核对。"
+}

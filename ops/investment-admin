@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+if test -f /etc/investment/mysql.env; then
+ . /etc/investment/mysql.env
+ exec runuser -u investment -- env INV_MYSQL_CONFIG="$INV_MYSQL_CONFIG" \
+  INV_SQLITE_TEMPLATE="$INV_SQLITE_TEMPLATE" PYTHONDONTWRITEBYTECODE=1 \
+  /opt/investment/venv/bin/python /opt/investment/current/manage.py "$@"
+fi
+exec runuser -u investment -- env INV_DB=/var/lib/investment/investment.sqlite PYTHONDONTWRITEBYTECODE=1 /opt/investment/venv/bin/python /opt/investment/current/manage.py "$@"

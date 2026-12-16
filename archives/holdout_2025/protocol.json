@@ -1,0 +1,265 @@
+{
+  "calendar_sha256": "ea0b5b6bb177e8f0e0d2af5c0128760c9646fc3f49fafc7acd45bf293aa482b5",
+  "cohorts": {
+    "all": [
+      "CRM",
+      "AMGN",
+      "HON",
+      "XOM",
+      "PFE",
+      "RTX",
+      "AMZN",
+      "WBA",
+      "NVDA",
+      "SHW",
+      "INTC",
+      "DOW"
+    ],
+    "feb_2024": [
+      "AMZN",
+      "WBA"
+    ],
+    "nov_2024": [
+      "NVDA",
+      "SHW",
+      "INTC",
+      "DOW"
+    ],
+    "original_2020": [
+      "CRM",
+      "AMGN",
+      "HON",
+      "XOM",
+      "PFE",
+      "RTX"
+    ]
+  },
+  "comparators": [
+    "full",
+    "no_evidence",
+    "no_learning",
+    "spy_100",
+    "spy_70",
+    "cash"
+  ],
+  "corporate_actions": "以交易所日历核验整组覆盖。缺少可信历史开盘、收盘、退市清算或不明连续证券身份不删除该证券，从首个缺口起保留空值并抑制完整批次收益；此前可识别交易日仍可列。股本分拆调整用届时生效事件。自愿或实物分派同普通股息排除，故可计量值只代表价格口径。不得将价差当投资者总回报。已确认退市的现金和未定价对价分别标注；未证明价格/未知权益不得赋零。退市后不把ticker映射给新实体。",
+  "costs": {
+    "commission_bps": 1,
+    "per_order_usd": 0.5,
+    "slippage_bps": 5
+  },
+  "currency": "USD",
+  "examples": "原始顺序按决策时刻、公告组/股票代码查找首个有数值分数、证据链接及已到期的超13bp和未超13bp样本；不要求或暗示有概率预测。若任一类别不具备来源则明确缺项。独立复算开盘到到期收盘、拆股、原SEC accession及时点，另复核全额/70%基准、缺口不归零。",
+  "filings_from": "2017-01-01",
+  "horizon_sessions": 63,
+  "id": "dj-announcements-holdout-2025-01",
+  "kernel_files": {
+    "adaptive_learning.py": "156f636d8fcfde2ad7cc6787da30b8ba5493dc9d932f98df5c8ddc59e8ff882b",
+    "archives/replay_v2/fetch.py": "131121ccff1f8b99bd3d0355e7d312985384a807965597baa2a7d115d40c29f2",
+    "archives/replay_v2/fetch_results_notices.py": "c8dbbe0ca905dc33bd60bd97ae0dc31a3a4aa4fa08b98ac649a56babb1b29fca",
+    "decision_sources.py": "ba37c3ffc9e6e186462aa57ed9b73ef371930f9a158f90658058fa8898437d7a",
+    "discovery.py": "33ae3bcd9abab5766a404f4ce01837fb19fd45f9db96e4e726b46d50613a92bb",
+    "evidence_policy.py": "35f124bd1c893095416ab07ae2754314bc291ad4f01c4b42f436e9abc9d2c81c",
+    "finance.py": "919732da5d0b5d2245d06544bff785f2a7f36ee8680cfb5238a0643f834c4f14",
+    "market.py": "e908ddbd74475cb865d5c0c0976fbc260fdd43dd707d39de3db76401c6439058",
+    "opportunity_sources.py": "5e00c8a67169846f224c5199819cf804ba138a3274173abf9c986ee0d886174f",
+    "research_sources.py": "cae871076ff11fd96b479b6efd7ad38a3a203ab91efc79bad2fc0e40ede86e0a",
+    "storage.py": "332a66932b54418cc9e7db9ed6527ef5556ba4775fbdd3dd86aed345f81ca205",
+    "strategy_book.py": "a61067011cfac6b7a4557bf5220b558dde45eb8520107f0b60cfa1376ff8c03f",
+    "strategy_engine.py": "d06bd616b83e523689af55071b656767616dfecd06f9272f832fbe29a86a6505",
+    "strategy_learning.py": "502ce808fc17111fcee9e3787a5ed843b5eea08c3319a37197b7ddebc529c56d",
+    "strategy_replay.py": "cb06b0296dc08600cebf26d24e15b8861e513e6c591378cfd71d21f4893568b4",
+    "strategy_v2.py": "9488cfdab5779bed53ad25aec849101624ceae08befc4139d9a90c5a6729a30f"
+  },
+  "kernel_sha256": "f4604a51475143e317078c2cae99a7b6e45760fb03618abf7e4d29e867a06e4c",
+  "measurement": "月末最后交易日纽约16:40决策，下一共同开盘按整股预算模拟，至含入场日第63个共同交易日收盘。目标严格为个股拆股同口径价格收益减SPY收益大于13bp。持仓、收益、峰值回撤、年化Sharpe与原现金政策相同，基准按月重平衡。现金/股票/基准均排除股息、利息和税。",
+  "members": [
+    {
+      "action": "addition",
+      "cik": 1108524,
+      "exchange": "NYSE",
+      "group": "original_2020",
+      "name": "Salesforce.com",
+      "sector": "Information Technology",
+      "symbol": "CRM"
+    },
+    {
+      "action": "addition",
+      "cik": 318154,
+      "exchange": "Nasdaq",
+      "group": "original_2020",
+      "name": "Amgen",
+      "sector": "Health Care",
+      "symbol": "AMGN"
+    },
+    {
+      "action": "addition",
+      "cik": 773840,
+      "exchange": "NYSE",
+      "group": "original_2020",
+      "name": "Honeywell International",
+      "sector": "Industrials",
+      "symbol": "HON"
+    },
+    {
+      "action": "deletion",
+      "cik": 34088,
+      "exchange": "NYSE",
+      "group": "original_2020",
+      "name": "Exxon Mobil",
+      "sector": "Energy",
+      "symbol": "XOM"
+    },
+    {
+      "action": "deletion",
+      "cik": 78003,
+      "exchange": "NYSE",
+      "group": "original_2020",
+      "name": "Pfizer",
+      "sector": "Health Care",
+      "symbol": "PFE"
+    },
+    {
+      "action": "deletion",
+      "cik": 101829,
+      "exchange": "NYSE",
+      "group": "original_2020",
+      "name": "Raytheon Technologies",
+      "sector": "Industrials",
+      "symbol": "RTX"
+    },
+    {
+      "action": "addition",
+      "cik": 1018724,
+      "exchange": "Nasdaq",
+      "group": "feb_2024",
+      "name": "Amazon.com",
+      "sector": "Consumer Discretionary",
+      "symbol": "AMZN"
+    },
+    {
+      "action": "deletion",
+      "cik": 1618921,
+      "exchange": "Nasdaq",
+      "group": "feb_2024",
+      "name": "Walgreens Boots Alliance",
+      "sector": "Consumer Staples",
+      "symbol": "WBA"
+    },
+    {
+      "action": "addition",
+      "cik": 1045810,
+      "exchange": "Nasdaq",
+      "group": "nov_2024",
+      "name": "NVIDIA",
+      "sector": "Information Technology",
+      "symbol": "NVDA"
+    },
+    {
+      "action": "addition",
+      "cik": 89800,
+      "exchange": "NYSE",
+      "group": "nov_2024",
+      "name": "Sherwin-Williams",
+      "sector": "Materials",
+      "symbol": "SHW"
+    },
+    {
+      "action": "deletion",
+      "cik": 50863,
+      "exchange": "Nasdaq",
+      "group": "nov_2024",
+      "name": "Intel",
+      "sector": "Information Technology",
+      "symbol": "INTC"
+    },
+    {
+      "action": "deletion",
+      "cik": 1751788,
+      "exchange": "NYSE",
+      "group": "nov_2024",
+      "name": "Dow",
+      "sector": "Materials",
+      "symbol": "DOW"
+    }
+  ],
+  "phases": [
+    {
+      "end": "2026-11-30",
+      "id": "test",
+      "start": "2025-01-01"
+    }
+  ],
+  "policy_version": "paper-us-v2.2",
+  "prior_artifacts": {
+    "archives/replay_v2/examples.json": "3fb6cd8887313e9e47f06029323eeb17457c2ae0730a3a773144b8ade74bb2a5",
+    "archives/replay_v2/manifest.json": "345d4e6dbea8bb81b0aba326fc8abd40deaa7b9d23c6b32c6b0c9c80eee9b60d",
+    "archives/replay_v2/market-AMGN.json.gz": "e2f49f1911fa1139bcd89bd8e75bc2ae79f72e9243c9534f12a5bdeb4c9b0841",
+    "archives/replay_v2/market-CRM.json.gz": "95bac4a2410633301bf20d0aa79cb1c296784595fdeff84acd31f28520899c7b",
+    "archives/replay_v2/market-HON.json.gz": "24695e62b0ab7acf504d3c1cac6968ad7549697a2dd1699893a12fe19620aa7e",
+    "archives/replay_v2/market-PFE.json.gz": "1744d793eb25e616aa4fbcd094a05c3899f4dddae0a3bebb689d2c65481de44a",
+    "archives/replay_v2/market-RTX.json.gz": "2afd81c22bf02e3b7860708b188d0917ca369ec011b3b76bdb501e3b477dc33d",
+    "archives/replay_v2/market-SPY.json.gz": "331943f5710a21bad343e22a9d6ee12ffa61137406c56fdb2d1fb66046707cff",
+    "archives/replay_v2/market-XOM.json.gz": "a12af045f774f30d8a552c26551b8b47a997c1dc2ce11647871535977eddfa37",
+    "archives/replay_v2/notices-AMGN.json.gz": "9d141515dbc5df5d1e9668ece7e454f568787899d11ae1920aa35b13dae56291",
+    "archives/replay_v2/notices-CRM.json.gz": "d9e8f6052d137f4b81ee6e9ef154eea1833ca152121d911e437dc328a9fdb44e",
+    "archives/replay_v2/notices-HON.json.gz": "f2d07babf219d358d293cdc944828684eb93b0fb71724143e93f972492d84d54",
+    "archives/replay_v2/notices-PFE.json.gz": "b476fb2b4e76639c95426d70c2aa61f9b386dd5375e2f01a41dc88d8c157dab8",
+    "archives/replay_v2/notices-RTX.json.gz": "fe613321b9fa2a45464d9d9d298e3fb0004990e35b9e96623b9916155e02db9c",
+    "archives/replay_v2/notices-XOM.json.gz": "47c29f173779edb2bf54bac14e63d4bd8720de040b2b61aff40f9175c41bbed4",
+    "archives/replay_v2/notices-manifest.json": "3ddc753e0b3a221518f20dffed7cca2ea85b0d51bde81b5923a5f8bbb493b103",
+    "archives/replay_v2/protocol.json": "d94ac7c607ff0b382cb217902eb18a8f6812b8196d6eefc7b82bbcb8effd5c96",
+    "archives/replay_v2/results.json.gz": "d13f00dbc50fe7988524ded832aa83a78d06d2bb2b41aedaccfecffe2479c75f",
+    "archives/replay_v2/sec-AMGN.json.gz": "ae0a8653f620bd7053c5ff06d27b9f4fffce3a58c5ab3f369151b33c52f43e69",
+    "archives/replay_v2/sec-CRM.json.gz": "0d02b98d64ae0a1b1df0439882734587fd27f45d4ca968040855d34dc62ca070",
+    "archives/replay_v2/sec-HON.json.gz": "389d9315e1a4ac92c96dada3c89dafab2479feb16fcff831d3781d5abf243e69",
+    "archives/replay_v2/sec-PFE.json.gz": "8906d42dc2b296b47edaef22ac775055f651a4b87c65a0acee386c590ed61237",
+    "archives/replay_v2/sec-RTX.json.gz": "b840759ae4256ecbb542faf61aa6e84b4e8512a8c98cf04134d3db9ddc0799b8",
+    "archives/replay_v2/sec-XOM.json.gz": "9bb3045865e1ce74095af9f3b29a6796cf934ee39faee020ccd05bb11bc3311e",
+    "archives/replay_v2/sessions.json": "a3b09d34306f5987b6befa8e1f3c352ade714f4ccfd02c4fe670547de7d1fe1b",
+    "archives/replay_v2/statement_bindings.json": "445712f2d7bcfd7416e960ea87329783ef31fd59fc0bcb1dc69da797f6c79c9e",
+    "data/strategy_replay_v2.json": "aef58a505b14baa793926bb6c10c1637acfbb31b0f0caa3eca87f0f48c2885dc"
+  },
+  "prior_training": {
+    "end": "2024-12-31",
+    "mode": "按冻结代码将旧队列2021–24当作一段按月前滚的拟合历史。只允许训练截至2024年末已到期的63日观察，之后固定学习校准。相同训练状态提供给每个独立批次，后续公开经营预测按既有规则时间顺序验证。",
+    "start": "2021-01-01",
+    "symbols": [
+      "CRM",
+      "AMGN",
+      "HON",
+      "XOM",
+      "PFE",
+      "RTX"
+    ]
+  },
+  "registered_at": "2026-12-02T13:11:10+00:00",
+  "releases": [
+    {
+      "announced": "2020-08-24",
+      "effective": "2020-08-31",
+      "group": "original_2020",
+      "url": "https://press.spglobal.com/2020-08-24-Salesforce-com-Amgen-and-Honeywell-International-Set-to-Join-Dow-Jones-Industrial-Average"
+    },
+    {
+      "announced": "2024-02-20",
+      "effective": "2024-02-26",
+      "group": "feb_2024",
+      "url": "https://press.spglobal.com/2024-02-20-Amazon-com-Set-to-Join-Dow-Jones-Industrial-Average-Uber-to-Join-Dow-Jones-Transportation-Average"
+    },
+    {
+      "announced": "2024-11-01",
+      "effective": "2024-11-08",
+      "group": "nov_2024",
+      "url": "https://press.spglobal.com/2024-11-01-NVIDIA-and-Sherwin-Williams-Set-to-Join-Dow-Jones-Industrial-Average-Vistra-to-Join-Dow-Jones-Utility-Average"
+    }
+  ],
+  "results": "主主张必须依据全12队列。分批次结果单列，互不合并，不能用收益更高批次替代整体。成熟/越界/缺失分列；无概率的Brier/log loss留空，零波动Sharpe留空。消融收益无交易或资料阻断则不可归因。沿用旧阈值，禁止根据新结果调整。原始数据、固定选择、数值和文本择例与报告可离线复核。",
+  "scope": "原先公告的六家公司全部保留。两个 2024 年标普道琼斯调整公告均取 DJIA 表内所有新增和删除证券，排除同日其他指数。全十二家是主结果，三个固定公告批次分别验证；未定义全市场推断。",
+  "sources": "SEC 企业 submissions 当前及相交历史分片、原 accession 的 Companyfacts、Item 2.02；月度截止按交易当时已受理的时刻，索引事后重建。行情只用具历史美元拆股口径的 Yahoo 官方历史接口；若原ticker不可得则公开缺口，可归档交易所/发行人原文作清算事实。不得通过当前成分补历史。",
+  "start_capital": 100000,
+  "target_excess": 0.0013,
+  "universe_source": "https://press.spglobal.com/2024-02-20-Amazon-com-Set-to-Join-Dow-Jones-Industrial-Average-Uber-to-Join-Dow-Jones-Transportation-Average",
+  "vintage": "2026年回顾性技术留出，事先指本轮实际取新行情和财报之前，非2024年预登记、非前瞻实绩。生产初始资料可能此前展示这些证券或近期报价。历史申报/行情均为事后下载，修订、数据商历史重编码及早于SEC的发布无法完全排除。",
+  "warmup": "2022-01-01"
+}

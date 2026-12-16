@@ -1,0 +1,67 @@
+{
+  "desktop": {
+    "width": 1440,
+    "tested_widths": [
+      1440
+    ],
+    "entry": "2",
+    "routes": [
+      "overview",
+      "cognition",
+      "decision",
+      "learning",
+      "validation"
+    ],
+    "session_expiry_matches_server": true,
+    "workspace_status_before_login_and_after_logout": [
+      401,
+      401
+    ],
+    "checked_interactions": [
+      "source_and_counterevidence",
+      "unobserved_next_period",
+      "newer_filing_sources",
+      "company_filter",
+      "frozen_shadow_cases",
+      "method_generation_and_approval_boundary",
+      "opposing_historical_examples",
+      "cohort_switch_and_daily_values",
+      "valuation_slider_and_old_links"
+    ],
+    "overflow": false,
+    "js_errors": []
+  },
+  "mobile": {
+    "width": 390,
+    "tested_widths": [
+      390,
+      320
+    ],
+    "entry": "1",
+    "routes": [
+      "overview",
+      "cognition",
+      "decision",
+      "learning",
+      "validation"
+    ],
+    "session_expiry_matches_server": true,
+    "workspace_status_before_login_and_after_logout": [
+      401,
+      401
+    ],
+    "checked_interactions": [
+      "source_and_counterevidence",
+      "unobserved_next_period",
+      "newer_filing_sources",
+      "company_filter",
+      "frozen_shadow_cases",
+      "method_generation_and_approval_boundary",
+      "opposing_historical_examples",
+      "cohort_switch_and_daily_values",
+      "valuation_slider_and_old_links"
+    ],
+    "overflow": false,
+    "js_errors": []
+  }
+}

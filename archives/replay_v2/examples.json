@@ -1,0 +1,177 @@
+{
+  "market_examples": [
+    {
+      "entry": "2022-05-02",
+      "gross_excess": 0.05573230436902121,
+      "kind": "strengthening",
+      "legs": {
+        "AMGN": {
+          "close": 245.64,
+          "open": 233.37,
+          "return_pct": 0.05257745211466758,
+          "split_change": 1
+        },
+        "SPY": {
+          "close": 410.76999,
+          "open": 412.07001,
+          "return_pct": -0.003154852254353635,
+          "split_change": 1
+        }
+      },
+      "operating_facts": {
+        "accession": "0000318154-22-000021",
+        "available_at": "2022-04-28T00:00:34Z",
+        "margin_change": 0.03998316999107698,
+        "operating_profit_millions": [
+          2129.0,
+          2500.0
+        ],
+        "revenue_growth": 0.05710896458227421,
+        "revenue_millions": [
+          5901.0,
+          6238.0
+        ],
+        "url": "https://www.sec.gov/Archives/edgar/data/318154/000031815422000021/amgn-20220331.htm"
+      },
+      "periods": 63,
+      "signal": "2022-04-29",
+      "symbol": "AMGN",
+      "target": "2022-08-01",
+      "target_exceeded": true
+    },
+    {
+      "entry": "2023-05-01",
+      "gross_excess": -0.12635754709422709,
+      "kind": "weakening",
+      "legs": {
+        "AMGN": {
+          "close": 234.14999,
+          "open": 240.03,
+          "return_pct": -0.024496979544223585,
+          "split_change": 1
+        },
+        "SPY": {
+          "close": 457.79001,
+          "open": 415.47,
+          "return_pct": 0.1018605675500035,
+          "split_change": 1
+        }
+      },
+      "operating_facts": {
+        "accession": "0000318154-23-000029",
+        "available_at": "2023-04-28T00:38:17Z",
+        "margin_change": -0.08610936273648678,
+        "operating_profit_millions": [
+          2500.0,
+          1921.0
+        ],
+        "revenue_growth": -0.021320936197499196,
+        "revenue_millions": [
+          6238.0,
+          6105.0
+        ],
+        "url": "https://www.sec.gov/Archives/edgar/data/318154/000031815423000029/amgn-20230331.htm"
+      },
+      "periods": 63,
+      "signal": "2023-04-28",
+      "symbol": "AMGN",
+      "target": "2023-07-31",
+      "target_exceeded": false
+    }
+  ],
+  "operating_examples": [
+    {
+      "before": {
+        "accession": "0001108524-21-000030",
+        "available_at": "2021-06-02T12:08:29Z",
+        "margin_change": 0.08814306931111157,
+        "operating_profit_millions": [
+          -140.0,
+          354.0
+        ],
+        "revenue_growth": 0.225693730729702,
+        "revenue_millions": [
+          4865.0,
+          5963.0
+        ],
+        "url": "https://www.sec.gov/Archives/edgar/data/1108524/000110852421000030/crm-20210430.htm"
+      },
+      "decision": "2021-06-30T20:40:00Z",
+      "kind": "contradicted",
+      "observed": "2021-08-31T20:40:00Z",
+      "symbol": "CRM",
+      "target": {
+        "direction": 1,
+        "margin_change": 0.04407153,
+        "revenue_growth": 0.11284687
+      },
+      "then": {
+        "accession": "0001108524-21-000047",
+        "available_at": "2021-08-27T12:09:35Z",
+        "margin_change": 0.017809533783216883,
+        "operating_profit_millions": [
+          178.0,
+          332.0
+        ],
+        "revenue_growth": 0.23082896524946617,
+        "revenue_millions": [
+          5151.0,
+          6340.0
+        ],
+        "url": "https://www.sec.gov/Archives/edgar/data/1108524/000110852421000047/crm-20210731.htm"
+      }
+    },
+    {
+      "before": {
+        "accession": "0001108524-23-000023",
+        "available_at": "2023-05-31T22:24:31Z",
+        "margin_change": 0.04725886919016704,
+        "operating_profit_millions": [
+          20.0,
+          412.0
+        ],
+        "revenue_growth": 0.11280528943462431,
+        "revenue_millions": [
+          7411.0,
+          8247.0
+        ],
+        "url": "https://www.sec.gov/Archives/edgar/data/1108524/000110852423000023/crm-20230430.htm"
+      },
+      "decision": "2023-06-30T20:40:00Z",
+      "kind": "confirmed",
+      "observed": "2023-08-31T20:40:00Z",
+      "symbol": "CRM",
+      "target": {
+        "direction": 1,
+        "margin_change": 0.02362943,
+        "revenue_growth": 0.05640264
+      },
+      "then": {
+        "accession": "0001108524-23-000040",
+        "available_at": "2023-08-30T22:22:33Z",
+        "margin_change": 0.14656805765430664,
+        "operating_profit_millions": [
+          193.0,
+          1476.0
+        ],
+        "revenue_growth": 0.11437823834196892,
+        "revenue_millions": [
+          7720.0,
+          8603.0
+        ],
+        "url": "https://www.sec.gov/Archives/edgar/data/1108524/000110852423000040/crm-20230731.htm"
+      }
+    }
+  ],
+  "policy": "经营与价格例子各取首个可复核的正反观察；另列相邻月份中可用原始文件核对的首次业绩暂缓与恢复。",
+  "results_notice_example": {
+    "filing_acceptance": "2021-02-08T22:07:52Z",
+    "filing_url": "https://www.sec.gov/Archives/edgar/data/101829/000010182921000008/rtx-20201231.htm",
+    "held_at": "2021-01-29T21:40:00Z",
+    "notice_acceptance": "2021-01-26T11:57:46Z",
+    "notice_url": "https://www.sec.gov/Archives/edgar/data/101829/000010182921000004/rtx-20210126.htm",
+    "period_end": "2020-12-31",
+    "reconciled_observation": "2021-02-26T21:40:00Z",
+    "symbol": "RTX"
+  }
+}

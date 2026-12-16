@@ -1,0 +1,23 @@
+{
+  "local": {
+    "python": "3.14.5",
+    "passed": 126,
+    "seconds": 12.87,
+    "warnings": [],
+    "verified": []
+  },
+  "production_host_isolated": {
+    "python": "3.10.12",
+    "passed": 126,
+    "seconds": 62.342,
+    "warnings": [],
+    "verified": [
+      "Verified dj20200824-six-v1 3 phases; 3ff173eb7029c7c56dbcc6773ddb43c9ce954580ca1d3a18e7f394014f649538",
+      "Verified dj-announcements-holdout-2025-01 81f2372ef0c9dd10ca128032f266f86d1d0f3b42364f0a161e3ef1fdfc0a436e",
+      "Independent source, daily benchmark and maturity audit verified {'observed': 231, 'unidentified': 8, 'delisted_before_entry': 15, 'pending': 22}"
+    ]
+  },
+  "release_sha_prefix": "10faf792c370299b",
+  "verified_at": "2026-12-02T14:21:11.048115+00:00",
+  "source_bound_method_experiments": "methods.json"
+}

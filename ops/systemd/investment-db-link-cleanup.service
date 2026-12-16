@@ -1,0 +1,12 @@
+[Unit]
+Description=Remove stale runtime directories from Investment database links
+ConditionPathIsDirectory=/run/systemd/propagate
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/local/libexec/investment-prune-db-link-runtime.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/run/systemd/propagate
+RestrictAddressFamilies=AF_UNIX

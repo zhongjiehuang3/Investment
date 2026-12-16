@@ -1,0 +1,158 @@
+{
+  "2": {
+    "observed_at": "2026-12-02T14:19:16Z",
+    "decision": {
+      "id": "c4f59e12719b4921003b0c80",
+      "reference": "2026-12-01",
+      "action": "defer",
+      "status": "pending",
+      "candidates": 9
+    },
+    "book": {
+      "cash": 100000,
+      "equity": 100000,
+      "order_count": 0,
+      "holdings": 0
+    },
+    "forward": {
+      "started": "2026-12-02T11:56:43Z",
+      "sessions": 0,
+      "first": null,
+      "last": null,
+      "portfolio": {
+        "total": null,
+        "drawdown": null,
+        "sharpe": null
+      },
+      "benchmark": {
+        "total": null,
+        "drawdown": null,
+        "sharpe": null
+      },
+      "limited": {
+        "total": null,
+        "drawdown": null,
+        "sharpe": null
+      },
+      "cash_return": null
+    },
+    "methods": {
+      "cases": 9,
+      "eligible": 9,
+      "missing": 1,
+      "matured": 0,
+      "independent_periods": 0,
+      "censored_periods": 0,
+      "opinions_published": 25,
+      "opinions_missing": 11
+    },
+    "world": {
+      "confirmed": 0,
+      "refuted": 0,
+      "pending": 7,
+      "overdue": 0,
+      "conflict": 0,
+      "insufficient": 10,
+      "hypotheses": 7,
+      "current_observations": 27,
+      "observations": 27,
+      "covered_symbols": 9
+    },
+    "sources_updated": "2026-12-02T13:46:50Z",
+    "archive": {
+      "manual_trades": 0,
+      "strategy_snapshots": 7
+    },
+    "research_snapshots": 2,
+    "calibration": {
+      "status": "abstain",
+      "published": 0,
+      "matured": 0
+    },
+    "competition_status": "collecting",
+    "worker": "ready",
+    "model": "unconfigured",
+    "last_job": {
+      "status": "partial",
+      "created": "2026-12-02T12:25:04Z"
+    }
+  },
+  "1": {
+    "observed_at": "2026-12-02T14:19:21Z",
+    "decision": {
+      "id": "c4f59e12719b4921003b0c80",
+      "reference": "2026-12-01",
+      "action": "defer",
+      "status": "pending",
+      "candidates": 9
+    },
+    "book": {
+      "cash": 100000,
+      "equity": 100000,
+      "order_count": 0,
+      "holdings": 0
+    },
+    "forward": {
+      "started": "2026-12-02T11:56:43Z",
+      "sessions": 0,
+      "first": null,
+      "last": null,
+      "portfolio": {
+        "total": null,
+        "drawdown": null,
+        "sharpe": null
+      },
+      "benchmark": {
+        "total": null,
+        "drawdown": null,
+        "sharpe": null
+      },
+      "limited": {
+        "total": null,
+        "drawdown": null,
+        "sharpe": null
+      },
+      "cash_return": null
+    },
+    "methods": {
+      "cases": 9,
+      "eligible": 9,
+      "missing": 1,
+      "matured": 0,
+      "independent_periods": 0,
+      "censored_periods": 0,
+      "opinions_published": 25,
+      "opinions_missing": 11
+    },
+    "world": {
+      "confirmed": 0,
+      "refuted": 0,
+      "pending": 7,
+      "overdue": 0,
+      "conflict": 0,
+      "insufficient": 10,
+      "hypotheses": 7,
+      "current_observations": 27,
+      "observations": 27,
+      "covered_symbols": 9
+    },
+    "sources_updated": "2026-12-02T13:46:50Z",
+    "archive": {
+      "manual_trades": 0,
+      "strategy_snapshots": 7
+    },
+    "research_snapshots": 2,
+    "calibration": {
+      "status": "abstain",
+      "published": 0,
+      "matured": 0
+    },
+    "competition_status": "collecting",
+    "worker": "ready",
+    "model": "unconfigured",
+    "last_job": {
+      "status": "partial",
+      "created": "2026-12-02T12:25:04Z"
+    }
+  }
+}

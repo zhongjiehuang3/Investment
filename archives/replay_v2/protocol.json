@@ -1,0 +1,33 @@
+{
+  "id": "dj20200824-six-v1",
+  "registered_at": "2026-12-02",
+  "design": "回顾性预登记。规则在此次抓取、计算结果前固定；从未在 2020 年登记。",
+  "universe_source": "https://press.spglobal.com/2020-08-24-Salesforce-com-Amgen-and-Honeywell-International-Set-to-Join-Dow-Jones-Industrial-Average",
+  "universe_announced": "2020-08-24",
+  "universe_effective": "2020-08-31",
+  "universe_rule": "公告表中全部新增和删除证券，两组均保留。按公告中的历史发行人身份及行业跟踪，身份不清、缺报价或退市残值未知时报告不可识别。研究队列不代表整个道指或美股市场。",
+  "members": [
+    {"symbol":"CRM","cik":1108524,"name":"Salesforce.com","exchange":"NYSE","sector":"Information Technology","action":"addition"},
+    {"symbol":"AMGN","cik":318154,"name":"Amgen","exchange":"Nasdaq","sector":"Health Care","action":"addition"},
+    {"symbol":"HON","cik":773840,"name":"Honeywell International","exchange":"NYSE","sector":"Industrials","action":"addition"},
+    {"symbol":"XOM","cik":34088,"name":"Exxon Mobil","exchange":"NYSE","sector":"Energy","action":"deletion"},
+    {"symbol":"PFE","cik":78003,"name":"Pfizer","exchange":"NYSE","sector":"Health Care","action":"deletion"},
+    {"symbol":"RTX","cik":101829,"name":"Raytheon Technologies","exchange":"NYSE","sector":"Industrials","action":"deletion"}
+  ],
+  "phases": [
+    {"id":"train","start":"2021-01-01","end":"2022-12-31"},
+    {"id":"validation","start":"2023-01-01","end":"2023-12-31"},
+    {"id":"test","start":"2024-01-01","end":"2024-12-31"}
+  ],
+  "warmup":"2019-01-01",
+  "filings_from":"2014-01-01",
+  "horizon_sessions":63,
+  "target_excess":0.0013,
+  "decision_frequency":"每月末 SPY 已完成交易日之后 16:40（纽约），下一新月份首个共同交易日开盘。预期开放交易的队列成员若缺报价，该交易窗口不可识别，不按幸存成员缩小范围。",
+  "label":"预测之后首个共同交易日开盘至第 63 个共同交易日收盘（入场日为第 1 日），证券拆股同口径价格回报减 SPY 同期价格回报 > 0.0013。",
+  "purge":"各阶段按入场日划分。训练及验证只接纳在该阶段末前已实现并能在下一阶段首次决策前观察的标签。最终测试冻结训练、验证时期可得的校准上下文，测试期记录绝不进入最终测试校准。跨边界标签公开列为剔除。",
+  "comparators":["full","no_evidence","no_learning","spy_100","spy_70","cash"],
+  "benchmark_policy":"美元、零息现金、仅拆股价格回报，不含股息、税及汇率。对照以各阶段第一天的实际开盘建立整数股仓位，100%或70%权重各月首个开盘再平衡；每笔固定0.50美元、成交额1bp佣金、5bp单向滑点。阶段末按收盘市值计量，未虚拟强制清仓。",
+  "statistics":"累计或按252个交易日年化的价格回报、历史峰值回撤；夏普使用扣除零现金日利率的简单日净值收益、样本标准差与sqrt(252)，不足两个日收益或零波动为空。因资料阻断时不输出完整期绩效。",
+  "limits":"原始申报按 accession、期间、SEC 公开时间和单位过滤。市场数据为事后下载的历史日线，缺少当日数据库快照，修订不可完全排除。单一研究队列、有限时间和事后设计不能作真实前瞻实绩。"
+}

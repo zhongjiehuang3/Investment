@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+base=/opt/investment
+prior=$(readlink -e "$base/previous")
+case "$prior" in "$base"/releases/*) ;; *) echo 'No verified previous release'; exit 1;; esac
+test -s "$prior/ops/install-primary"
+test -s "$prior/ops/systemd/investment-wsgi.service"
+if test -f /etc/investment/mysql.env && ! test -f "$prior/mysql_store.py"; then
+  echo 'The prior release requires SQLite. Export and verify the latest MySQL data before reverting to that release.'
+  exit 1
+fi
+current=$(readlink -e "$base/current")
+test -s "$current/ops/install-primary"
+if test -f "$current/strategy_v2.py"; then
+  systemctl stop investment-worker investment-wsgi.socket investment-wsgi.service
+  trap 'systemctl start investment-wsgi.socket investment-wsgi.service investment-worker' ERR
+  /bin/sh "$current/ops/investment-admin" hold-legacy-approvals
+fi
+# Use the current deployment controls when restoring an older release.
+/bin/bash "$current/ops/install-primary" "$prior"

@@ -1,0 +1,41 @@
+{
+  "kept": [
+    "10faf792c370299b",
+    "937fcbda9e8b593a"
+  ],
+  "retired_source_directories": 14,
+  "retired": [
+    "2500283506b174ee",
+    "2afbf6912cf15ce7",
+    "383c0eb2a356e485",
+    "7c5c78f124ca9f22",
+    "7cee92b233366ca7",
+    "89e8bcc02c16d670",
+    "8d896a3fc3c1eef7",
+    "96685977da74e0a7",
+    "ac4e5872f300161c",
+    "dc2830949ab04f20",
+    "8adf87a21ba71794",
+    "426d1f54fd96ed96",
+    "85970e7dbf062d6e",
+    "945743f0861e1767"
+  ],
+  "verified_archives": [
+    {
+      "path": "/var/backups/investment-retired/f202b56ccd2ebc78a851.tar.gz",
+      "sha256": "11a94ac2da708d560834b7cd60c5d8a887449938b39b69ca572806a5a824a4f8",
+      "verified_files": 624
+    },
+    {
+      "path": "/var/backups/investment-retired/771255d12d87fcf2f84a.tar.gz",
+      "sha256": "f028ffeba29e20a358276896e9329cf2d30345925c1a3cddbeaa21d7bebfde6f",
+      "verified_files": 172
+    },
+    {
+      "path": "/var/backups/investment-retired/3c901d3876b1299ebe31.tar.gz",
+      "sha256": "6fe7646e41dbfd2edae92c8a43146c4324c07fc560e445b24269eff89db00fa5",
+      "verified_files": 516
+    }
+  ],
+  "remaining_retired_directories": 0
+}

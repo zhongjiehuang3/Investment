@@ -1,0 +1,75 @@
+{
+  "documents": {
+    "hon_june": {
+      "content_sha256": "82813cebbfe6cfd1fed773e32907b0b40e0810558859fe3ad9a9ce55cf16543a",
+      "file": "hon_june.html.gz",
+      "retrieved_at": "2026-12-02T13:15:13+00:00",
+      "url": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-399"
+    },
+    "hon_oct": {
+      "archive_status": "source_link_only",
+      "retrieved_at": "2026-12-02T13:15:12+00:00",
+      "url": "https://investor.honeywell.com/news-releases/news-release-details/honeywell-completes-spin-solstice-advanced-materials"
+    },
+    "hon_reverse": {
+      "archive_status": "source_link_only",
+      "retrieved_at": "2026-12-02T13:15:13+00:00",
+      "url": "https://investor.honeywell.com/reverse-stock-split"
+    },
+    "hon_venue": {
+      "content_sha256": "f00e28e0a55ce00563f7668ce56ea621fbd7a572aeff2e18edf5c7db5ccb891c",
+      "file": "hon_venue.html.gz",
+      "retrieved_at": "2026-12-02T13:15:13+00:00",
+      "url": "https://www.honeywell.com/us/en/news/press-releases/2021/04/honeywell-announces-transfer-of-stock-exchange-listing-to-nasdaq"
+    },
+    "wba_close": {
+      "archive_status": "source_link_only",
+      "retrieved_at": "2026-12-02T13:15:11+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/1618921/000119312525190603/d87240d8k.htm"
+    },
+    "wba_contingent": {
+      "content_sha256": "ded4bee9c943d91cc252e74a50cc92998254bfd3972397b4449f1905179f23b3",
+      "file": "wba_contingent.html.gz",
+      "retrieved_at": "2026-12-02T13:15:12+00:00",
+      "url": "https://www.sycamorepartners.com/news-article/villagemd-enters-into-definitive-agreements-to-sell-substantially-all-its-operations"
+    },
+    "wba_terms": {
+      "content_sha256": "2d6744b83ce46cd064319cfd5cd76e1f3c98bcef5ec2da8aaf6bb96f5301172f",
+      "file": "wba_terms.html.gz",
+      "retrieved_at": "2026-12-02T13:15:11+00:00",
+      "url": "https://corporate.walgreens.com/news-and-stories/press-releases/2025/wba-definitive-agreement-acquired-by-sycamore-partners/"
+    },
+    "xom_conversion": {
+      "archive_status": "source_link_only",
+      "retrieved_at": "2026-12-02T13:15:13+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/2115436/000119312526291990/d71068d8k12b.htm"
+    },
+    "xom_ir": {
+      "content_sha256": "8123ecc5421ee7ffd89b1ab438e9501d023627c9d540e7a9bee7287dc5e1879b",
+      "file": "xom_ir.html.gz",
+      "retrieved_at": "2026-12-02T13:15:14+00:00",
+      "url": "https://investor.exxonmobil.com/company-information/press-releases/detail/1206/exxonmobil-announces-planned-effective-date-for-move-to"
+    }
+  },
+  "files": {
+    "notices:XOM_successor": {
+      "compressed_bytes": 480,
+      "content_sha256": "b169a04cb82d607ab75a93b375377b305f62a515c42f54d0ac1689d0edff6278",
+      "file": "notices-XOM-successor.json.gz"
+    },
+    "sec:XOM_successor": {
+      "compressed_bytes": 5021,
+      "content_sha256": "e501b26346c92d88957e2df835de0de746427a1f885d27fa581c8a8a62addd09",
+      "file": "sec-XOM-successor.json.gz"
+    }
+  },
+  "protocol_sha256": "596e6916cbad8feebfefbbc6fa5d618d962dda5af33cd74ddde974677c4ae061",
+  "successor_registration": {
+    "acceptanceDateTime": "2026-07-01T16:36:49.000Z",
+    "accessionNumber": "0001193125-26-291990",
+    "filingDate": "2026-07-01",
+    "form": "8-K12B",
+    "primaryDocument": "d71068d8k12b.htm",
+    "reportDate": "2026-07-01"
+  }
+}

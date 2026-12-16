@@ -1,0 +1,17 @@
+{
+  "source_sha256": "ad0371376523c0cc75f2c510c9aad143a683746dbeefd6b87356fe334da56ac0",
+  "restore_equal": true,
+  "schema": 1,
+  "policy": "paper-us-v2.2",
+  "cash": 100000.0,
+  "counts": {
+    "strategy_decisions": 7,
+    "strategy_orders": 0,
+    "adaptive_forecasts": 5,
+    "snapshots": 2,
+    "method_cases": 9,
+    "method_views": 36,
+    "world_hypotheses": 7,
+    "world_checks": 0
+  }
+}

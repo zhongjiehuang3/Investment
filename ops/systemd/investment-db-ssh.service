@@ -1,0 +1,20 @@
+[Unit]
+Description=Investment SSH connection to the production MySQL socket
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=investment-db-link
+Group=investment-db-link
+EnvironmentFile=/etc/investment-ssh/destination.env
+RuntimeDirectory=investment-db-ssh
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/ssh -nNT -M -S /run/investment-db-ssh/control -F /etc/investment-ssh/ssh.conf -o ServerAliveInterval=15 -o ServerAliveCountMax=2 ${INV_DATABASE_SSH_DEST}
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

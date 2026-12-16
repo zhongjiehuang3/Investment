@@ -1,0 +1,22 @@
+{
+  "protocol_id": "dj-announcements-holdout-2025-01",
+  "sealed_at": "2026-12-02T13:36:52+00:00",
+  "sha256": {
+    "archives/holdout_2025/check.py": "2ba2455ed9f376e6dcff4ad42e669e5070d4a82f788ee42a537b0f251f9dba62",
+    "archives/holdout_2025/corporate/exhibits.json": "d4c9017b8974ec2bbf88e5674ce2a48a116fb8807da02eb75c31a27df125fee9",
+    "archives/holdout_2025/corporate/manifest.json": "936d6782d1fb01a92c4c64a1f9296e0d5e30b11d2f1e2cbffccacbacd1f8da37",
+    "archives/holdout_2025/corporate_sources.py": "c73663faf27e85d8f01cb98492394eab6a39c0c9e044c5e0dd98089a0b99a614",
+    "archives/holdout_2025/fetch.py": "84963156e1d7554d137e20744f0973eba4fe314065e55284d197c453421ab7ea",
+    "archives/holdout_2025/independent.json": "626568d935b1aa2645ade6b6174720e2eb1218736a3121141b3383f83b147d95",
+    "archives/holdout_2025/observations.json.gz": "3df0f397b2920959e0a48560fad2951951b0199af8bb937ca9b869c86016b2f9",
+    "archives/holdout_2025/policy.zip": "f4604a51475143e317078c2cae99a7b6e45760fb03618abf7e4d29e867a06e4c",
+    "archives/holdout_2025/protocol.json": "596e6916cbad8feebfefbbc6fa5d618d962dda5af33cd74ddde974677c4ae061",
+    "archives/holdout_2025/registration.json": "dc73811e06cb38e1763f7ff093d0cc836f74716b2be2798f5d48896667f6e543",
+    "archives/holdout_2025/run.py": "a5de2a516497293dfcf35ecff8f65f08b012c5ea8d95592b067bd812c87dbcf8",
+    "archives/holdout_2025/sessions.json": "ea0b5b6bb177e8f0e0d2af5c0128760c9646fc3f49fafc7acd45bf293aa482b5",
+    "archives/holdout_2025/sources/manifest.json": "c6d75821736d48346e790f180932623ce56566b378a0a66ed16c14c0d8f17af6",
+    "archives/holdout_2025/study.py": "0e5458ecc8343efe1df124c7157269bad62e72f835fdd6247e5e9c1bc1268d61",
+    "data/holdout.json": "968d5d5b168e286d4980932708318fdca04cbf3c06478dc5357e00d7b8504b7f",
+    "data/holdout_curves.json": "03c904125bbed0b4a4cda448ebcf2813a4d3e3cdb08a1453cece36cf17eab65a"
+  }
+}

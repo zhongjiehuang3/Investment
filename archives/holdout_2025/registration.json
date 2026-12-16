@@ -1,0 +1,8 @@
+{
+  "prior_details_sha256": "3ff173eb7029c7c56dbcc6773ddb43c9ce954580ca1d3a18e7f394014f649538",
+  "prior_summary_sha256": "aef58a505b14baa793926bb6c10c1637acfbb31b0f0caa3eca87f0f48c2885dc",
+  "protocol_id": "dj-announcements-holdout-2025-01",
+  "protocol_sha256": "596e6916cbad8feebfefbbc6fa5d618d962dda5af33cd74ddde974677c4ae061",
+  "registered_at": "2026-12-02T13:11:10+00:00",
+  "status": "registered_before_new_financial_or_market_retrieval"
+}

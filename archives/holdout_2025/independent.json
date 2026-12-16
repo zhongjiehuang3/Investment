@@ -1,0 +1,81 @@
+{
+  "benchmarks": {
+    "spy_100": {
+      "fees": 10.4656715146,
+      "max_drawdown": -0.1893805596,
+      "return_pct": 0.241962958,
+      "sharpe": 0.7341757481,
+      "slippage": 49.803455845,
+      "trades": 1
+    },
+    "spy_70": {
+      "fees": 13.8880703576,
+      "max_drawdown": -0.1349505148,
+      "return_pct": 0.1678305404,
+      "sharpe": 0.7288391605,
+      "slippage": 39.42440558,
+      "trades": 12
+    }
+  },
+  "earliest_entry": "2025-01-02",
+  "label_count": {
+    "delisted_before_entry": 15,
+    "observed": 231,
+    "pending": 22,
+    "unidentified": 8
+  },
+  "last_observed_close": "2026-11-30",
+  "original_corporate_documents_checked": [
+    "wba_final_release",
+    "wba_contingent",
+    "hon_oct_exchange",
+    "hon_june",
+    "xom_filing_issuer"
+  ],
+  "protocol_id": "dj-announcements-holdout-2025-01",
+  "session_count": 479,
+  "source_checked_examples": [
+    {
+      "accession": "0000318154-24-000044",
+      "exceeded_cost": true,
+      "first_open": "2025-01-02",
+      "form": "10-Q",
+      "operating_income_usd_m": 2047.0,
+      "period": [
+        "2024-07-01",
+        "2024-09-30"
+      ],
+      "prior_period": [
+        "2023-07-01",
+        "2023-09-30"
+      ],
+      "prior_revenue_usd_m": 6903.0,
+      "revenue_usd_m": 8503.0,
+      "sixty_third_close": "2025-04-03",
+      "source": "https://www.sec.gov/Archives/edgar/data/318154/000031815424000044/amgn-20240930.htm",
+      "symbol": "AMGN",
+      "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "accession": "0001045810-24-000316",
+      "exceeded_cost": false,
+      "first_open": "2025-01-02",
+      "form": "10-Q",
+      "operating_income_usd_m": 21869.0,
+      "period": [
+        "2024-07-29",
+        "2024-10-27"
+      ],
+      "prior_period": [
+        "2023-07-31",
+        "2023-10-29"
+      ],
+      "prior_revenue_usd_m": 18120.0,
+      "revenue_usd_m": 35082.0,
+      "sixty_third_close": "2025-04-03",
+      "source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000316/nvda-20241027.htm",
+      "symbol": "NVDA",
+      "tag": "Revenues"
+    }
+  ]
+}

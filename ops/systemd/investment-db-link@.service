@@ -1,0 +1,15 @@
+[Unit]
+Description=Investment MySQL connection over SSH
+After=investment-db-ssh.service
+
+[Service]
+User=investment-db-link
+Group=investment-db-link
+EnvironmentFile=/etc/investment-ssh/destination.env
+ExecStart=/usr/bin/ssh -T -S /run/investment-db-ssh/control -F /etc/investment-ssh/ssh.conf ${INV_DATABASE_SSH_DEST}
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict

@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+getent passwd investment-vault >/dev/null || useradd --system --user-group --create-home --home-dir /var/lib/investment-vault --shell /usr/sbin/nologin investment-vault
+install -d -m 0700 -o investment-vault -g investment-vault /var/lib/investment-vault/.ssh /var/backups/investment-replica
+if ! test -f /var/lib/investment-vault/.ssh/export_ed25519; then
+ runuser -u investment-vault -- ssh-keygen -q -t ed25519 -N '' -C investment-backup -f /var/lib/investment-vault/.ssh/export_ed25519
+fi
+install -d /usr/local/libexec
+selfdir=$(dirname "$0")
+install -m 0755 "$selfdir/pull-backup" /usr/local/libexec/investment-pull-backup
+install -m 0644 "$selfdir"/systemd/investment-replica.* /etc/systemd/system/
+systemctl daemon-reload

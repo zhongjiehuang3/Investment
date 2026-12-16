@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Retire inactive Investment source releases. Keep the running and immediate recovery directories."""
+
+import argparse
+import fcntl
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import tarfile
+import tempfile
+import os
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--apply", action="store_true")
+args = parser.parse_args()
+root = Path("/opt/investment")
+releases = (root / "releases").resolve(strict=True)
+with open("/run/lock/investment-release.lock", "a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    keep = {(root / n).resolve(strict=True) for n in ("current", "previous")}
+    if len(keep) != 2 or any(
+        p.parent != releases or not (p / "manage.py").is_file() for p in keep
+    ):
+        raise SystemExit(
+            "Resolve and verify both active and recovery paths before retirement."
+        )
+    retired = sorted(
+        p
+        for p in releases.iterdir()
+        if re.fullmatch(r"[a-f0-9]{16}", p.name)
+        and not p.is_symlink()
+        and p.is_dir()
+        and p not in keep
+        and (p / "ops/install-primary").is_file()
+    )
+    result = {
+        "kept": sorted(p.name for p in keep),
+        "retired": [p.name for p in retired],
+        "applied": args.apply,
+    }
+    if args.apply and retired:
+        vault = Path("/var/backups/investment-retired")
+        vault.mkdir(mode=0o700, exist_ok=True)
+        archive_name = (
+            hashlib.sha256(" ".join(result["retired"]).encode()).hexdigest()[:20]
+            + ".tar.gz"
+        )
+        archive = vault / archive_name
+        with tempfile.TemporaryDirectory(prefix=".verify-", dir=vault) as tmp:
+            pack = Path(tmp) / "source.tar.gz"
+            expected = {}
+            with tarfile.open(pack, "w:gz") as tf:
+                for directory in retired:
+                    for path in sorted(directory.rglob("*")):
+                        if path.is_symlink():
+                            raise SystemExit("Unexpected link in release")
+                        if path.is_file() and "__pycache__" not in path.parts:
+                            rel = str(path.relative_to(releases))
+                            expected[rel] = hashlib.sha256(path.read_bytes()).digest()
+                            tf.add(path, arcname=rel, recursive=False)
+            with tarfile.open(pack, "r:gz") as tf:
+                actual = {
+                    m.name: hashlib.sha256(tf.extractfile(m).read()).digest()
+                    for m in tf.getmembers()
+                }
+            if not expected or actual != expected:
+                raise SystemExit("Recovery copy verification failed")
+            os.chmod(pack, 0o600)
+            os.replace(pack, archive)
+        for p in retired:
+            shutil.rmtree(p)
+        result.update(
+            archive=str(archive),
+            archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),
+            verified_files=len(expected),
+        )
+    print(json.dumps(result))

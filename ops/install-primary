@@ -1,0 +1,94 @@
+#!/bin/bash
+set -euo pipefail
+release_dir=$(cd "${1:-$(dirname "$0")/..}" && pwd -P)
+base=/opt/investment
+case "$release_dir" in /opt/investment/releases/*) ;; *) echo "Stage in /opt/investment/releases first"; exit 1;; esac
+exec 9>/run/lock/investment-release.lock
+flock -x 9
+# A legacy standalone deployment must be migrated once before using this installer.
+test -s "$release_dir/ops/systemd/investment-wsgi.service"
+test -s /etc/investment/mysql.env
+if systemctl is-active --quiet investment-web.service; then echo "Standalone Tomcat is still running"; exit 1; fi
+python3 - "$release_dir/ops/tomcat/host.xml" <<'PYHOST'
+import sys, xml.etree.ElementTree as ET
+expected = ET.parse(sys.argv[1]).getroot()
+actual = ET.parse('/var/lib/tomcat/conf/server.xml').findall('./Service/Engine/Host')
+if [h.attrib for h in actual if h.get('name') == expected.get('name')] != [expected.attrib]:
+    raise SystemExit('Verify the Investment virtual host in the shared Tomcat before deployment')
+PYHOST
+getent passwd investment >/dev/null || useradd --system --user-group --home-dir /var/lib/investment --shell /usr/sbin/nologin investment
+getent passwd investment-export >/dev/null || useradd --system --user-group --create-home --home-dir /var/lib/investment-export --shell /bin/sh investment-export
+install -d -m 0700 -o investment -g investment /var/lib/investment
+install -d -m 2750 -o root -g investment-export /var/backups/investment
+install -d -m 0700 /etc/investment
+if ! test -x "$base/venv/bin/python"; then python3 -m venv "$base/venv"; fi
+"$base/venv/bin/python" -m pip --disable-pip-version-check install --require-hashes -r "$release_dir/requirements.txt"
+for file in static/index.html static/research.js static/workbench.js static/app.js static/workbench.css workbench.py method_lab.py world_signals.py data/holdout.json data/world_seed.json data/decision_seed.json data/apple.json data/market.json; do test -s "$release_dir/$file"; done
+/bin/bash "$release_dir/ops/install-tomcat"
+install -m 0755 "$release_dir/ops/investment-admin" /usr/local/sbin/investment-admin
+install_units() {
+ for unit in "$1"/ops/systemd/investment-{wsgi.socket,wsgi.service,worker.service,backup.service,backup.timer,health.service,health.timer}; do
+  install -m 0644 "$unit" /etc/systemd/system/
+ done
+}
+previous=''
+if test -L "$base/current"; then
+ previous=$(readlink -e "$base/current")
+ test -s "$previous/ops/systemd/investment-wsgi.service"
+fi
+restart_tomcat=true
+if test -n "$previous" && test "$previous" != "$release_dir" && cmp -s "$previous/tomcat/ROOT.war" "$release_dir/tomcat/ROOT.war"; then
+ restart_tomcat=false
+fi
+start_release() {
+ systemctl start investment-wsgi.socket investment-wsgi.service investment-worker.service || return 1
+ if "$restart_tomcat"; then systemctl restart tomcat.service || return 1; fi
+}
+database=(INV_DB=/var/lib/investment/investment.sqlite)
+if test -f /etc/investment/mysql.env; then
+ . /etc/investment/mysql.env
+ database+=(INV_MYSQL_CONFIG="$INV_MYSQL_CONFIG" INV_SQLITE_TEMPLATE="$INV_SQLITE_TEMPLATE" INV_NODE_ID="${INV_NODE_ID:-2}")
+fi
+[[ "${INV_NODE_ID:-}" =~ ^[12]$ ]]
+runuser -u investment -- env "${database[@]}" PYTHONDONTWRITEBYTECODE=1 "$base/venv/bin/python" "$release_dir/manage.py" init
+if test -n "$previous"; then
+ systemctl daemon-reload
+ systemctl stop investment-wsgi.socket investment-wsgi.service investment-worker.service
+ trap 'systemctl start investment-wsgi.socket investment-wsgi.service investment-worker.service' ERR
+fi
+link_release() { ln -sfn "$1" "$base/.$2-next"; mv -Tf "$base/.$2-next" "$base/$2"; }
+link_release "$release_dir" current
+install_units "$release_dir"
+systemctl daemon-reload
+systemctl enable investment-wsgi.socket investment-wsgi.service investment-worker.service investment-health.timer >/dev/null
+systemctl start investment-health.timer
+ready=false
+if start_release; then
+ for try in {1..60}; do
+  if curl -fsS --max-time 3 -H "Host: investment.zhongjiehuang.com" "http://127.0.0.1:88$INV_NODE_ID/healthz" 2>/dev/null | /usr/bin/python3 -c 'import sys,json;assert json.load(sys.stdin)["ok"]' >/dev/null 2>&1 && systemctl is-active --quiet investment-worker; then ready=true; break; fi
+  sleep 1
+ done
+fi
+if test "$ready" = false; then
+ if test -f "$previous/manage.py" && test "$previous" != "$release_dir"; then
+  systemctl stop investment-wsgi.socket investment-wsgi.service investment-worker.service
+  runuser -u investment -- env "${database[@]}" "$base/venv/bin/python" "$release_dir/manage.py" hold-legacy-approvals
+  link_release "$previous" current
+  install_units "$previous"
+  systemctl daemon-reload
+  start_release
+ fi
+ echo "New release health check failed"; exit 1
+fi
+if test -f "$previous/manage.py" && test "$previous" != "$release_dir"; then link_release "$previous" previous; fi
+install -d -m 0755 /usr/local/libexec
+cleanup_script=$(mktemp /usr/local/libexec/.investment-db-link-cleanup.XXXXXXXX)
+install -m 0644 "$release_dir/ops/prune-db-link-runtime.py" "$cleanup_script"
+mv -Tf "$cleanup_script" /usr/local/libexec/investment-prune-db-link-runtime.py
+for unit in investment-db-link-cleanup.service investment-db-link-cleanup.timer; do
+ install -m 0644 "$release_dir/ops/systemd/$unit" /etc/systemd/system/
+done
+systemctl daemon-reload
+systemctl enable investment-db-link-cleanup.timer >/dev/null
+systemctl restart investment-db-link-cleanup.timer
+echo "Active release $(basename "$release_dir")"

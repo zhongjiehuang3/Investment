@@ -1,0 +1,25 @@
+[Unit]
+Description=Investment Python request handler
+Requires=investment-wsgi.socket
+After=investment-wsgi.socket network.target mysql.service investment-db-link.socket
+
+[Service]
+User=investment
+Group=investment
+WorkingDirectory=/opt/investment/current
+Environment=INV_DB=/var/lib/investment/investment.sqlite
+EnvironmentFile=-/etc/investment/model.env
+EnvironmentFile=/etc/investment/mysql.env
+ExecStart=/opt/investment/venv/bin/python -I -B /opt/investment/current/ops/tomcat/bridge.py /opt/investment/current --socket
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/investment
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

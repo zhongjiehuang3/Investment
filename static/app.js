@@ -1,0 +1,905 @@
+const app = document.getElementById('app');
+const dialog = document.getElementById('detail-dialog');
+const drawer = document.getElementById('detail-body');
+const toast = document.getElementById('toast');
+const routeLabels = { overview: '总览', cognition: '认知', decision: '决策', learning: '学习', validation: '验证' };
+const aliases = { map: 'cognition/industry', company: 'cognition/company', lab: 'decision/valuation', portfolio: 'decision' };
+const subpages = { 'cognition/company': 'company', 'cognition/industry': 'map', 'decision/valuation': 'lab' };
+const routes = Object.keys(routeLabels);
+const iconPaths = {
+  overview:
+    '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>',
+  map: '<circle cx="5" cy="12" r="2.4"/><circle cx="18.5" cy="5" r="2.4"/><circle cx="18.5" cy="19" r="2.4"/><path d="m7.1 10.9 9.2-4.7m-9.2 7 9.2 4.6"/>',
+  company: '<path d="M3 21h18M6 21V5l8-2v18m0-13h4v13M9 8h1m-1 4h1m-1 4h1"/>',
+  lab: '<path d="M8 3h8m-7 0v6l-5.2 9.1a2 2 0 0 0 1.7 2.9h13a2 2 0 0 0 1.7-2.9L15 9V3M7 15h10"/>',
+  portfolio:
+    '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12c5 2.5 13 2.5 18 0m-10 1h2"/>',
+  lock: '<rect x="5.5" y="10" width="13" height="11" rx="2"/><path d="M8.5 10V7a3.5 3.5 0 0 1 7 0v3m-3.5 4v2"/>',
+  logout: '<path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10m4-13 5 5-5 5m-5-5h10"/>',
+  settings:
+    '<path d="M4 6h9m4 0h3M4 12h2m4 0h10M4 18h11m4 0h1"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.5 4.5"/>',
+  cash: '<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6.5 10h.1m11 5h.1"/>',
+  quality: '<path d="M3 20h18M5 16v-4m5 4V9m5 7V6m5 10V3"/>',
+  price: '<path d="M4 18h16M6 15l4-7 4 4 4-9"/><circle cx="6" cy="15" r="1"/>',
+  evidence: '<path d="M7 3h8l4 4v14H7zM14 3v5h5M10 11h6m-6 4h6"/>',
+  angle: '<path d="m9 5 7 7-7 7"/>',
+  ext: '<path d="M13 4h7v7m0-7L10 14m-1-8H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
+  note: '<path d="M6 4h10l3 3v13H6zM9 10h7m-7 4h5"/>',
+  plus: '<path d="M12 5v14m-7-7h14"/>',
+  calendar: '<rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7 3v5m10-5v5m-13.5 2.5h17"/>',
+  verify: '<path d="M4 5h15l-6 6v8l-3 2V11z"/>',
+  network: '<path d="m3 13 4 4 8-9m1 8h5m-2.5-2.5v5"/>',
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5m9.7-.8a7 7 0 0 0-11.9-5m-1.5 6.6a7 7 0 0 0 11.9 5"/>',
+  history: '<path d="M4 5v5h5M5 10a8 8 0 1 1 .3 5m6.7-8v5l3 2"/>',
+  split: '<path d="M12 3v9L6 18m6-6 6 6M3 18h5v-5m13 5h-5v-5"/>',
+  journal: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM8 4v13m3-9h5m-5 4h4"/>',
+  wallet:
+    '<path d="M4 7h14V4L5 5a2 2 0 0 0-1 2v11a2 2 0 0 0 2 2h14V7H5m15 4h-5v5h5"/><circle cx="17" cy="13.5" r=".6"/>',
+  activity: '<path d="M2 12h5l2-6 4 13 3-9 2 2h4"/>',
+  chart: '<path d="M4 4v15h16M7 15l4-4 3 2 5-6"/>',
+  layer: '<path d="m3 8 9-5 9 5-9 5zM4 12l8 4.5 8-4.5M4 16l8 4.5 8-4.5"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11m-15-12h.1m-.1 6h.1m-.1 6h.1"/>',
+  source: '<path d="M3 6c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1zM12 7v13"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+};
+export function icon(name, extra = '') {
+  return (
+    '<svg class="icon ' +
+    extra +
+    '" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+    (iconPaths[{cognition:'map',decision:'portfolio',learning:'journal',validation:'chart'}[name] || name] || '') +
+    '</svg>'
+  );
+}
+export function esc(value) {
+  return String(value ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+}
+export function number(value) {
+  if (value == null || typeof value === 'boolean' || (typeof value === 'string' && !value.trim()))
+    return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+export function fmt(value, digits = 2) {
+  const n = number(value);
+  if (n == null) return '暂无';
+  return n.toLocaleString('zh-CN', {
+    maximumFractionDigits: Math.min(20, Math.max(0, Number.isFinite(+digits) ? +digits : 2)),
+  });
+}
+export function displayDate(value) {
+  if (!value) return '日期待核验';
+  const raw = String(value);
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[1] + '.' + m[2] + '.' + m[3] : raw;
+}
+export function safeURL(value) {
+  if (!value) return '';
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : '';
+  } catch {
+    return '';
+  }
+}
+function sourceLink(url, title = '查看原始来源') {
+  const href = safeURL(url);
+  return href
+    ? '<a class="wb-source-link" href="' +
+        esc(href) +
+        '" target="_blank" rel="noopener noreferrer">' +
+        esc(title) +
+        icon('ext') +
+        '</a>'
+    : '';
+}
+function originalLinks(source = {}, provenance = {}) {
+  const checked = new Set();
+  const links = [
+    [provenance.url || source.url, '查看原始来源'],
+    [source.ir_url || provenance.via_url, 'Apple 投资者关系备案页'],
+    [source.ir_package_url, '官方 XBRL 数据包'],
+  ].flatMap(([raw, label]) => {
+    const url = safeURL(raw);
+    if (!url || checked.has(url)) return [];
+    checked.add(url);
+    return [sourceLink(url, label)];
+  });
+  return links.length ? '<div class="wb-original-links">' + links.join('') + '</div>' : '';
+}
+let csrf = '',
+  signedIn = false,
+  state = null,
+  route = 'overview',
+  renderId = 0,
+  sessionEpoch = 0,
+  stateRequest = 0,
+  taskTimer = 0,
+  toastTimer = 0;
+function pathKey(value = location.hash.slice(1)) {
+  const key = aliases[value] || value;
+  return (routes.includes(key) || Object.hasOwn(subpages, key)) ? key : 'overview';
+}
+function selectedRoute() { return pathKey().split('/')[0]; }
+const cookiePanel = document.getElementById('cookie-settings');
+const cookieChoices = document.getElementById('cookie-preferences');
+const cookieCustomize = cookiePanel?.querySelector('[data-cookie-customize]');
+const rememberView = cookiePanel?.querySelector('[data-remember-view]');
+const cookieConsentKey = 'investment.cookieConsent';
+const workspaceViewKey = 'investment.workspaceView';
+let cookieTrigger;
+function readPreference(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+let cookieConsent = readPreference(cookieConsentKey);
+function saveWorkspaceView(key) {
+  if (cookieConsent === 'all') {
+    try { localStorage.setItem(workspaceViewKey, key); } catch {}
+  }
+}
+function setCookieChoice(choice) {
+  cookieConsent = choice;
+  try {
+    localStorage.setItem(cookieConsentKey, choice);
+    if (choice === 'necessary') localStorage.removeItem(workspaceViewKey);
+  } catch {}
+  if (signedIn) saveWorkspaceView(pathKey());
+  cookiePanel.hidden = true;
+  cookieTrigger?.focus({preventScroll: true});
+  cookieTrigger = null;
+}
+function showCookieSettings(trigger) {
+  cookieTrigger = trigger;
+  rememberView.checked = cookieConsent === 'all';
+  cookieChoices.hidden = true;
+  cookieCustomize.setAttribute('aria-expanded', 'false');
+  cookiePanel.hidden = false;
+  if (trigger) cookiePanel.querySelector('[data-cookie-choice]').focus({preventScroll: true});
+}
+if (cookiePanel) {
+  if (cookieConsent !== 'all' && cookieConsent !== 'necessary') showCookieSettings();
+  cookiePanel.querySelectorAll('[data-cookie-choice]').forEach(button => {
+    button.addEventListener('click', () => setCookieChoice(button.dataset.cookieChoice));
+  });
+  cookieCustomize.addEventListener('click', () => {
+    cookieChoices.hidden = !cookieChoices.hidden;
+    cookieCustomize.setAttribute('aria-expanded', String(!cookieChoices.hidden));
+  });
+  cookiePanel.querySelector('[data-cookie-save]').addEventListener('click', () => {
+    setCookieChoice(rememberView.checked ? 'all' : 'necessary');
+  });
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest?.('[data-cookie-settings]');
+    if (trigger) showCookieSettings(trigger);
+  });
+}
+function brand(asLink = true) {
+  const inside =
+    '<img src="/static/mark.svg" alt="" width="36" height="36"><span><span class="brand-word" lang="en">Investment</span><span class="brand-sub">私人投资研究</span></span>';
+  return asLink
+    ? '<a class="brand" href="#overview" aria-label="Investment 总览">' + inside + '</a>'
+    : '<div class="brand">' + inside + '</div>';
+}
+function notify(message) {
+  if (!signedIn || !guard.hidden) return;
+  clearTimeout(toastTimer);
+  toast.textContent = String(message || '');
+  toast.hidden = false;
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 4200);
+}
+function closeDetail() {
+  if (!dialog.hasAttribute('open')) return;
+  if (typeof dialog.close === 'function') dialog.close();
+  else {dialog.removeAttribute('open');drawer.replaceChildren();}
+}
+function openDetail(title, html) {
+  if (!signedIn || !guard.hidden) {
+    const inactive = document.createElement('div');
+    inactive.innerHTML = html;
+    return inactive;
+  }
+  document.getElementById('detail-title').textContent = title;
+  drawer.innerHTML = html;
+  drawer.scrollTop = 0;
+  if (!dialog.open) {
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+  document.getElementById('close-detail').focus({ preventScroll: true });
+  return drawer;
+}
+document.getElementById('close-detail').addEventListener('click', closeDetail);
+dialog.addEventListener('close', () => {
+  if (!dialog.open) drawer.replaceChildren();
+});
+dialog.addEventListener('click', (e) => {
+  if (e.target !== dialog) return;
+  const b = dialog.getBoundingClientRect();
+  if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) closeDetail();
+});
+const SESSION_TIMEOUT = 8000;
+const DATA_TIMEOUT = 20000;
+const MODULE_TIMEOUT = 12000;
+const guard = document.getElementById('session-guard');
+// Capture only the static markup. Live password and autofill values are never copied.
+const loginTemplate = document.createElement('template');
+loginTemplate.innerHTML = app.innerHTML;
+let entry = '', verified = false, owner = '', sessionClock = null, expiryTimer = 0;
+let authRevision = 0, checking = null, opening = null, authChanging = false, pendingTabChange = false;
+const transportElapsed = Symbol('transportElapsed');
+let sessionChannel;
+try {
+  if (typeof BroadcastChannel === 'function') sessionChannel = new BroadcastChannel('investment-session');
+} catch { /* Browsers that disable channels still recheck on visibility and focus. */ }
+
+function updateConnectionDisplay() {
+  for (const label of app.querySelectorAll('[data-entry]')) {
+    const text = entry ? `Connected to server ${entry}` : 'Connection unconfirmed';
+    if (label.textContent !== text) label.textContent = text;
+    label.toggleAttribute('data-connected', Boolean(entry));
+    label.title = entry === '1' ? '本次响应来自阿里云入口' : entry === '2' ? '本次响应来自 AWS 入口' : '尚未收到有效的服务器入口标识';
+  }
+  for (const label of app.querySelectorAll('[data-session-phase]')) {
+    label.textContent = signedIn ? '已验证登录' : verified ? '未登录' : '会话待确认';
+  }
+  const label = app.querySelector('[data-expiry]');
+  if (!label) return;
+  if (!sessionClock) {
+    label.textContent = '会话到期待确认';
+    label.removeAttribute('datetime');
+    label.title = '等待服务器提供到期时间';
+    return;
+  }
+  const t = new Date(sessionClock.end);
+  const pad = n => String(n).padStart(2, '0');
+  const offset = -t.getTimezoneOffset();
+  const zone = 'UTC' + (offset < 0 ? '−' : '+') + pad(Math.floor(Math.abs(offset) / 60)) + ':' + pad(Math.abs(offset) % 60);
+  const time = t.getFullYear() + '.' + pad(t.getMonth() + 1) + '.' + pad(t.getDate()) + ' ' +
+    pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
+  label.dateTime = t.toISOString();
+  label.textContent = '会话到期 ' + time + ' ' + zone;
+  let localZone = zone;
+  try { localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || zone; } catch {}
+  label.title = '本机时区 ' + localZone + ' · 服务器 UTC 到期时间 ' + t.toISOString();
+}
+function monotonicTime() {
+  return typeof globalThis.performance?.now === 'function' ? performance.now() : Date.now();
+}
+function clockRemaining() {
+  if (!sessionClock) return null;
+  // Monotonic time protects against wall-clock changes. Wall time also advances during device sleep.
+  const elapsed = Math.max(0, monotonicTime() - sessionClock.monotonic, Date.now() - sessionClock.wall);
+  return sessionClock.duration - elapsed;
+}
+function authoritativeTime(value) {
+  if (typeof value !== 'string' || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return NaN;
+  return Date.parse(value);
+}
+function setSessionClock(data) {
+  clearTimeout(expiryTimer);
+  const end = authoritativeTime(data.expires_at), now = authoritativeTime(data.server_time);
+  sessionClock = Number.isFinite(end) && Number.isFinite(now)
+    ? {end, duration: end - now - (data[transportElapsed] || 0), monotonic: monotonicTime(), wall: Date.now()} : null;
+  // An older authenticated server may lack timing metadata during a rolling release.
+  const wait = sessionClock ? Math.max(250, Math.min(2147483000, sessionClock.duration)) : 60000;
+  expiryTimer = setTimeout(() => synchronize({protect: true, deadline: sessionClock != null}), wait);
+}
+function maskWorkspace(message, clearPrivate = false) {
+  if (!signedIn) return;
+  closeDetail();
+  toast.hidden = true;
+  if (clearPrivate) {
+    // The server-supplied expiry has been reached. Discard the rendered copy even if revalidation is offline.
+    clearTimeout(taskTimer);
+    sessionEpoch++; stateRequest++; renderId++;
+    state = null; opening = null;
+    app.replaceChildren();
+    drawer.replaceChildren();
+    toast.textContent = '';
+  }
+  app.hidden = true;
+  guard.hidden = false;
+  guard.querySelector('[data-guard-message]').textContent = message || '正在向服务器核实会话。';
+}
+function unmaskWorkspace() {
+  guard.hidden = true;
+  app.hidden = false;
+}
+function bootMessage(message = '') {
+  const help = app.querySelector('[data-boot-help]');
+  if (!help) return;
+  help.hidden = !message;
+  help.querySelector('[data-boot-status]').textContent = message;
+  help.querySelector('[data-session-retry]').hidden = !message;
+}
+function withDeadline(promise, limit, message, onTimeout) {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(message));
+      onTimeout?.();
+    }, limit);
+  });
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+}
+async function readJson(path, body) {
+  const url = new URL(path, location.origin);
+  if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) throw new Error('无效接口地址');
+  if (typeof fetch !== 'function') throw new Error('浏览器无法连接接口，请使用支持 Fetch 的浏览器并重新载入。');
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const authRequest = path === '/api/session' || path === '/api/login';
+  const started = monotonicTime();
+  const request = (async () => {
+    let response;
+    try {
+      response = await fetch(url, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: body === undefined ? {Accept: 'application/json'} :
+          {Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
+        credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller?.signal,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      entry = '';
+      updateConnectionDisplay();
+      throw new Error('连接失败，请检查网络后重试。');
+    }
+    const declaredEntry = response.headers.get('X-Investment-Entry');
+    entry = response.status < 500 && (declaredEntry === '1' || declaredEntry === '2') ? declaredEntry : '';
+    updateConnectionDisplay();
+    let data;
+    try { data = await response.json(); } catch {
+      if (response.ok) throw new Error('服务器返回了无法读取的数据，请重新连接。');
+    }
+    if (!response.ok) {
+      const error = new Error(typeof data?.error === 'string' ? data.error :
+        typeof data?.message === 'string' ? data.message :
+        response.status === 429 ? '请求过于频繁，请稍后重试。' : '请求未完成（HTTP ' + response.status + '）。');
+      error.httpStatus = response.status;
+      throw error;
+    }
+    if (!data || typeof data !== 'object') throw new Error('服务器响应缺少必要数据，请重新连接。');
+    if (authRequest) data[transportElapsed] = Math.max(0, monotonicTime() - started);
+    return data;
+  })();
+  const mutates = body !== undefined && !['/api/session','/api/login','/api/valuation','/api/backtest'].includes(path);
+  const timeoutMessage = mutates ? '请求超时，操作结果待确认。请重新载入记录后核对。' : '服务器未在规定时间内响应，请重试连接。';
+  return withDeadline(request, authRequest ? SESSION_TIMEOUT : DATA_TIMEOUT, timeoutMessage, () => controller?.abort());
+}
+function forgetPendingCheck() {
+  authRevision++;
+  checking = null;
+}
+function acceptSession(data) {
+  if (typeof data.authenticated !== 'boolean') throw new Error('无法核实登录状态，请重试连接。');
+  if (!data.authenticated) {
+    verified = true;
+    if (signedIn) showLogin('会话已结束，请重新登录。');
+    else {
+      document.title = '登录 · Investment';
+      updateConnectionDisplay();
+      bootMessage();
+    }
+    return false;
+  }
+  if (typeof data.csrf !== 'string' || !data.csrf) throw new Error('服务器未能提供完整会话，请重试。');
+  if (csrf !== data.csrf) sessionEpoch++;
+  if (owner && owner !== data.username) {
+    state = null;
+    renderId++;
+    maskWorkspace('正在载入当前账户的研究记录。');
+  }
+  signedIn = true;
+  verified = true;
+  owner = data.username || '';
+  csrf = data.csrf;
+  setSessionClock(data);
+  updateConnectionDisplay();
+  return true;
+}
+function readSession() {
+  if (checking) return checking;
+  const revision = authRevision;
+  const current = readJson('/api/session').then(data => {
+    if (revision !== authRevision) return signedIn;
+    return acceptSession(data);
+  }).finally(() => { if (checking === current) checking = null; });
+  checking = current;
+  return current;
+}
+async function api(path, body) {
+  const previousOwner = owner;
+  try { return await readJson(path, body); } catch (error) {
+    const csrfRejected = error.httpStatus === 403 && error.message.includes('会话验证失效');
+    if ((!csrfRejected && error.httpStatus !== 401) || !signedIn || path === '/api/login' || path === '/api/session') throw error;
+    // Both errors are returned before the server starts the operation. A newly rotated tab cookie can be retried once.
+    if (error.httpStatus === 401) maskWorkspace('正在核实当前登录状态。');
+    if (!await readSession() || (previousOwner && owner !== previousOwner)) throw error;
+    const result = await readJson(path, body);
+    if (signedIn && state) unmaskWorkspace();
+    return result;
+  }
+}
+function showLogin(message = '') {
+  sessionEpoch++;
+  stateRequest++;
+  renderId++;
+  clearTimeout(expiryTimer);
+  clearTimeout(taskTimer);
+  clearTimeout(toastTimer);
+  csrf = ''; owner = ''; sessionClock = null; signedIn = false; state = null; opening = null;
+  closeDetail();
+  drawer.replaceChildren();
+  toast.textContent = '';
+  toast.hidden = true;
+  unmaskWorkspace();
+  document.title = '登录 · Investment';
+  app.replaceChildren(loginTemplate.content.cloneNode(true));
+  bindLogin();
+  if (message) app.querySelector('.form-msg').textContent = message;
+  updateConnectionDisplay();
+}
+function announceSessionChange() {
+  try { sessionChannel?.postMessage('changed'); } catch {}
+}
+function finishAuthChange() {
+  authChanging = false;
+  if (!pendingTabChange) return;
+  pendingTabChange = false;
+  forgetPendingCheck();
+  synchronize({protect: signedIn});
+}
+function bindLogin() {
+  const form = app.querySelector('#login-form');
+  if (!form || form.dataset.bound === '1') return;
+  form.dataset.bound = '1';
+  bindForm(form, async values => {
+    authChanging = true;
+    forgetPendingCheck();
+    try {
+      const data = await readJson('/api/login', {username: String(values.username).trim(), password: values.password});
+      if (!acceptSession(data)) throw new Error('未能建立登录会话，请重试。');
+      form.elements.password.value = '';
+      announceSessionChange();
+      maskWorkspace('登录成功，正在载入研究工作区。');
+      try { await enterWorkspace(); }
+      catch (err) { if (signedIn) maskWorkspace(err.message + ' 可重新验证后载入。'); }
+    } finally { finishAuthChange(); }
+  });
+  app.querySelector('[data-session-retry]').onclick = () => synchronize();
+  if (typeof fetch !== 'function' || typeof FormData !== 'function' || typeof URL !== 'function' || typeof Object.fromEntries !== 'function') {
+    const help = app.querySelector('[data-boot-help]');
+    help.hidden = false;
+    help.querySelector('[data-boot-status]').textContent = '浏览器缺少安全登录所需的网页功能，请更新浏览器并重新载入。';
+    return;
+  }
+  form.querySelector('fieldset').disabled = false;
+  bootMessage();
+}
+async function synchronize({protect = false, deadline = false} = {}) {
+  if (authChanging) return;
+  const left = clockRemaining();
+  const required = protect || (signedIn && (left == null || left <= 0 || !guard.hidden));
+  if (required && signedIn) maskWorkspace('正在向服务器核实会话。', deadline || (left != null && left <= 0));
+  try {
+    if (!await readSession() || authChanging) return;
+    if (!state || !app.querySelector('.site-header')) await enterWorkspace();
+    if (signedIn && state) unmaskWorkspace();
+  } catch (error) {
+    if (authChanging) return;
+    if (signedIn && (required || !state)) maskWorkspace(error.message + ' 可重新验证后继续。');
+    else if (!signedIn) bootMessage(error.message);
+  }
+}
+function bindForm(form, callback) {
+  if (!form) return;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (form.dataset.busy === '1') return;
+    const msg = form.querySelector('.form-msg'),
+      btn = form.querySelector('[type=submit]');
+    let values;
+    try {values = Object.fromEntries(new FormData(form));}
+    catch {
+      if (msg) msg.textContent = '浏览器无法读取表单，请重新载入或更新浏览器。';
+      return;
+    }
+    form.dataset.busy = '1';
+    form.setAttribute('aria-busy', 'true');
+    if (btn) btn.disabled = true;
+    if (msg) msg.textContent = '';
+    try {
+      await callback(values, form);
+    } catch (error) {
+      if (msg) msg.textContent = String(error.message || error);
+      else notify(error.message || error);
+    } finally {
+      delete form.dataset.busy;
+      form.removeAttribute('aria-busy');
+      if (btn) btn.disabled = false;
+    }
+  });
+}
+function shell() {
+  const demo =
+    state?.demo === true ||
+    ['demo', 'demonstration', '演示', '演示数据', '演示模式'].includes(
+      String(state?.company?.data_mode || '').toLowerCase(),
+    );
+  const modeBanner = demo
+    ? '<div class="wb-demo-banner" role="status">演示模式 · 当前资料为演示数据</div>'
+    : '';
+  app.innerHTML =
+    '<header class="site-header"><div class="header-inner">' +
+    brand() +
+    '<nav class="top-nav" aria-label="主要导航">' +
+    routes
+      .map(
+        (key) =>
+          '<a class="nav-item" href="#' +
+          key +
+          '" data-route="' +
+          key +
+          '">' +
+          icon(key) +
+          '<span>' +
+          routeLabels[key] +
+          '</span></a>',
+      )
+      .join('') +
+    '</nav><div class="header-tools"><div class="wb-session-meta"><span class="wb-entry-name" data-entry role="status" lang="en">Connection unconfirmed</span><time class="wb-expiry" data-expiry>会话到期待确认</time></div><button class="icon-btn" type="button" data-action="logout" aria-label="退出登录" title="退出登录">' +
+    icon('logout') +
+    '</button></div></div></header>' +
+    modeBanner +
+    '<main id="main" class="page-main" tabindex="-1"></main><footer class="wb-foot"><span>' +
+    icon('journal') +
+    'Investment · 私人研究记录</span><button class="text-btn" type="button" lang="en" data-cookie-settings>Cookie settings</button><span>' +
+    icon('lock') +
+    '仅研究与模拟，无真实交易</span></footer>';
+  updateConnectionDisplay();
+  app.querySelector('[data-action=logout]').addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    authChanging = true;
+    forgetPendingCheck();
+    try {
+      await api('/api/logout', {});
+      verified = true;
+      showLogin();
+      announceSessionChange();
+    } catch (err) {
+      notify(err.message);
+      const b = app.querySelector('[data-action=logout]');
+      if (b) b.disabled = false;
+    } finally { finishAuthChange(); }
+  });
+}
+function enterWorkspace() {
+  if (opening?.epoch === sessionEpoch) return opening.promise;
+  const entryEpoch = sessionEpoch;
+  const promise = openWorkspace().then(() => {
+    if (signedIn && state) unmaskWorkspace();
+  }).finally(() => { if (opening?.promise === promise) opening = null; });
+  opening = {epoch: entryEpoch, promise};
+  return promise;
+}
+async function openWorkspace() {
+  const epoch = sessionEpoch;
+  const next = await api('/api/workspace');
+  if (epoch !== sessionEpoch || !signedIn) return;
+  state = next;
+  shell();
+  if (!location.hash && cookieConsent === 'all') {
+    const preferred = readPreference(workspaceViewKey);
+    if (preferred && pathKey(preferred) === preferred) history.replaceState(null, '', '#' + preferred);
+  }
+  if (location.hash && location.hash !== '#main' && location.hash.slice(1) !== pathKey()) history.replaceState(null, '', '#' + pathKey());
+  route = selectedRoute();
+  await renderPage();
+  schedulePoll();
+}
+async function reload() {
+  const serial = ++stateRequest,
+    epoch = sessionEpoch;
+  const next = await api('/api/workspace');
+  if (!signedIn || epoch !== sessionEpoch || serial !== stateRequest) return state;
+  state = next;
+  await renderPage();
+  schedulePoll();
+  return state;
+}
+function navigate(key) {
+  key = pathKey(key);
+  closeDetail();
+  if (location.hash.slice(1) === key) {
+    if (route !== key) switchRoute();
+    else if (signedIn) renderPage();
+  } else location.hash = key;
+}
+function switchRoute() {
+  if (!signedIn || !state || location.hash === '#main') return;
+  const key = pathKey();
+  if (location.hash.slice(1) !== key) history.replaceState(null, '', '#' + key);
+  saveWorkspaceView(key);
+  closeDetail();
+  route = selectedRoute();
+  renderPage();
+  window.scrollTo(0, 0);
+  app.querySelector('#main')?.focus({ preventScroll: true });
+}
+window.addEventListener('hashchange', switchRoute);
+function context(root) {
+  return {
+    root,
+    state,
+    api,
+    reload,
+    openDetail,
+    closeDetail,
+    showNumber, showJob, showHypothesisForm,
+    notify,
+    navigate,
+    esc,
+    fmt,
+    safeURL,
+    displayDate,
+    number,
+    sourceLink,
+    icon,
+    bindForm,
+  };
+}
+async function renderPage() {
+  const root = app.querySelector('#main'),
+    serial = ++renderId;
+  if (!root || !state) return;
+  const key = route;
+  document.title = routeLabels[key] + ' · Investment';
+  app.querySelectorAll('[data-route]').forEach((a) => {
+    if (a.dataset.route === key) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  root.setAttribute('aria-busy', 'true');
+  try {
+    const ctx = context(root);
+    const detail = subpages[pathKey()];
+    if (detail) {
+      const [research, data] = await Promise.all([
+        withDeadline(import('./research.js'), MODULE_TIMEOUT, '研究工具载入超时。'), api('/api/state')
+      ]);
+      if (serial !== renderId || !signedIn) return;
+      root.innerHTML = '<div class="iw-back"><a href="#' + key + '">← 返回' + routeLabels[key] + '</a></div><div data-research-detail></div>';
+      const inner = {...ctx, root: root.querySelector('[data-research-detail]'), state:data,
+        showNumber: (row, k) => showNumber(row, k, data.company)};
+      await ({company:research.renderCompany, map:research.renderMap, lab:research.renderLab})[detail](inner);
+    } else {
+      const m = await withDeadline(import('./workbench.js'), MODULE_TIMEOUT, '工作区模块载入超时。');
+      if (serial === renderId && signedIn) await m.renderWorkbench(ctx, key);
+    }
+  } catch (error) {
+    if (serial !== renderId) return;
+    root.innerHTML =
+      '<section class="wb-retry panel"><h1>页面暂时无法载入</h1><p class="muted">' +
+      esc(error.message || '读取失败') +
+      '</p><div class="wb-p-actions"><button type="button" class="btn btn-primary" data-retry-page>重试此页</button><button type="button" class="btn" data-reload>重新载入应用</button></div></section>';
+    root.querySelector('[data-retry-page]').addEventListener('click', () => reload().catch((e) => notify(e.message)));
+  } finally {
+    if (serial === renderId) root.removeAttribute('aria-busy');
+  }
+}
+const jobLabels = {
+  queued: '排队中',
+  running: '执行中',
+  done: '已完成',
+  failed: '失败',
+  cancelled: '已取消',
+  partial: '部分完成',
+  pending: '待处理',
+  skipped: '未执行',
+  completed: '已完成',
+  waiting: '待补充',
+  active: '执行中',
+  in_progress: '进行中',
+};
+function jobStatus(v) {
+  return jobLabels[v] || v || '待核验';
+}
+const asArray = (v) => (Array.isArray(v) ? v : []);
+function showNumber(row, key, c = {}) {
+  const d = c.definitions?.[key] || {},
+    p = row?.provenance?.[key] || {},
+    s = c.sources?.[p.source_id || row?.source_id] || {};
+  const value = row?.values?.[key],
+    title = d.label || key;
+  const unit = d.unit || '',
+    num = number(value);
+  const components = Array.isArray(p.components)
+    ? p.components
+    : typeof p.components === 'object' && p.components
+      ? Object.entries(p.components).map(([k, v]) => ({ label: k, value: v }))
+      : [];
+  const sourcePeriod = d.period_type === '财年末'
+    ? displayDate(row?.end) + ' 财年末'
+    : displayDate(row?.start) + ' – ' + displayDate(row?.end);
+  const verification = [
+    ['核验方式', p.verification],
+    ['文件渠道', s.document_provider],
+    ['IR 核验时间', s.ir_checked_at],
+  ].filter(([, value]) => value).map(([label, value]) => '<dt>' + label + '</dt><dd>' + esc(value) + '</dd>').join('');
+  const componentRows = components.map((part) => {
+    if (typeof part === 'string' && c.definitions?.[part]) {
+      const definition = c.definitions[part];
+      return '<li><button class="text-btn" type="button" data-component="' + esc(part) + '">' + esc(definition.label) + ' · ' + esc(fmt(row.values?.[part])) + ' ' + esc(definition.unit || '') + '</button></li>';
+    }
+    if (typeof part === 'string') return '<li>' + esc(part) + '</li>';
+    const label = part?.label || part?.tag || part?.name || '分项';
+    const amount = part?.value == null ? '' : ' · ' + (number(part.value) == null ? String(part.value) : fmt(part.value));
+    return '<li>' + esc(label + amount) + '</li>';
+  }).join('');
+  const panel = openDetail(
+    title,
+    '<div class="wb-detail-number"><strong>' +
+      esc(num == null ? '资料缺失' : fmt(num)) +
+      '</strong><small>' +
+      esc(unit) +
+      ' · ' +
+      esc(row?.year ?? '期间待核验') +
+      ' 财年</small></div><dl class="wb-dl"><dt>报告期间</dt><dd>' +
+      esc(sourcePeriod) +
+      '</dd><dt>数值口径</dt><dd>' +
+      esc(d.method || d.description || '口径待补充') +
+      '</dd><dt>资料类型</dt><dd>' +
+      esc(d.kind || '财务披露') +
+      '</dd><dt>资料来源</dt><dd>' +
+      esc(s.title || p.source_id || row?.source_id || '待核验') +
+      '</dd><dt>原文定位</dt><dd>' +
+      esc(p.locator || p.tag || s.locator || '见原始财报') +
+      '</dd><dt>披露日期</dt><dd>' +
+      esc(displayDate(s.filed_at || s.filed)) +
+      '</dd><dt>资料抓取</dt><dd>' +
+      esc(p.retrieved_at || s.retrieved_at || c.retrieved_at || '待核验') +
+      '</dd>' + verification + '</dl>' + originalLinks(s,p) +
+      (componentRows ? '<h3>构成项目</h3><ul>' + componentRows + '</ul>' : '') +
+      (s.instance_sha256 ? '<details class="wb-details"><summary>核验文件指纹</summary><p class="wb-meta">SHA-256 · ' + esc(s.instance_sha256) + '</p></details>' : ''),
+  );
+  panel.querySelectorAll('[data-component]').forEach((button) => {
+    button.onclick = () => showNumber(row, button.dataset.component);
+  });
+}
+function jobSources(job) {
+  const items = asArray(job.items),
+    draft = job.model_draft;
+  return (
+    (items.length
+      ? '<h3>任务发现的资料</h3><div class="wb-list">' +
+        items
+          .map(
+            (item) =>
+              '<div class="wb-item"><div class="wb-item-main"><h3>' +
+              esc(item.title || '原始资料') +
+              '</h3><p>' +
+              esc(item.detail || '') +
+              '</p><div class="wb-meta">' +
+              esc(displayDate(item.date)) +
+              '</div>' +
+              sourceLink(item.url) +
+              '</div></div>',
+          )
+          .join('') +
+        '</div>'
+      : '') +
+    (draft
+      ? '<h3>模型提出的假设</h3><p class="wb-info warm">待人工核验的研究草稿</p><p class="wb-preserve">' +
+        esc(draft) +
+        '</p>'
+      : '')
+  );
+}
+function showJob(id) {
+  const j = asArray(state.jobs).find((v) => String(v.id) === String(id));
+  if (!j) return;
+  const b = openDetail(
+    j.query || '研究任务',
+    '<span class="tag">' +
+      esc(jobStatus(j.status)) +
+      '</span><p>' +
+      esc(j.message || '等待任务状态更新。') +
+      '</p><dl class="wb-dl"><dt>创建</dt><dd>' +
+      esc(displayDate(j.created_at)) +
+      '</dd><dt>更新</dt><dd>' +
+      esc(displayDate(j.updated_at)) +
+      '</dd><dt>执行次数</dt><dd>' +
+      esc(fmt(j.attempts ?? null, 0)) +
+      '</dd></dl><div class="wb-list">' +
+      asArray(j.steps)
+        .map(
+          (s) =>
+            '<div class="wb-item"><div class="wb-item-main"><h3>' +
+            esc(s.label || s.name) +
+            '</h3><p>' +
+            esc(jobStatus(s.status)) +
+            '</p></div></div>',
+        )
+        .join('') +
+      '</div>' +
+      jobSources(j) +
+      (['running', 'queued'].includes(j.status)
+        ? '<button type="button" class="btn" id="cancel-job">取消任务</button>'
+        : ''),
+  );
+  b.querySelector('#cancel-job')?.addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    try {
+      await api('/api/jobs/' + encodeURIComponent(j.id) + '/cancel', {});
+      closeDetail();
+      await reload();
+      notify('已提交取消请求');
+    } catch (err) {
+      notify(err.message);
+      const btn = b.querySelector('#cancel-job');
+      if (btn) btn.disabled = false;
+    }
+  });
+}
+function showHypothesisForm() {
+  const name = 'Apple (AAPL)';
+  const b = openDetail(
+    '新增研究假设',
+    '<p class="wb-small">此假设将加入 ' +
+      esc(name) +
+      ' 的研究记录。已保存的研究版本保留当时的内容。</p><form class="wb-form"><label class="form-field">假设标题<input name="title" maxlength="160" required></label><label class="form-field">可证伪的判断<textarea name="claim" required maxlength="1500"></textarea></label><label class="form-field">依据<textarea name="evidence" required maxlength="1800"></textarea></label><label class="form-field">反证或待寻找的反证<textarea name="counterevidence" required maxlength="1800"></textarea></label><label class="form-field">可观察指标<input name="indicator" required maxlength="1000"></label><label class="form-field">验证期限<input name="deadline" type="date" required></label><label class="form-field">失效条件<textarea name="invalidation" required maxlength="1000"></textarea></label><label class="form-field">原始来源网址<input name="source_url" type="url" placeholder="https://" required></label><p class="form-msg" role="alert"></p><button type="submit" class="btn btn-primary">保存假设</button></form>',
+  );
+  bindForm(b.querySelector('form'), async (v) => {
+    if (!safeURL(v.source_url)) throw new Error('请填写有效的 HTTPS 原始来源。');
+    await api('/api/hypotheses', v);
+    closeDetail();
+    await reload();
+    notify('已保存可验证假设');
+  });
+}
+function schedulePoll() {
+  clearTimeout(taskTimer);
+  if (!signedIn || !asArray(state?.jobs).some(j => ['running','queued'].includes(j.status))) return;
+  taskTimer = setTimeout(async () => {
+    if (!signedIn) return;
+    if (dialog.open || subpages[pathKey()] || document.activeElement?.matches('input,textarea,select')) {
+      schedulePoll();
+      return;
+    }
+    try { await reload(); }
+    catch (error) { if (signedIn) { notify(error.message); schedulePoll(); } }
+  }, 5000);
+}
+guard.querySelector('[data-guard-retry]').onclick = () => synchronize({protect: true});
+document.addEventListener('click', e => {
+  if (!e.target.closest?.('[data-reload]')) return;
+  e.preventDefault();
+  location.reload();
+});
+sessionChannel?.addEventListener('message', e => {
+  if (e.data !== 'changed') return;
+  if (authChanging) {pendingTabChange = true;return;}
+  forgetPendingCheck();
+  synchronize({protect: signedIn});
+});
+window.addEventListener('pagehide', () => {
+  if (signedIn) {forgetPendingCheck();maskWorkspace('正在核实恢复后的会话。');}
+});
+window.addEventListener('pageshow', e => { if (e.persisted) synchronize({protect: true}); });
+window.addEventListener('focus', () => { if (document.visibilityState === 'visible') synchronize(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') synchronize();
+});
+window.addEventListener('online', () => synchronize({protect: signedIn && !guard.hidden}));
+window.addEventListener('offline', () => {
+  entry = '';
+  updateConnectionDisplay();
+});
+bindLogin();
+synchronize();

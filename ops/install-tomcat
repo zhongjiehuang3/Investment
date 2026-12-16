@@ -1,0 +1,15 @@
+#!/bin/bash
+# Build just the virtual host's ROOT.war. The host already runs Tomcat 11.
+set -euo pipefail
+release_dir=$(cd "$(dirname "$0")/.." && pwd -P)
+install -d -m 0755 "$release_dir/tomcat"
+build=$(mktemp -d "$release_dir/tomcat/.build-XXXXXXXX")
+trap 'rm -r -- "$build"' EXIT
+mkdir -p "$build/ROOT/WEB-INF/classes"
+javac -J-Xmx96m -J-XX:+UseSerialGC --release 21 -cp /opt/tomcat/lib/servlet-api.jar -d "$build/ROOT/WEB-INF/classes" \
+  "$release_dir/ops/tomcat/InvestmentServlet.java"
+install -m 0644 "$release_dir/ops/tomcat/web.xml" "$build/ROOT/WEB-INF/"
+jar -J-Xmx48m -J-XX:+UseSerialGC --create --no-manifest --date=2000-01-01T00:00:00Z --file "$build/ROOT.war" -C "$build/ROOT" .
+chown root:tomcat "$build/ROOT.war"
+chmod 0640 "$build/ROOT.war"
+mv -Tf "$build/ROOT.war" "$release_dir/tomcat/ROOT.war"

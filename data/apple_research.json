@@ -1,0 +1,156 @@
+{
+  "research_as_of": "2026-12-02",
+  "business": {
+    "summary": "苹果向个人与机构销售设备，并通过设备上的服务持续取得收入。服务收入涵盖广告、云服务、数字内容与支付等业务。",
+    "customer": "设备使用者、应用开发者、广告主与企业客户",
+    "mechanism": "硬件带来用户入口，软件与分发网络连接用户、开发者和内容。附加服务能否带来可持续利润，取决于付费需求、服务成本和分发规则。",
+    "source_id": "apple-10k-2026"
+  },
+  "sources": {
+    "apple-10k-2026": {
+      "id": "apple-10k-2026",
+      "title": "Apple FY2026 Form 10-K",
+      "publisher": "Apple · SEC EDGAR",
+      "filed_at": "2026-11-03",
+      "period": "2025-09-28 — 2026-09-26",
+      "retrieved_at": "2026-12-02T08:32:59Z",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+      "accession": "0000320193-26-000026",
+      "kind": "年度申报"
+    },
+    "apple-q4-2026": {
+      "id": "apple-q4-2026",
+      "title": "Apple FY2026 第四季度业绩公告",
+      "publisher": "Apple Newsroom",
+      "filed_at": "2026-11-02",
+      "period": "截至 2026-09-26 的财季",
+      "retrieved_at": "2026-12-02T08:34:32Z",
+      "url": "https://www.apple.com/newsroom/2026/11/apple-reports-fourth-quarter-results/",
+      "sha256": "0d79d709c2d7f538e9727263168980ef517ce8273afde2dc56a1c40ab07d636f",
+      "kind": "管理层公告"
+    },
+    "eu-dma-2025": {
+      "id": "eu-dma-2025",
+      "title": "欧委会关于 App Store 引导规则的决定",
+      "publisher": "欧洲委员会",
+      "filed_at": "2025-04-23",
+      "period": "2025-04-23 委员会决定",
+      "retrieved_at": "2026-12-02T08:34:33Z",
+      "url": "https://digital-markets-act.ec.europa.eu/commission-finds-apple-and-meta-breach-digital-markets-act-2025-04-23_en",
+      "sha256": "6fd61fe935c7e89f989c918183d5060127165afc676daeb4c8f59c5aabecd81e",
+      "kind": "监管机构原文"
+    }
+  },
+  "hypotheses": [
+    {
+      "id": "service-economics",
+      "title": "服务增长能否转成毛利",
+      "kind": "研究假设",
+      "claim": "若现有设备继续产生付费服务需求，下一财年服务毛利有望高于 FY2026。",
+      "evidence": [
+        {"text": "FY2026 服务收入与服务毛利均高于 FY2025。公司将收入增长主要归因于广告和云服务。", "source_id": "apple-10k-2026", "locator": "Part II, Item 7 · Services / Gross Margin", "kind": "披露事实"},
+        {"text": "管理层表示，主要产品和地区的活跃设备基数在财年末创新高。公告没有披露各渠道的付费转化率。", "source_id": "apple-q4-2026", "kind": "管理层陈述"}
+      ],
+      "counterevidence": [
+        {"text": "公司称服务成本增长已抵消部分毛利改善；业务组合变化也会影响毛利率。", "source_id": "apple-10k-2026", "locator": "Part II, Item 7 · Services Gross Margin", "kind": "披露事实"},
+        {"text": "欧委会认定苹果违反了允许开发者引导用户到其他购买渠道的义务。渠道变化可能影响平台收益。", "source_id": "eu-dma-2025", "kind": "监管事实与研究推论"}
+      ],
+      "indicator": "比较 FY2027 与 FY2026 的服务毛利金额，并单列收入与毛利率的贡献。",
+      "deadline": "2027-11-30",
+      "invalidation": "FY2027 完整年度服务毛利不高于 FY2026；若披露口径改变且无法衔接，记为无法检验。",
+      "forecast": {"metric": "services_gross_profit", "comparison": "gt_prior", "base_year": 2026, "target_year": 2027},
+      "status": "待验证"
+    },
+    {
+      "id": "platform-distribution",
+      "title": "平台分发优势能否持续",
+      "kind": "研究假设",
+      "claim": "设备入口和开发者供给仍可能带来分发收入，但替代购买渠道会限制抽成能力。",
+      "evidence": [
+        {"text": "第三方 App 销售按苹果实际留存佣金净额计入服务收入，入口具有直接变现渠道。", "source_id": "apple-10k-2026", "locator": "Part II, Item 8 · Note 2, Revenue", "kind": "会计政策"}
+      ],
+      "counterevidence": [
+        {"text": "2025 年欧委会就 App Store 引导规则作出违规决定，开发者可告知顾客其他购买选项。", "source_id": "eu-dma-2025", "kind": "监管事实"},
+        {"text": "Apple 表示开发者使用替代分发与支付时，公司可收取较低佣金，部分交易可能没有佣金。", "source_id": "apple-10k-2026", "locator": "Part I, Item 1A · Third-party software developers", "kind": "公司风险披露"}
+      ],
+      "indicator": "记录监管决定、费率表及替代结算条款。服务合计收入无法单独识别 App Store 的有效佣金率。",
+      "deadline": "2027-05-31",
+      "invalidation": "已披露的新条款或交易数据表明目标市场的分发交易不再给苹果带来相关佣金；缺少交易拆分时保持未决。",
+      "status": "待验证"
+    },
+    {
+      "id": "cash-conversion",
+      "title": "经营利润能否兑现为现金",
+      "kind": "研究假设",
+      "claim": "若经营现金流能够覆盖固定资产投入，自由现金流观察值下一财年将维持为正。",
+      "evidence": [
+        {"text": "FY2026 经营活动现金流为正，且高于购建固定资产的现金支出。", "source_id": "apple-10k-2026", "locator": "Part II, Item 8 · Consolidated Statements of Cash Flows", "kind": "披露事实"}
+      ],
+      "counterevidence": [
+        {"text": "公司披露基础设施和人工智能投入推动研发开支上升，也披露了制造采购承诺。现金流会受付款时点与营运资金影响。", "source_id": "apple-10k-2026", "locator": "Part II, Item 7 · R&D / Liquidity; Item 8 · Cash Flows", "kind": "披露事实与研究推论"}
+      ],
+      "indicator": "核对 FY2027 现金流量表的经营现金流与购建固定资产支出，同时查看应付及应收变动。",
+      "deadline": "2027-11-30",
+      "invalidation": "FY2027 经营现金流减购建固定资产支出小于或等于零；口径不一致时记为无法检验。",
+      "forecast": {"metric": "fcf", "comparison": "gt", "threshold": 0, "target_year": 2027},
+      "status": "待验证"
+    }
+  ],
+  "graph": {
+    "title": "哪些变化能转化为苹果的利润？",
+    "period": "截至 FY2026 的研究线索",
+    "unit": "定性研究关系",
+    "nodes": [
+      {
+        "id": "demand", "stage": "变化", "label": "云服务需求", "detail": "苹果称云服务和广告带动服务收入增长，二者贡献尚未分别披露。",
+        "evidence": [{"text": "年报将云服务和广告列为 FY2026 服务收入增长的主要来源。", "source_id": "apple-10k-2026"}],
+        "counterevidence": [{"text": "年报按服务整体披露收入，无法从中分离终端云需求或价格影响。", "source_id": "apple-10k-2026"}],
+        "condition": "后续申报继续提供与用户使用或付费相关的证据。"
+      },
+      {
+        "id": "rules", "stage": "变化", "label": "分发规则开放", "detail": "欧盟的引导义务允许开发者告知用户其他购买渠道。",
+        "evidence": [{"text": "欧委会在 2025 年对 App Store 的引导限制作出违规决定。", "source_id": "eu-dma-2025"}],
+        "counterevidence": [{"text": "决定针对具体地区与行为；全球实际交易迁移比例仍缺少披露。", "source_id": "eu-dma-2025"}],
+        "condition": "新条款被实际使用，才会改变交易渠道结构。"
+      },
+      {
+        "id": "devices", "stage": "稀缺资源", "label": "活跃设备入口", "detail": "持续使用中的设备给服务提供触达机会，付费转化仍须验证。",
+        "evidence": [{"text": "财季公告称各主要品类和地区的活跃设备创新高。", "source_id": "apple-q4-2026"}],
+        "counterevidence": [{"text": "公司没有给出每台设备的可比服务消费或留存率。", "source_id": "apple-q4-2026"}],
+        "condition": "用户持续使用设备，并选择在苹果生态内消费。"
+      },
+      {
+        "id": "developers", "stage": "稀缺资源", "label": "开发者与分发", "detail": "第三方应用供给影响设备吸引力；开发者也能选择替代支付与分发。",
+        "evidence": [{"text": "苹果把第三方软件供给列为设备购买决策的影响因素。", "source_id": "apple-10k-2026"}],
+        "counterevidence": [{"text": "替代购买渠道给开发者提供其他触达和收费方式。", "source_id": "eu-dma-2025"}],
+        "condition": "平台能留住应用供给及相应的交易活动。"
+      },
+      {
+        "id": "serviceprofit", "stage": "利润机制", "label": "服务毛利", "detail": "服务组合与相关成本共同决定毛利；设备规模只提供可能的客户基础。",
+        "evidence": [{"text": "公司明确披露了服务收入、成本及毛利。", "source_id": "apple-10k-2026"}],
+        "counterevidence": [{"text": "FY2026 服务成本增长部分抵消组合变化带来的毛利改善。", "source_id": "apple-10k-2026"}],
+        "condition": "收入增量足以覆盖为提供服务而增加的成本。"
+      },
+      {
+        "id": "commission", "stage": "利润机制", "label": "渠道佣金", "detail": "对第三方应用销售，苹果以留存的佣金净额确认收入。",
+        "evidence": [{"text": "年报收入确认政策说明了第三方应用收入的净额口径。", "source_id": "apple-10k-2026"}],
+        "counterevidence": [{"text": "通过替代渠道的交易可能减少苹果取得的佣金。", "source_id": "apple-10k-2026"}],
+        "condition": "交易继续通过可收费的渠道，相关条款得以执行。"
+      },
+      {
+        "id": "apple", "stage": "企业", "label": "苹果 Apple", "detail": "在合并收入、经营利润与现金流中核对利润机制的最终兑现。",
+        "evidence": [{"text": "10-K 同时提供服务分类信息、合并利润表及现金流量表。", "source_id": "apple-10k-2026"}],
+        "counterevidence": [{"text": "公司未独立披露 App Store 利润，合并业绩还受硬件组合和税项影响。", "source_id": "apple-10k-2026"}],
+        "condition": "服务业务的改善能够在费用与再投资后留给资本提供者。"
+      }
+    ],
+    "edges": [
+      {"id":"demand-devices","from":"demand","to":"devices","label":"触达","detail":"云与广告需求可能通过已安装设备转化为使用量。","evidence":[{"text":"管理层披露活跃设备创新高。","source_id":"apple-q4-2026"}],"counterevidence":[{"text":"服务收入没有把设备转化、价格与组合分别列报。","source_id":"apple-10k-2026"}],"condition":"新增需求与活跃设备使用重合。"},
+      {"id":"rules-developers","from":"rules","to":"developers","label":"开放渠道","detail":"引导规则变化可能把交易选择权转移给开发者。","evidence":[{"text":"欧委会决定要求允许开发者向顾客介绍替代选项。","source_id":"eu-dma-2025"}],"counterevidence":[{"text":"公开决定没有量化用户转向站外购买的规模。","source_id":"eu-dma-2025"}],"condition":"开发者采用替代方案，且消费者完成站外交易。"},
+      {"id":"devices-serviceprofit","from":"devices","to":"serviceprofit","label":"付费转化","detail":"设备入口的价值通过服务收入及成本兑现。","evidence":[{"text":"财年服务收入和毛利高于上年。","source_id":"apple-10k-2026"}],"counterevidence":[{"text":"管理层把部分改善归因于服务构成变化。","source_id":"apple-10k-2026"}],"condition":"转化推动的新增毛利可以覆盖新增服务成本。"},
+      {"id":"developers-commission","from":"developers","to":"commission","label":"交易计费","detail":"应用交易按留存在平台的佣金形成收入。","evidence":[{"text":"第三方 App 交易按留存佣金净额确认。","source_id":"apple-10k-2026"}],"counterevidence":[{"text":"替代支付和分发可降低佣金或使佣金归零。","source_id":"apple-10k-2026"}],"condition":"相关交易进入苹果可收费渠道。"},
+      {"id":"serviceprofit-apple","from":"serviceprofit","to":"apple","label":"贡献毛利","detail":"服务毛利是集团毛利的可核验组成项目。","evidence":[{"text":"原始年报分别列示产品、服务和合计毛利。","source_id":"apple-10k-2026"}],"counterevidence":[{"text":"合并研发与销售管理费用会消耗部分毛利。","source_id":"apple-10k-2026"}],"condition":"观察毛利后继续验证经营利润和现金流。"},
+      {"id":"commission-apple","from":"commission","to":"apple","label":"计入服务","detail":"渠道佣金计入服务收入，单项利润未披露。","evidence":[{"text":"年报说明第三方应用销售佣金归入服务收入。","source_id":"apple-10k-2026"}],"counterevidence":[{"text":"监管决定可能改变平台收费条款。","source_id":"eu-dma-2025"}],"condition":"新收费安排能维持实际交易和可保留的费率。"}
+    ]
+  }
+}

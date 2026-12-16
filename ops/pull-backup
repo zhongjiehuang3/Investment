@@ -1,0 +1,34 @@
+#!/bin/sh
+set -eu
+umask 077
+root=/var/backups/investment-replica
+tmp=$(mktemp "$root/.incoming-XXXXXXXX")
+trap 'rm -f "$tmp"' EXIT
+/usr/bin/ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/var/lib/investment-vault/.ssh/known_hosts -o ConnectTimeout=10 -i /var/lib/investment-vault/.ssh/export_ed25519 investment-export@13.42.147.134 receive > "$tmp"
+python3 - "$tmp" "$root" <<'PY'
+import datetime as dt, hashlib, json, os, sqlite3, sys
+from pathlib import Path
+p,root=map(Path,sys.argv[1:])
+db=sqlite3.connect(p.resolve().as_uri()+'?mode=ro',uri=True)
+try:
+    if db.execute('pragma integrity_check').fetchone()!=('ok',) or db.execute('pragma foreign_key_check').fetchone() or db.execute('pragma user_version').fetchone()!=(1,):
+        raise RuntimeError('Unverified backup')
+    assert db.execute('select count(*) from datasets').fetchone()[0]>0
+    stamp=json.loads(db.execute("select value from meta where key='backup_created_utc'").fetchone()[0])
+    age=dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(stamp.replace('Z','+00:00'))
+    if not -60<=age.total_seconds()<=36*3600:
+        raise RuntimeError('Primary backup is out of date')
+finally:
+    db.close()
+h=hashlib.sha256()
+with p.open('rb') as f:
+    for buf in iter(lambda:f.read(1024*1024),b''):
+        h.update(buf)
+name='investment-'+h.hexdigest()+'.sqlite'
+if not (root/name).exists():
+    os.replace(p,root/name)
+alias=root/('.latest-'+str(os.getpid()))
+alias.symlink_to(name)
+os.replace(alias,root/'latest.sqlite')
+print('Replica integrity verified',name)
+PY

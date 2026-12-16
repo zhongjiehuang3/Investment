@@ -1,0 +1,44 @@
+{
+  "source": "controlled synthetic experiment; isolated database, no production performance",
+  "cases": {
+    "bias_persists": {
+      "offset_bp": 237,
+      "earlier_training_periods": 8,
+      "subsequent_periods": 8,
+      "frozen_comparisons": {
+        "incumbent": 8,
+        "SPY_parity": 8,
+        "locked_fixed": 8
+      },
+      "mean_absolute_error": 0.0025,
+      "outcome": "won",
+      "also_readable_with_rollback_release": true
+    },
+    "bias_disappears": {
+      "offset_bp": 237,
+      "earlier_training_periods": 8,
+      "subsequent_periods": 8,
+      "frozen_comparisons": {
+        "incumbent": 0,
+        "SPY_parity": 8,
+        "locked_fixed": 8
+      },
+      "mean_absolute_error": 0.0237,
+      "outcome": "rejected",
+      "also_readable_with_rollback_release": true
+    },
+    "fixed_method_wins": {
+      "offset_bp": 237,
+      "earlier_training_periods": 8,
+      "subsequent_periods": 8,
+      "frozen_comparisons": {
+        "incumbent": 8,
+        "SPY_parity": 8,
+        "locked_fixed": 0
+      },
+      "mean_absolute_error": 0.0153,
+      "outcome": "rejected",
+      "also_readable_with_rollback_release": true
+    }
+  }
+}

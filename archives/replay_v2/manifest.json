@@ -1,0 +1,78 @@
+{
+  "completed_at": "2026-12-02T11:33:18+00:00",
+  "files": {
+    "market:AMGN": {
+      "compressed_bytes": 18583,
+      "content_sha256": "fb01715df121b9730a266404b44cc7303e23c5336b80667d82447565c3cff191",
+      "file": "market-AMGN.json.gz"
+    },
+    "market:CRM": {
+      "compressed_bytes": 19348,
+      "content_sha256": "ebfdd4bb1995995368682d20da4b2a19e61f3d62a6cca72c5442feb6985023df",
+      "file": "market-CRM.json.gz"
+    },
+    "market:HON": {
+      "compressed_bytes": 18709,
+      "content_sha256": "388cde3775e3bdcfe83f33ba87b65542ca6be0d546872a8544e406c36c36f837",
+      "file": "market-HON.json.gz"
+    },
+    "market:PFE": {
+      "compressed_bytes": 17567,
+      "content_sha256": "dfd94ed1933c59719b75629cfc990982d3c1704117bf5f98fd3e7fe0fbe64c59",
+      "file": "market-PFE.json.gz"
+    },
+    "market:RTX": {
+      "compressed_bytes": 17938,
+      "content_sha256": "35f2541c092527277d543fc4260e8c80d05fbd38f7dcdb0b60b0d71c084f554d",
+      "file": "market-RTX.json.gz"
+    },
+    "market:SPY": {
+      "compressed_bytes": 20809,
+      "content_sha256": "4b25ed6bb10d3bcfbd875d25d1527b4ab52e200e268dcefd8dcff42009e8fb00",
+      "file": "market-SPY.json.gz"
+    },
+    "market:XOM": {
+      "compressed_bytes": 18255,
+      "content_sha256": "90e337e12d6effb81fe16a48a67e04d8fb758e728af3ccdd4837417f50d9b5ca",
+      "file": "market-XOM.json.gz"
+    },
+    "sec:AMGN": {
+      "compressed_bytes": 112960,
+      "content_sha256": "0131ecc342aabbbdd0cc6871c21d12f68da613995d16cc23a5289ab1c8d9db39",
+      "file": "sec-AMGN.json.gz"
+    },
+    "sec:CRM": {
+      "compressed_bytes": 141787,
+      "content_sha256": "69003f6b81619deca8e475ef191841564cfd7241a71992f5cb466884a8e5cbcc",
+      "file": "sec-CRM.json.gz"
+    },
+    "sec:HON": {
+      "compressed_bytes": 130845,
+      "content_sha256": "44fb32e95bcf24ac313bdc19e3a7d675de346c1c65e464162028d3a6302c391a",
+      "file": "sec-HON.json.gz"
+    },
+    "sec:PFE": {
+      "compressed_bytes": 160522,
+      "content_sha256": "4df0b1999ec6db4228ebc8d71cb8b45c4fd1fc24ccb6c96becdac8eaf19e327f",
+      "file": "sec-PFE.json.gz"
+    },
+    "sec:RTX": {
+      "compressed_bytes": 162059,
+      "content_sha256": "52d2398177ac5592d8dd15dbde5e372a261f01a542611547b664ac90ea8614c3",
+      "file": "sec-RTX.json.gz"
+    },
+    "sec:XOM": {
+      "compressed_bytes": 99308,
+      "content_sha256": "bd4dfb0c497286a90a34e208c85551bdc2eacf1c5dfee427b76d26d98695a010",
+      "file": "sec-XOM.json.gz"
+    }
+  },
+  "protocol_sha256": "d94ac7c607ff0b382cb217902eb18a8f6812b8196d6eefc7b82bbcb8effd5c96",
+  "retrieval": "later-reconstruction",
+  "universe_source": {
+    "bytes": 49956,
+    "retrieved_at": "2026-12-02T11:33:06+00:00",
+    "sha256": "3190fb0361d4c83f4af48fbaecb5344a45e7c6847e5683e1cf1aadc7765aff36",
+    "url": "https://press.spglobal.com/2020-08-24-Salesforce-com-Amgen-and-Honeywell-International-Set-to-Join-Dow-Jones-Industrial-Average"
+  }
+}

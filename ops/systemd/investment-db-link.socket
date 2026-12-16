@@ -1,0 +1,16 @@
+[Unit]
+Description=Private Investment MySQL client socket
+Wants=investment-db-ssh.service
+After=investment-db-ssh.service
+
+[Socket]
+ListenStream=/run/investment-db/mysql.sock
+SocketUser=investment
+SocketGroup=investment
+SocketMode=0660
+Accept=yes
+MaxConnections=16
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

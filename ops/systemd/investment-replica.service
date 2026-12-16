@@ -1,0 +1,14 @@
+[Unit]
+Description=Fetch and verify the Investment backup on the edge host
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/investment-pull-backup
+User=investment-vault
+Group=investment-vault
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/backups/investment-replica

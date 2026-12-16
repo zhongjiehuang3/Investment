@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for an accumulation of stale Investment database link runtime directories
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

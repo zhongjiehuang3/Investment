@@ -1,0 +1,23 @@
+{
+  "documents": {
+    "hon_oct_exchange": {
+      "content_sha256": "07767eb0aee03b0b96eb6474bfcd33949ad065cbaddf2921b9fb641f889bde34",
+      "file": "hon_oct_exchange.html.gz",
+      "retrieved_at": "2026-12-02T13:25:40+00:00",
+      "url": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2025-559"
+    },
+    "wba_final_release": {
+      "content_sha256": "ad1b8f8d934063d6c966c6dfa08cef3119e6f652e78bc20a30de0dab3f3b73fe",
+      "file": "wba_final_release.html.gz",
+      "retrieved_at": "2026-12-02T13:25:39+00:00",
+      "url": "https://www.sycamorepartners.com/news-article/sycamore-partners-completes-acquisition-of-walgreens-boots-alliance"
+    },
+    "xom_filing_issuer": {
+      "content_sha256": "8275df425ab0024d23fe38efdac6f8a9e048c817355a2efb697ca8ec79f376a3",
+      "file": "xom_filing_issuer.html.gz",
+      "retrieved_at": "2026-12-02T13:25:40+00:00",
+      "url": "https://investor.exxonmobil.com/sec-filings/all-sec-filings/content/0001193125-26-291990/d71068d8k12b.htm"
+    }
+  },
+  "protocol_sha256": "596e6916cbad8feebfefbbc6fa5d618d962dda5af33cd74ddde974677c4ae061"
+}

@@ -1,0 +1,38 @@
+{
+  "completed_at": "2026-12-02T12:12:35+00:00",
+  "end": "2024-12-31",
+  "files": {
+    "AMGN": {
+      "compressed_bytes": 2041,
+      "content_sha256": "e339bf9526d7ef92715c61fd17b74bc2f2a7813179c3d22ea040c0ffd2a926aa",
+      "file": "notices-AMGN.json.gz"
+    },
+    "CRM": {
+      "compressed_bytes": 2057,
+      "content_sha256": "7768d2d2263d1d99351dfb4e50f067dbafa013752c2e2c50bb0ae06b39888858",
+      "file": "notices-CRM.json.gz"
+    },
+    "HON": {
+      "compressed_bytes": 2443,
+      "content_sha256": "3d2f6d1392622a972c1281cc6f8ba455e9cfe23c6785305e044db2fe63070c77",
+      "file": "notices-HON.json.gz"
+    },
+    "PFE": {
+      "compressed_bytes": 2286,
+      "content_sha256": "7f8750bc76b875f567cab5e7d8529a99580b54e1bb8ffc093be3ddcfb13a663f",
+      "file": "notices-PFE.json.gz"
+    },
+    "RTX": {
+      "compressed_bytes": 2153,
+      "content_sha256": "1f6a7f81e93b3a4eab7efdb6f165bc9e2429939ab99ad5651cc85138b1aab41f",
+      "file": "notices-RTX.json.gz"
+    },
+    "XOM": {
+      "compressed_bytes": 2421,
+      "content_sha256": "22f33685af8be4b8912f289eb2e5301ffa662aa75bce49c2f9ad1c864b902d31",
+      "file": "notices-XOM.json.gz"
+    }
+  },
+  "protocol_sha256": "d94ac7c607ff0b382cb217902eb18a8f6812b8196d6eefc7b82bbcb8effd5c96",
+  "start": "2019-01-01"
+}

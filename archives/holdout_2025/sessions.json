@@ -1,0 +1,33 @@
+{
+  "closures": {
+    "2025": [
+      "01-01",
+      "01-09",
+      "01-20",
+      "02-17",
+      "04-18",
+      "05-26",
+      "06-19",
+      "07-04",
+      "09-01",
+      "11-27",
+      "12-25"
+    ],
+    "2026": [
+      "01-01",
+      "01-19",
+      "02-16",
+      "04-03",
+      "05-25",
+      "06-19",
+      "07-03",
+      "09-07",
+      "11-26",
+      "12-25"
+    ]
+  },
+  "sources": [
+    "https://ir.theice.com/press/news-details/2024/NYSE-Group-Announces-2025-2026-and-2027-Holiday-and-Early-Closings-Calendar/default.aspx",
+    "https://ir.theice.com/press/news-details/2024/The-New-York-Stock-Exchange-Will-Close-Markets-on-January-9-to-Honor-the-Passing-of-Former-President-Jimmy-Carter-on-National-Day-of-Mourning/default.aspx"
+  ]
+}

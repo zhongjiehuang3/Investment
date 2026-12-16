@@ -1,0 +1,13 @@
+[Unit]
+Description=Verified online backup for Investment
+[Service]
+Type=oneshot
+Environment=INV_DB=/var/lib/investment/investment.sqlite
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/investment/mysql.env
+ExecStart=/opt/investment/venv/bin/python /opt/investment/current/manage.py backup /var/backups/investment
+UMask=0077
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/backups/investment /var/lib/investment

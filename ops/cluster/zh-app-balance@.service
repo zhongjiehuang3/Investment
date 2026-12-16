@@ -1,0 +1,26 @@
+[Unit]
+Description=Health and load decisions for Investment and Ternvane (node %i)
+After=network-online.target nginx.service portfolio-metrics@%i.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+RuntimeDirectory=zh-app-balance
+RuntimeDirectoryMode=0755
+ExecStart=/usr/bin/python3 -I -B /opt/zh-app-balance/current/balance.py %i
+WatchdogSec=35s
+Restart=on-failure
+RestartSec=4
+MemoryMax=70M
+CPUQuota=60%
+Nice=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target
