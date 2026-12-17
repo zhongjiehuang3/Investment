@@ -1,28 +1,30 @@
+import { uiText, locale } from "./language.js";
+import { researchText } from "./research-text.js";
 const pageSessions = new WeakMap();
-const money = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
-const priceFormat = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const percentage = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 2 });
+const money = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+const priceFormat = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const percentage = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 });
 const stages = ['变化', '稀缺资源', '利润机制', '企业'];
 const seriesColours = ['#31644f', '#b57156', '#617d8b'];
 const seriesLabels = {
-  revenue: '营业收入',
-  operating_income: '营业利润',
-  operating_cashflow: '经营现金流',
-  capex: '资本开支',
-  fcf: '自由现金流代理',
-  services_revenue: '服务收入',
-  cash: '现金及等价物',
-  marketable_securities: '有价证券',
-  debt: '有息债务',
-  shares: '期末股数',
+  revenue: uiText("Operating revenue"),
+  operating_income: uiText("Operating profit"),
+  operating_cashflow: uiText("Operating cash flow"),
+  capex: uiText("Capital expenditure"),
+  fcf: uiText("Free cash flow proxy"),
+  services_revenue: uiText("Services revenue"),
+  cash: uiText("Cash and equivalents"),
+  marketable_securities: uiText("Marketable securities"),
+  debt: uiText("Interest-bearing debt"),
+  shares: uiText("Shares at period end"),
 };
 const parameterInfo = {
-  growth: ['收入年增长率', -30, 50, '五个预测年度使用同一增长率。'],
-  margin: ['营业利润率', 1, 80, '营业利润占当年收入的比例。'],
-  tax: ['经营所得税率', 0, 60, '用于把营业利润换算为税后经营利润。'],
-  reinvest: ['再投资率', 0, 95, '从税后经营利润中扣除的再投资比例。'],
-  wacc: ['加权平均资本成本', 1.5, 35, '用于折现企业自由现金流。'],
-  terminal: ['永续增长率', -5, 10, '显性预测期后现金流的固定增长率，须低于折现率。'],
+  growth: [uiText("Annual revenue growth"), -30, 50, uiText("All five forecast years use the same growth rate.")],
+  margin: [uiText("Operating margin"), 1, 80, uiText("Operating profit as a share of annual revenue.")],
+  tax: [uiText("Operating tax rate"), 0, 60, uiText("Converts operating profit to after-tax operating profit.")],
+  reinvest: [uiText("Reinvestment rate"), 0, 95, uiText("Share of after-tax operating profit reinvested.")],
+  wacc: [uiText("Weighted average cost of capital"), 1.5, 35, uiText("Discounts free cash flow to the firm.")],
+  terminal: [uiText("Perpetual growth rate"), -5, 10, uiText("Constant cash flow growth after the explicit forecast. Must be below the discount rate.")],
 };
 
 const iconPaths = {
@@ -59,7 +61,7 @@ function icon(name, size = 18) {
   );
 }
 function h(value) {
-  return String(value ?? '').replace(
+  return String(researchText(value) ?? '').replace(
     /[&<>"']/g,
     (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]
   );
@@ -68,25 +70,25 @@ function finite(value) {
   return typeof value === 'number' && Number.isFinite(value);
 }
 function num(value) {
-  return finite(value) ? money.format(value) : '缺失';
+  return finite(value) ? money.format(value) : uiText("Missing");
 }
 function price(value) {
-  return finite(value) ? priceFormat.format(value) : '缺失';
+  return finite(value) ? priceFormat.format(value) : uiText("Missing");
 }
 function pct(value) {
-  return finite(value) ? percentage.format(value) : '缺失';
+  return finite(value) ? percentage.format(value) : uiText("Missing");
 }
 function yi(value) {
-  return finite(value) ? num(value / 100) : '缺失';
+  return finite(value) ? num(value / 100) : uiText("Missing");
 }
 function delta(value, formatter) {
-  return finite(value) ? (value > 0 ? '+' : '') + formatter(value) : '不可比';
+  return finite(value) ? (value > 0 ? '+' : '') + formatter(value) : uiText("Not comparable");
 }
 function date(value) {
-  return typeof value === 'string' && value.length ? value.slice(0, 10) : '日期待核验';
+  return typeof value === 'string' && value.length ? value.slice(0, 10) : uiText("Date unverified");
 }
 function timestamp(value) {
-  if (typeof value !== 'string' || !value) return '时间待核验';
+  if (typeof value !== 'string' || !value) return uiText("Time unverified");
   return value.replace('T', ' ').replace(/(?:\.\d+)?Z$/, ' UTC');
 }
 function safeUrl(raw) {
@@ -110,21 +112,21 @@ function link(raw, title) {
 }
 function source(company, id, text) {
   const entry = company.sources?.[id];
-  if (!entry) return '<span class="rs-muted">未关联原文</span>';
+  if (!entry) return `<span class="rs-muted">${uiText("No original linked")}</span>`;
   const primary = safeUrl(entry.url),
     ir = safeUrl(entry.ir_url);
   return (
     link(primary || ir, text || entry.title || id) +
-    (primary && ir && ir !== primary ? ' ' + link(ir, '投资者关系备援') : '')
+    (primary && ir && ir !== primary ? ' ' + link(ir, uiText("Investor relations fallback")) : '')
   );
 }
 function factsSource(company, rows) {
   const ids = [...new Set(rows.map((row) => row?.source_id).filter(Boolean))];
-  if (!ids.length) return '<span>原始来源待核验</span>';
+  if (!ids.length) return `<span>${uiText("Original source unverified")}</span>`;
   const newest = ids[ids.length - 1];
   return (
-    source(company, newest, ids.length === 1 ? '财报原文' : '最近财报') +
-    (ids.length > 1 ? '<span>逐项来源见数值表</span>' : '')
+    source(company, newest, ids.length === 1 ? uiText("Source filing") : uiText("Latest filing")) +
+    (ids.length > 1 ? `<span>${uiText("See the table for itemised sources")}</span>` : '')
   );
 }
 function label(company, key) {
@@ -132,10 +134,10 @@ function label(company, key) {
 }
 function dateRange(years) {
   return years.length > 1
-    ? years[0].year + '–' + years[years.length - 1].year + ' 财年'
+    ? years[0].year + '–' + years[years.length - 1].year + ` ${uiText("Fiscal year")}`
     : years.length
-      ? years[0].year + ' 财年'
-      : '期间待核验';
+      ? years[0].year + ` ${uiText("Fiscal year")}`
+      : uiText("Period unverified");
 }
 function mainHead(kicker, title, sub, actions = '') {
   return (
@@ -153,10 +155,10 @@ function mainHead(kicker, title, sub, actions = '') {
 function sourceStatus(ctx) {
   const financial = ctx.state.connections?.financial;
   const labels = {
-    stale: '部分财报已过期',
-    failed: '最近一次财报刷新失败',
-    partial: '财报部分可用',
-    missing: '财报来源待补充',
+    stale: uiText("Some filings are stale"),
+    failed: uiText("Latest filing refresh failed"),
+    partial: uiText("Partial filing coverage"),
+    missing: uiText("Filing sources pending"),
   };
   if (!financial || !labels[financial.status]) return '';
   return (
@@ -165,8 +167,8 @@ function sourceStatus(ctx) {
     '<div><strong>' +
     h(labels[financial.status]) +
     '</strong><p>' +
-    h(financial.detail || '正在展示最近一次取得的资料。') +
-    ' · 上次核对 ' +
+    h(financial.detail || uiText("Showing the most recently retrieved data.")) +
+    ` ${uiText("· Last checked")} ` +
     h(date(ctx.state.company?.retrieved_at)) +
     '</p></div></aside>'
   );
@@ -268,8 +270,8 @@ function missingCompany(app, title) {
     '<div class="rs" data-rs-page="' +
     app.page +
     '">' +
-    mainHead('研究工作区', title, '尚无核验通过的公司资料。') +
-    empty('在研究总览获取财报后，这里会显示可检查的资料。', button('前往研究总览', 'overview')) +
+    mainHead(uiText("Research workspace"), title, uiText("No verified company data yet.")) +
+    empty(uiText("Fetch filings from Overview to inspect them here."), button(uiText("Go to overview"), 'overview')) +
     '</div>';
   action(app, (act) => {
     if (act === 'overview') app.ctx.navigate('overview');
@@ -278,8 +280,8 @@ function missingCompany(app, title) {
 function sourceDrawer(ctx, company) {
   const entries = Object.entries(company.sources || {});
   ctx.openDetail(
-    '原始资料',
-    '<div class="rs-drawer"><p>所有金额和判断均可回到对应期间的原文。</p>' +
+    uiText("Source material"),
+    `<div class="rs-drawer"><p>${uiText("Trace each amount and assessment to the filing for the relevant period.")}</p>` +
       (entries.length
         ? entries
             .map(
@@ -287,14 +289,14 @@ function sourceDrawer(ctx, company) {
                 '<article><strong>' +
                 h(s.title || id) +
                 '</strong><p>' +
-                h([s.period, s.filed_at && '备案 ' + date(s.filed_at)].filter(Boolean).join(' · ')) +
+                h([s.period, s.filed_at && `${uiText("Filing")} ` + date(s.filed_at)].filter(Boolean).join(' · ')) +
                 '</p>' +
-                source(company, id, '查看原文') +
+                source(company, id, uiText("View original")) +
                 '</article>'
             )
             .join('')
-        : note('当前资料尚未关联原文。')) +
-      '<p class="rs-foot">资料取回 ' +
+        : note(uiText("No original document linked yet."))) +
+      `<p class="rs-foot">${uiText("Retrieved")} ` +
       h(timestamp(company.retrieved_at)) +
       '</p></div>'
   );
@@ -305,7 +307,7 @@ function evidenceRows(company, items, emptyText) {
     '<ul class="rs-evidence-list">' +
     items
       .map((item) => {
-        const text = typeof item === 'string' ? item : item?.text || item?.claim || '说明待补充。';
+        const text = typeof item === 'string' ? item : item?.text || item?.claim || uiText("Description pending.");
         const sources = Array.isArray(item?.source_ids) ? item.source_ids : item?.source_id ? [item.source_id] : [];
         const metadata = typeof item === 'object' && item ? [item.kind, item.locator].filter(Boolean).join(' · ') : '';
         return (
@@ -314,7 +316,7 @@ function evidenceRows(company, items, emptyText) {
           (metadata ? '<small class="rs-evidence-meta">' + h(metadata) + '</small>' : '') +
           (sources.length
             ? '<div class="rs-evidence-links">' +
-              sources.map((id) => source(company, id, '查看依据')).join('') +
+              sources.map((id) => source(company, id, uiText("View evidence"))).join('') +
               '</div>'
             : '') +
           '</li>'
@@ -325,29 +327,29 @@ function evidenceRows(company, items, emptyText) {
   );
 }
 function evidencePanel(company, data, kind) {
-  if (!data) return empty('选择一个节点或关系可查看研究依据。');
+  if (!data) return empty(uiText("Select a node or link to inspect the evidence."));
   return (
     '<div class="rs-detail-heading"><div class="rs-chip rs-chip-sage">' +
     h(kind) +
     '</div><h3>' +
-    h(data.label || data.title || '研究依据') +
+    h(data.label || data.title || uiText("Research evidence")) +
     '</h3>' +
     (data.detail ? '<p>' + h(data.detail) + '</p>' : '') +
-    '</div><div class="rs-evidence-grid"><section><h4><i class="rs-square rs-pos"></i>支持依据</h4>' +
-    evidenceRows(company, data.evidence, '尚未记录支持依据。') +
-    '</section><section><h4><i class="rs-square rs-neg"></i>反证与风险</h4>' +
-    evidenceRows(company, data.counterevidence, '尚未记录可核验反证。') +
+    `</div><div class="rs-evidence-grid"><section><h4><i class="rs-square rs-pos"></i>${uiText("Supporting evidence")}</h4>` +
+    evidenceRows(company, data.evidence, uiText("No supporting evidence recorded.")) +
+    `</section><section><h4><i class="rs-square rs-neg"></i>${uiText("Counterevidence and risks")}</h4>` +
+    evidenceRows(company, data.counterevidence, uiText("No verifiable counterevidence recorded.")) +
     '</section></div><div class="rs-condition">' +
     icon('scope', 17) +
-    '<div><strong>成立条件</strong><p>' +
-    h(data.condition || '成立条件待补充。') +
+    `<div><strong>${uiText("Conditions")}</strong><p>` +
+    h(data.condition || uiText("Conditions pending.")) +
     '</p></div></div>'
   );
 }
 function tableWrap(headings, body, caption = '') {
   return (
     '<div class="rs-table-wrap" tabindex="0" role="region" aria-label="' +
-    h(caption || '数值表') +
+    h(caption || uiText("Data table")) +
     '"><table>' +
     (caption ? '<caption class="rs-sr">' + h(caption) + '</caption>' : '') +
     '<thead><tr>' +
@@ -387,7 +389,7 @@ function primaryPath(nodes, edges) {
 export function renderMap(ctx) {
   const app = mount(ctx, 'map'),
     company = ctx.state.company;
-  if (!company) return missingCompany(app, '机会地图');
+  if (!company) return missingCompany(app, uiText("Opportunity map"));
   const nodes = company.graph?.nodes || [],
     edges = company.graph?.edges || [];
   const stageIcons = ['branch', 'stack', 'cycle', 'firm'];
@@ -395,36 +397,36 @@ export function renderMap(ctx) {
   const main = primaryPath(nodes, edges);
   let simple = window.matchMedia('(max-width: 730px)').matches && main.size > 0 && main.size < nodes.length,
     selected = { kind: 'n', ix: 0 };
-  const count = nodes.length + ' 个节点 · ' + edges.length + ' 条关系';
+  const count = nodes.length + ` ${uiText("nodes ·")} ` + edges.length + ` ${uiText("links")}`;
   const period = dateRange(company.years || []);
   ctx.root.innerHTML =
     '<div class="rs" data-rs-page="map">' +
     mainHead(
-      '机制研究 · ' + company.ticker,
-      '机会地图',
-      '沿着因果关系检查一项变化如何影响企业利润。',
-      button('原始资料', 'sources', 'book')
+      `${uiText("Driver analysis ·")} ` + company.ticker,
+      uiText("Opportunity map"),
+      uiText("Follow the causal links to examine how a change affects profits."),
+      button(uiText("Source material"), 'sources', 'book')
     ) +
     sourceStatus(ctx) +
     '<section class="rs-card rs-map-card">' +
     cardHead(
-      company.graph?.title || '哪些变化会传导到企业利润？',
-      company.name + ' · ' + count,
+      company.graph?.title || uiText("Which changes affect business profits?"),
+      researchText(company.name) + ' · ' + count,
       nodes.length > main.size
-        ? '<div class="rs-segment" role="group" aria-label="关系图范围"><button type="button" data-rs-act="full" aria-pressed="true">完整图</button><button type="button" data-rs-act="simple" aria-pressed="false">主路径</button></div>'
-        : '<span class="rs-chip">定性关系</span>'
+        ? `<div class="rs-segment" role="group" aria-label="${uiText("Graph scope")}"><button type="button" data-rs-act="full" aria-pressed="true">${uiText("Full graph")}</button><button type="button" data-rs-act="simple" aria-pressed="false">${uiText("Main path")}</button></div>`
+        : `<span class="rs-chip">${uiText("Qualitative link")}</span>`
     ) +
-    '<div class="rs-map-host"></div><span class="rs-sr rs-map-announcement" role="status" aria-live="polite"></span><div class="rs-chart-foot"><span>箭头表示待验证的影响方向 · ' +
+    `<div class="rs-map-host"></div><span class="rs-sr rs-map-announcement" role="status" aria-live="polite"></span><div class="rs-chart-foot"><span>${uiText("Arrows indicate hypothesised effects ·")} ` +
     h(company.graph?.period || period) +
     '</span>' +
     factsSource(company, (company.years || []).slice(-1)) +
-    '<span>各条关系的来源见下方依据</span></div></section>' +
-    '<section id="rs-map-detail" class="rs-card rs-map-detail" aria-label="所选节点或关系的依据"></section></div>';
+    `<span>${uiText("See the evidence below for sources")}</span></div></section>` +
+    `<section id="rs-map-detail" class="rs-card rs-map-detail" aria-label="${uiText("Evidence for the selected node or link")}"></section></div>`;
   const host = ctx.root.querySelector('.rs-map-host'),
     detail = ctx.root.querySelector('.rs-map-detail');
   function drawNetwork() {
     if (!nodes.length) {
-      host.innerHTML = empty('暂无已关联的企业机制。');
+      host.innerHTML = empty(uiText("No linked business drivers yet."));
       detail.innerHTML = '';
       return;
     }
@@ -432,7 +434,7 @@ export function renderMap(ctx) {
     const grouped = stages.map((s) => indices.filter((i) => nodes[i].stage === s));
     const others = indices.filter((i) => !stages.includes(nodes[i].stage));
     if (others.length) grouped.push(others);
-    const names = [...stages, ...(others.length ? ['其他'] : [])],
+    const names = [...stages.map(researchText), ...(others.length ? [uiText("Other")] : [])],
       lanes = grouped.length;
     const visibleEdges = edges
       .map((e, i) => [e, i, byId.get(String(e.from)), byId.get(String(e.to))])
@@ -492,9 +494,9 @@ export function renderMap(ctx) {
           '" data-to="n' +
           to +
           '" aria-label="' +
-          h('关系，' + nodes[from].label + ' 至 ' + nodes[to].label + '，' + edge.label) +
+          h(uiText("links,") + researchText(nodes[from].label) + ` ${uiText("to")} ` + researchText(nodes[to].label) + (locale === 'zh-CN' ? '，' : ', ') + researchText(edge.label)) +
           '" aria-pressed="false"><title>' +
-          h(edge.label) +
+          h(researchText(edge.label)) +
           '</title><path class="rs-edge-hit" d="' +
           d +
           '"/><path class="rs-edge-line" d="' +
@@ -543,9 +545,9 @@ export function renderMap(ctx) {
                     '" aria-pressed="false">' +
                     icon('link', 14) +
                     '<span>' +
-                    h(edge.label) +
+                    h(researchText(edge.label)) +
                     '<small>' +
-                    h(nodes[from].label + ' → ' + nodes[to].label) +
+                    h(researchText(nodes[from].label) + ' → ' + researchText(nodes[to].label)) +
                     '</small></span></button>'
                 )
                 .join('') +
@@ -564,7 +566,7 @@ export function renderMap(ctx) {
       height +
       'px;--rs-count:' +
       lanes +
-      '"><svg aria-label="因果关系连线" class="rs-network-lines" width="100%" height="100%" viewBox="0 0 1000 ' +
+      `"><svg aria-label="${uiText("Causal link")}" class="rs-network-lines" width="100%" height="100%" viewBox="0 0 1000 ` +
       height +
       '" preserveAspectRatio="none"><defs><marker id="rs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="m2 2 6 3-6 3" fill="none" stroke="#738d79" stroke-linecap="round"/></marker></defs>' +
       paths +
@@ -589,15 +591,15 @@ export function renderMap(ctx) {
     }
     const kind =
       selected.kind === 'n'
-        ? item.stage + ' · 节点依据'
-        : '关系依据 · ' +
+        ? researchText(item.stage) + ` ${uiText("· Node evidence")}`
+        : `${uiText("Link evidence ·")} ` +
           (nodes[byId.get(String(item.from))]?.label || '') +
           ' → ' +
           (nodes[byId.get(String(item.to))]?.label || '');
-    detail.innerHTML = evidencePanel(company, item, kind) + button('返回关系图', 'mapback', 'branch', 'rs-map-back');
+    detail.innerHTML = evidencePanel(company, item, kind) + button(uiText("Back to graph"), 'mapback', 'branch', 'rs-map-back');
     if (announce)
       ctx.root.querySelector('.rs-map-announcement').textContent =
-        '已展开' + (selected.kind === 'n' ? '节点' : '关系') + '「' + item.label + '」的依据、反证与成立条件。';
+        uiText("Expanded") + " " + (selected.kind === 'n' ? uiText("Node") : uiText("Link")) + ' “' + researchText(item.label) + uiText("” — evidence, counterevidence and conditions.");
     if (announce && window.matchMedia('(max-width: 730px)').matches) {
       detail.setAttribute('tabindex', '-1');
       detail.focus({ preventScroll: true });
@@ -635,7 +637,7 @@ function plottedSeries(spec, containerWidth) {
   const width = Math.max(260, Math.floor(containerWidth || 640));
   const height = width < 430 ? 222 : 242;
   const list = spec.series.flatMap((s) => s.values.filter(finite));
-  if (!list.length) return empty('这一期间没有可绘制的数据。');
+  if (!list.length) return empty(uiText("No chart data for this period."));
   const rawMax = Math.max(0, ...list),
     rawMin = Math.min(0, ...list);
   const step = tickSize(rawMax - rawMin),
@@ -681,7 +683,7 @@ function plottedSeries(spec, containerWidth) {
     const tip = spec.years[index] + ' · ' + series.label + ' ' + num(value) + ' ' + spec.unit;
     return (
       ' tabindex="0" role="button" aria-label="' +
-      h(tip + '，查看口径') +
+      h(tip + uiText(", view methodology")) +
       '" data-rs-act="' +
       h(spec.action) +
       '" data-rs-i="' +
@@ -773,7 +775,7 @@ function plottedSeries(spec, containerWidth) {
     '" width="100%" height="' +
     height +
     '" role="group" aria-label="' +
-    h(spec.question + '，单位' + spec.unit) +
+    h(spec.question + uiText(", unit") + spec.unit) +
     '">' +
     grid +
     yearLabels +
@@ -839,9 +841,9 @@ function companyMetric(ctx, years, key) {
     icon('source', 14) +
     '</span><span class="rs-metric-number">' +
     yi(value) +
-    (finite(value) ? '<small>亿美元</small>' : '') +
+    (finite(value) ? `<small>${uiText("USD 100m")}</small>` : '') +
     '</span><span class="rs-metric-context">' +
-    (finite(change) ? '同比 ' + delta(change, pct) : '年度变动待核验') +
+    (finite(change) ? `${uiText("YoY")} ` + delta(change, pct) : uiText("Annual change unverified")) +
     '</span></button>'
   );
 }
@@ -852,34 +854,34 @@ function hypothesisText(item) {
 function hypothesisDetails(company, hyp) {
   return (
     '<div class="rs-drawer"><span class="rs-chip rs-chip-sage">' +
-    h((hyp.kind || '研究假设') + ' · ' + (hyp.status || '待验证')) +
+    h((hyp.kind || uiText("Research hypothesis")) + ' · ' + (hyp.status || uiText("Pending validation"))) +
     '</span><h3>' +
     h(hyp.claim || hyp.title) +
-    '</h3><article><h4>支持依据</h4>' +
-    evidenceRows(company, hyp.evidence, '支持依据待补充。') +
-    '</article><article><h4>反证与限制</h4>' +
-    evidenceRows(company, hyp.counterevidence, '反证待补充。') +
-    '</article><dl class="rs-definition"><div><dt>可观察指标</dt><dd>' +
-    h(hyp.indicator || '待设定') +
-    '</dd></div><div><dt>验证期限</dt><dd>' +
-    h(hyp.deadline || '待设定') +
-    '</dd></div><div><dt>失效条件</dt><dd>' +
-    h(hyp.invalidation || '待补充') +
+    `</h3><article><h4>${uiText("Supporting evidence")}</h4>` +
+    evidenceRows(company, hyp.evidence, uiText("Supporting evidence pending.")) +
+    `</article><article><h4>${uiText("Counterevidence and limitations")}</h4>` +
+    evidenceRows(company, hyp.counterevidence, uiText("Counterevidence pending.")) +
+    `</article><dl class="rs-definition"><div><dt>${uiText("Observable metric")}</dt><dd>` +
+    h(hyp.indicator || uiText("Not set")) +
+    `</dd></div><div><dt>${uiText("Review deadline")}</dt><dd>` +
+    h(hyp.deadline || uiText("Not set")) +
+    `</dd></div><div><dt>${uiText("Invalidation criteria")}</dt><dd>` +
+    h(hyp.invalidation || uiText("Incomplete")) +
     '</dd></div></dl></div>'
   );
 }
 export function renderCompany(ctx) {
   const app = mount(ctx, 'company'),
     company = ctx.state.company;
-  if (!company) return missingCompany(app, '公司研究');
+  if (!company) return missingCompany(app, uiText("Company research"));
   const years = company.years || [],
     latest = years[years.length - 1],
     hypotheses = company.hypotheses || [];
   const period = dateRange(years),
     modes = [
-      { name: '收入与利润', question: '收入和营业利润如何变化？', keys: ['revenue', 'operating_income'] },
-      { name: '现金兑现', question: '经营利润能否转化为现金？', keys: ['operating_cashflow', 'operating_income'] },
-      { name: '资本投入', question: '资本开支后还剩多少现金？', keys: ['fcf', 'capex'] },
+      { name: uiText("Revenue and profit"), question: uiText("How have revenue and operating profit changed?"), keys: ['revenue', 'operating_income'] },
+      { name: uiText("Cash conversion"), question: uiText("Does operating profit translate into cash?"), keys: ['operating_cashflow', 'operating_income'] },
+      { name: uiText("Capital investment"), question: uiText("How much cash remains after capital expenditure?"), keys: ['fcf', 'capex'] },
     ];
   let mode = 0;
   let summary =
@@ -890,7 +892,7 @@ export function renderCompany(ctx) {
   const firm = company.graph?.nodes?.find((n) => n.stage === '企业');
   const mechanism = company.graph?.nodes?.find((n) => n.stage === '利润机制');
   const business = summary || firm?.detail || mechanism?.detail;
-  const stageSummary = hypotheses.length ? '可展开每项假设，核对原文、反证和失效条件。' : '尚未形成已存档的核心假设。';
+  const stageSummary = hypotheses.length ? uiText("Expand any hypothesis to review the original source, counterevidence and invalidation criteria.") : uiText("No core hypotheses saved yet.");
   const matrix = hypotheses
     .map(
       (hyp, i) =>
@@ -898,10 +900,10 @@ export function renderCompany(ctx) {
         i +
         '"><span class="rs-hyp-title">' +
         h(hyp.title || hyp.claim) +
-        '</span><span class="rs-matrix-text"><small>支持依据</small>' +
-        h(hypothesisText(hyp.evidence?.[0]) || '待补充') +
-        '</span><span class="rs-matrix-text"><small>反证与限制</small>' +
-        h(hypothesisText(hyp.counterevidence?.[0]) || '待补充') +
+        `</span><span class="rs-matrix-text"><small>${uiText("Supporting evidence")}</small>` +
+        h(hypothesisText(hyp.evidence?.[0]) || uiText("Incomplete")) +
+        `</span><span class="rs-matrix-text"><small>${uiText("Counterevidence and limitations")}</small>` +
+        h(hypothesisText(hyp.counterevidence?.[0]) || uiText("Incomplete")) +
         '</span><span class="rs-inspect-mark" aria-hidden="true">' +
         icon('book', 16) +
         '</span></button>'
@@ -913,78 +915,78 @@ export function renderCompany(ctx) {
     .map(
       ({ hyp, i }) =>
         '<li><span class="rs-timeline-dot"></span><div><span class="rs-timeline-date">' +
-        h(hyp.deadline || '期限待设定') +
+        h(hyp.deadline || uiText("Deadline not set")) +
         '</span><button type="button" data-rs-act="hyp" data-rs-i="' +
         i +
         '">' +
         h(hyp.title || hyp.claim) +
         '</button><p>' +
-        h(hyp.indicator || '可观察指标待设定。') +
+        h(hyp.indicator || uiText("Observable metric not set.")) +
         '</p></div></li>'
     )
     .join('');
   ctx.root.innerHTML =
     '<div class="rs" data-rs-page="company">' +
     mainHead(
-      (company.name || '企业档案') + ' · ' + company.ticker,
-      '公司研究',
-      '对照财报、商业机制与反证，记录可以继续检验的判断。',
-      button('原始资料', 'sources', 'book')
+      (researchText(company.name) || uiText("Company profile")) + ' · ' + company.ticker,
+      uiText("Company research"),
+      uiText("Compare filings, business drivers and counterevidence to record testable assessments."),
+      button(uiText("Source material"), 'sources', 'book')
     ) +
     sourceStatus(ctx) +
     '<section class="rs-card rs-company-brief"><div class="rs-brief-top"><div><div class="rs-issuer">' +
     icon('firm', 17) +
-    h(company.ticker || '证券代码待核验') +
+    h(company.ticker || uiText("Ticker unverified")) +
     '</div><h2>' +
-    h(company.name) +
+    h(researchText(company.name)) +
     '</h2></div><span class="rs-chip rs-chip-sage">' +
-    (years.length ? '已取得财报' : '披露待补充') +
+    (years.length ? uiText("Filings retrieved") : uiText("Disclosures pending")) +
     '</span></div>' +
     (business
-      ? '<p class="rs-business-summary"><strong>商业模式</strong> ' +
+      ? `<p class="rs-business-summary"><strong>${uiText("Business model")}</strong> ` +
         h(business) +
-        (company.business?.source_id ? ' ' + source(company, company.business.source_id, '业务披露') : '') +
+        (company.business?.source_id ? ' ' + source(company, company.business.source_id, uiText("Business disclosures")) : '') +
         '</p>'
-      : note('商业模式说明待补充。')) +
+      : note(uiText("Business model description pending."))) +
     (latest
       ? '<div class="rs-company-metrics">' +
         ['revenue', 'operating_income', 'operating_cashflow'].map((k) => companyMetric(ctx, years, k)).join('') +
         '</div><div class="rs-chart-foot"><span>' +
         h(latest.year) +
-        ' 财年 · 截至 ' +
+        ` ${uiText("Fiscal year · Ended")} ` +
         h(latest.end || company.as_of) +
-        ' · 原表单位为百万美元</span>' +
+        ` ${uiText("· Original figures in USD millions")}</span>` +
         factsSource(company, [latest]) +
         '</div>'
       : '') +
     '</section>' +
     '<section class="rs-card rs-financial-card"><div class="rs-card-head"><div><h2 class="rs-chart-question"></h2><p>' +
     h(period) +
-    ' · 亿美元</p></div><div class="rs-segment" role="group" aria-label="财务分析视角">' +
+    ` ${uiText("· USD 100m")}</p></div><div class="rs-segment" role="group" aria-label="${uiText("Financial perspective")}">` +
     modes
       .map((item, i) => '<button type="button" data-rs-act="mode" data-rs-i="' + i + '">' + h(item.name) + '</button>')
       .join('') +
-    '</div></div><div class="rs-financial-inner"><div class="rs-fin-legend"></div><div class="rs-plot rs-fin-plot"></div></div><div class="rs-chart-foot"><span>各点按财年末标示，金额按原报表换算</span>' +
+    `</div></div><div class="rs-financial-inner"><div class="rs-fin-legend"></div><div class="rs-plot rs-fin-plot"></div></div><div class="rs-chart-foot"><span>${uiText("Values use fiscal year ends and converted filing amounts")}</span>` +
     factsSource(company, years) +
     '</div><div class="rs-fin-table"></div></section>' +
     '<section class="rs-card">' +
-    cardHead('正反证据矩阵', stageSummary, '<span class="rs-chip">' + hypotheses.length + ' 项假设</span>') +
+    cardHead(uiText("Evidence matrix"), stageSummary, '<span class="rs-chip">' + hypotheses.length + ` ${uiText("hypotheses")}</span>`) +
     (matrix
-      ? '<div class="rs-matrix"><div class="rs-matrix-head"><span>核心假设</span><span>支持依据</span><span>反证与限制</span><span></span></div>' +
+      ? `<div class="rs-matrix"><div class="rs-matrix-head"><span>${uiText("Core hypotheses")}</span><span>${uiText("Supporting evidence")}</span><span>${uiText("Counterevidence and limitations")}</span><span></span></div>` +
         matrix +
         '</div>'
-      : empty('暂无可比较的假设与反证。')) +
+      : empty(uiText("No comparable hypotheses or counterevidence."))) +
     '</section>' +
     '<section class="rs-card">' +
-    cardHead('假设验证时间线', '按验证期限排列，可查看可观察指标和失效条件。') +
-    (timeline ? '<ol class="rs-timeline">' + timeline + '</ol>' : empty('设置可观察指标和期限后会在这里显示。')) +
+    cardHead(uiText("Hypothesis review timeline"), uiText("Ordered by deadline. Check observable metrics and invalidation criteria.")) +
+    (timeline ? '<ol class="rs-timeline">' + timeline + '</ol>' : empty(uiText("Set a metric and deadline to display it here."))) +
     '</section></div>';
   function spec() {
     const item = modes[mode];
     return {
       question: item.question,
       years: years.map((r) => r.year),
-      unit: '亿美元',
+      unit: uiText("USD 100m"),
       action: 'number',
       series: item.keys.map((key, i) => ({
         key,
@@ -1025,8 +1027,8 @@ export function renderCompany(ctx) {
       )
       .join('');
     ctx.root.querySelector('.rs-fin-table').innerHTML = expandTable(
-      '查看数值与逐项来源',
-      tableWrap(['财年', ...data.series.map((s) => s.label + '（亿美元）')], body, '财报期间与来源')
+      uiText("View values and itemised sources"),
+      tableWrap([uiText("Fiscal year"), ...data.series.map((s) => s.label + uiText("(USD 100m)"))], body, uiText("Reporting periods and sources"))
     );
   }
   draw();
@@ -1036,7 +1038,7 @@ export function renderCompany(ctx) {
     if (act === 'sources') return sourceDrawer(ctx, company);
     if (act === 'number' && years[i]) return ctx.showNumber(years[i], el.dataset.rsKey);
     if (act === 'hyp' && hypotheses[i])
-      return ctx.openDetail(hypotheses[i].title || '研究假设', hypothesisDetails(company, hypotheses[i]));
+      return ctx.openDetail(hypotheses[i].title || uiText("Research hypothesis"), hypothesisDetails(company, hypotheses[i]));
     if (act === 'mode') {
       mode = i;
       draw();
@@ -1047,38 +1049,38 @@ function forecastYear(flow, index, year) {
   const value = Number(flow?.year);
   if (Number.isInteger(value) && value >= 1900 && value <= 2300) return value;
   if (Number.isInteger(Number(year)) && Number(year) >= 1900) return Number(year) + index + 1;
-  return '第 ' + (index + 1) + ' 年';
+  return `${uiText("Year")} ` + (index + 1) + ` ${uiText("yr")}`;
 }
 function valuationBasis(company, v) {
   const basis = v.basis || {};
   const row =
     (company.years || []).find((y) => String(y.year) === String(basis.year)) ||
     company.years?.[company.years.length - 1];
-  return { basis, row, text: (basis.year || row?.year || '待核验') + ' 财年基期' };
+  return { basis, row, text: (basis.year || row?.year || uiText("Unverified")) + ` ${uiText("Base fiscal year")}` };
 }
 function valuationDetails(company, v) {
   const r = v.base || {},
     { basis, row, text } = valuationBasis(company, v);
   return (
-    '<div class="rs-drawer"><span class="rs-chip rs-chip-sage">确定性模型 · 用户假设</span><h3>每股价值 ' +
+    `<div class="rs-drawer"><span class="rs-chip rs-chip-sage">${uiText("Deterministic model · User assumptions")}</span><h3>${uiText("Value per share")} ` +
     price(r.price) +
-    ' 美元</h3><p>逐年预测收入，以营业利润率及经营税率求得税后经营利润。扣除再投资后得到企业自由现金流，按加权资本成本折现。</p><dl class="rs-definition">' +
+    ` ${uiText("USD")}</h3><p>${uiText("Project annual revenue, apply operating margin and tax, then subtract reinvestment to get free cash flow to the firm. Discount at the weighted average cost of capital.")}</p><dl class="rs-definition">` +
     [
-      ['基期收入', yi(basis.revenue) + ' 亿美元'],
-      ['显性期现金流现值', yi(r.pv_explicit) + ' 亿美元'],
-      ['终值现值', yi(r.pv_terminal) + ' 亿美元'],
-      ['企业价值', yi(r.enterprise) + ' 亿美元'],
-      ['加回现金及等价物', yi(r.cash) + ' 亿美元'],
-      ['加回有价证券', yi(r.securities) + ' 亿美元'],
-      ['扣除有息债务', yi(r.debt) + ' 亿美元'],
-      ['股权价值', yi(r.equity) + ' 亿美元'],
-      ['期末实际股数', yi(basis.shares) + ' 亿股'],
+      [uiText("Base revenue"), yi(basis.revenue) + ` ${uiText("USD 100m")}`],
+      [uiText("PV of forecast cash flows"), yi(r.pv_explicit) + ` ${uiText("USD 100m")}`],
+      [uiText("PV of terminal value"), yi(r.pv_terminal) + ` ${uiText("USD 100m")}`],
+      [uiText("Enterprise value"), yi(r.enterprise) + ` ${uiText("USD 100m")}`],
+      [uiText("Add cash and equivalents"), yi(r.cash) + ` ${uiText("USD 100m")}`],
+      [uiText("Add marketable securities"), yi(r.securities) + ` ${uiText("USD 100m")}`],
+      [uiText("Subtract interest-bearing debt"), yi(r.debt) + ` ${uiText("USD 100m")}`],
+      [uiText("Equity value"), yi(r.equity) + ` ${uiText("USD 100m")}`],
+      [uiText("Actual shares at period end"), yi(basis.shares) + ` ${uiText("100m shares")}`],
     ]
       .map(([name, value]) => '<div><dt>' + h(name) + '</dt><dd>' + h(value) + '</dd></div>')
       .join('') +
-    '</dl><p>每股价值等于股权价值除以期末实际股数。折现基准日为财年末 ' +
-    h(row?.end || company.as_of || '日期待核验') +
-    '。模型直接将财年末估值与参照日价格比较，二者之间的现金流与折现时间差尚待桥接。价差仅供该组情景参考。</p><p>五年预测和永续增长假设来自当前参数，未来回购、股权激励稀释与经营结构变化会影响结果。</p><div class="rs-foot">' +
+    `</dl><p>${uiText("Divide equity value by actual shares outstanding. Valuation date is fiscal year end")} ` +
+    h(row?.end || company.as_of || uiText("Date unverified")) +
+    `${uiText(". The comparison with the reference price omits interim cash flows and discounting. Use the gap only for this scenario.")}</p><p>${uiText("Five-year forecasts and perpetual growth reflect current inputs. Buybacks, dilution from share awards and business changes can affect results.")}</p><div class="rs-foot">` +
     h(text) +
     ' · ' +
     factsSource(company, row ? [row] : []) +
@@ -1093,7 +1095,7 @@ function parameterControl(key, input) {
     '<div class="rs-input-block"><div class="rs-input-top"><label for="rs-num-' +
     key +
     '">' +
-    h(key === 'wacc' ? '折现率 WACC' : title) +
+    h(key === 'wacc' ? uiText("Discount rate (WACC)") : title) +
     '</label><div class="rs-input-number"><input id="rs-num-' +
     key +
     '" aria-describedby="rs-note-' +
@@ -1127,13 +1129,13 @@ function parameterControl(key, input) {
 }
 function bridgeRows(r) {
   const entries = [
-    { label: '显性期现值', key: 'pv_explicit', value: r.pv_explicit, type: 'add' },
-    { label: '终值现值', key: 'pv_terminal', value: r.pv_terminal, type: 'add' },
-    { label: '企业价值', key: 'enterprise', value: r.enterprise, type: 'total' },
-    { label: '现金及等价物', key: 'cash', value: r.cash, type: 'add' },
-    { label: '有价证券', key: 'securities', value: r.securities, type: 'add' },
-    { label: '有息债务', key: 'debt', value: finite(r.debt) ? -r.debt : null, type: 'subtract' },
-    { label: '股权价值', key: 'equity', value: r.equity, type: 'total' },
+    { label: uiText("PV of explicit forecast"), key: 'pv_explicit', value: r.pv_explicit, type: 'add' },
+    { label: uiText("PV of terminal value"), key: 'pv_terminal', value: r.pv_terminal, type: 'add' },
+    { label: uiText("Enterprise value"), key: 'enterprise', value: r.enterprise, type: 'total' },
+    { label: uiText("Cash and equivalents"), key: 'cash', value: r.cash, type: 'add' },
+    { label: uiText("Marketable securities"), key: 'securities', value: r.securities, type: 'add' },
+    { label: uiText("Interest-bearing debt"), key: 'debt', value: finite(r.debt) ? -r.debt : null, type: 'subtract' },
+    { label: uiText("Equity value"), key: 'equity', value: r.equity, type: 'total' },
   ];
   let cumulative = 0;
   for (const item of entries) {
@@ -1155,7 +1157,7 @@ function bridgeChart(company, v) {
   const ends = items.flatMap((item) => [item.start, item.end]).filter(finite),
     min = Math.min(0, ...ends),
     max = Math.max(0, ...ends);
-  if (max === min) return empty('价值桥接数据不足。');
+  if (max === min) return empty(uiText("Insufficient data to reconcile values."));
   const rows = items
     .map((item) => {
       const left =
@@ -1167,7 +1169,7 @@ function bridgeChart(company, v) {
         '" data-rs-act="bridge" data-rs-key="' +
         item.key +
         '"><span>' +
-        h(item.label) +
+        h(researchText(item.label)) +
         '</span><span class="rs-bridge-track" aria-hidden="true">' +
         (finite(left) ? '<i style="left:' + left + '%;width:' + width + '%"></i>' : '') +
         '</span><strong>' +
@@ -1179,12 +1181,12 @@ function bridgeChart(company, v) {
     .join('');
   return (
     '<section class="rs-card">' +
-    cardHead('企业价值如何桥接到股权价值？', '亿美元 · 增减项按价值规模绘制') +
+    cardHead(uiText("How does enterprise value reconcile to equity value?"), uiText("USD 100m · Adjustments drawn to scale")) +
     '<div class="rs-bridge">' +
     rows +
     '</div><div class="rs-chart-foot"><span>' +
     h(text) +
-    ' · 财报与当前参数</span>' +
+    ` ${uiText("· Filings and current inputs")}</span>` +
     factsSource(company, row ? [row] : []) +
     '</div></section>'
   );
@@ -1192,7 +1194,7 @@ function bridgeChart(company, v) {
 function scenarioComparison(v) {
   const alternatives = v.scenarios || [],
     sizes = alternatives.map((s) => s.result?.price).filter(finite);
-  if (!alternatives.length) return empty('暂缺可比较的完整情景。');
+  if (!alternatives.length) return empty(uiText("No complete scenarios to compare."));
   const top = Math.max(0, ...sizes),
     bottom = Math.min(0, ...sizes),
     span = Math.max(0.01, top - bottom);
@@ -1206,11 +1208,11 @@ function scenarioComparison(v) {
         '<button type="button" class="rs-scenario-row" data-rs-act="preset" data-rs-i="' +
         i +
         '" aria-label="' +
-        h(available ? '载入' + s.name + '情景，' + price(value) + '美元每股' : s.name + '情景的假设超出可计算范围') +
+        h(available ? [uiText("Load"), researchText(s.name), uiText("scenario,"), price(value), uiText("USD per share")].join(" ") : researchText(s.name) + uiText("Scenario inputs outside the supported range")) +
         '"' +
-        (available ? '' : ' disabled title="该组假设无法产生有效值"') +
+        (available ? '' : ` disabled title="${uiText("No valid result for these assumptions")}"`) +
         '><span>' +
-        h(s.name) +
+        h(researchText(s.name)) +
         '</span><span class="rs-scenario-track" aria-hidden="true"><i class="rs-scenario-' +
         (i % 3) +
         '" style="left:' +
@@ -1231,7 +1233,7 @@ function scenarioComparison(v) {
         '"' +
         (finite(s.result?.price) ? '' : ' disabled') +
         '>' +
-        h(s.name) +
+        h(researchText(s.name)) +
         '</button></th>' +
         ['growth', 'margin', 'wacc', 'terminal'].map((key) => '<td>' + pct(s.inputs?.[key]) + '</td>').join('') +
         '<td>' +
@@ -1244,8 +1246,8 @@ function scenarioComparison(v) {
     rows +
     '</div>' +
     expandTable(
-      '比较情景参数',
-      tableWrap(['情景', '收入增长', '营业利润率', '折现率', '永续增长', '美元/股'], table, '情景假设比较')
+      uiText("Compare scenario inputs"),
+      tableWrap([uiText("Scenario"), uiText("Revenue growth"), uiText("Operating margin"), uiText("Discount rate"), uiText("Perpetual growth"), uiText("USD/share")], table, uiText("Compare scenario assumptions"))
     )
   );
 }
@@ -1254,7 +1256,7 @@ function sensitivity(v) {
     rates = heat?.wacc || [],
     growths = heat?.growth || [],
     values = heat?.values || [];
-  if (!rates.length || !growths.length) return empty('暂无可计算的敏感性矩阵。');
+  if (!rates.length || !growths.length) return empty(uiText("No sensitivity matrix available."));
   const numbers = values.flat().filter(finite),
     min = Math.min(...numbers),
     max = Math.max(...numbers);
@@ -1267,7 +1269,7 @@ function sensitivity(v) {
         growths
           .map((growth, j) => {
             const value = values[i]?.[j];
-            if (!finite(value)) return '<td class="rs-heat-na" title="当前组合不可计算">—</td>';
+            if (!finite(value)) return `<td class="rs-heat-na" title="${uiText("Cannot calculate this combination")}">—</td>`;
             const shade = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0.5;
             const bg =
               'rgb(' +
@@ -1290,7 +1292,7 @@ function sensitivity(v) {
               ';color:' +
               (shade >= 0.64 ? '#fff' : '#142d21') +
               '" aria-label="' +
-              h('折现率 ' + pct(wacc) + '，永续增长率 ' + pct(growth) + '，每股价值 ' + price(value) + ' 美元') +
+              h(`${uiText("Discount rate")} ` + pct(wacc) + `${uiText(", perpetual growth")} ` + pct(growth) + `${uiText(", value per share")} ` + price(value) + ` ${uiText("USD")}`) +
               '">' +
               price(value) +
               '</button></td>'
@@ -1301,11 +1303,11 @@ function sensitivity(v) {
     )
     .join('');
   return (
-    '<div class="rs-heat-intro"><span>行 · 折现率</span><span>列 · 永续增长率</span></div><div class="rs-heat-scroll" tabindex="0" role="region" aria-label="每股估值敏感性表"><table class="rs-heat-table"><thead><tr><th scope="col">折现率</th>' +
+    `<div class="rs-heat-intro"><span>${uiText("Rows · Discount rate")}</span><span>${uiText("Columns · Perpetual growth")}</span></div><div class="rs-heat-scroll" tabindex="0" role="region" aria-label="${uiText("Per-share valuation sensitivity")}"><table class="rs-heat-table"><thead><tr><th scope="col">${uiText("Discount rate")}</th>` +
     growths.map((g) => '<th scope="col">' + pct(g) + '</th>').join('') +
     '</tr></thead><tbody>' +
     cells +
-    '</tbody></table></div><div class="rs-heat-legend"><span>低值</span><i></i><span>高值</span><span>边框标示当前参数</span></div>'
+    `</tbody></table></div><div class="rs-heat-legend"><span>${uiText("Low")}</span><i></i><span>${uiText("High")}</span><span>${uiText("Border indicates current inputs")}</span></div>`
   );
 }
 function forecastSpec(v) {
@@ -1313,22 +1315,22 @@ function forecastSpec(v) {
     year = v.basis?.year;
   return {
     years: flows.map((f, i) => forecastYear(f, i, year)),
-    unit: '亿美元',
-    question: '现金流如何转成现值？',
+    unit: uiText("USD 100m"),
+    question: uiText("How are cash flows discounted?"),
     action: 'forecast',
     series: [
       {
         key: 'fcff',
         type: 'bar',
         colour: seriesColours[0],
-        label: '企业自由现金流',
+        label: uiText("Free cash flow to the firm"),
         values: flows.map((f) => (finite(f.fcff) ? f.fcff / 100 : null)),
       },
       {
         key: 'pv',
         type: 'line',
         colour: seriesColours[1],
-        label: '折现现值',
+        label: uiText("Discounted value"),
         values: flows.map((f) => (finite(f.pv) ? f.pv / 100 : null)),
       },
     ],
@@ -1338,20 +1340,20 @@ function challengeHistory(company, challenge) {
   const years = company.years || [];
   const start = years.find((row) => String(row.year) === String(challenge.history_start));
   const end = years.find((row) => String(row.year) === String(challenge.history_end));
-  return { start, end, period: start && end ? 'FY' + start.year + '–FY' + end.year : '历史期间待核验' };
+  return { start, end, period: start && end ? 'FY' + start.year + '–FY' + end.year : uiText("Historical period unverified") };
 }
 
 function challengeCaseTable(challenge, key) {
   const discount = key === 'discount';
   const cases = discount ? challenge.implied_by_discount : challenge.implied_by_margin;
-  const dimension = discount ? '折现率' : '营业利润率';
-  const title = '改变' + dimension + '时，要多快增长？';
+  const dimension = discount ? uiText("Discount rate") : uiText("Operating margin");
+  const title = uiText("Adjust") + dimension + uiText("— what growth is required?");
   if (!Array.isArray(cases) || !cases.length)
     return (
       '<details class="rs-check-disclosure"><summary>' +
       title +
       '</summary>' +
-      note('本次没有可用条件结果。') +
+      note(uiText("No conditional results available.")) +
       '</details>'
     );
   const body = cases
@@ -1368,7 +1370,7 @@ function challengeCaseTable(challenge, key) {
             '" type="button">' +
             h(pct(item.growth)) +
             '</button>'
-          : '无可用解') +
+          : uiText("No solution")) +
         '</td></tr>',
     )
     .join('');
@@ -1376,36 +1378,36 @@ function challengeCaseTable(challenge, key) {
     '<details class="rs-check-disclosure"><summary>' +
     title +
     '</summary><div class="rs-check-table">' +
-    tableWrap([dimension, '所需年收入增速'], body, dimension + '与五年收入隐含增长') +
+    tableWrap([dimension, uiText("Required annual revenue growth")], body, dimension + uiText("and implied five-year revenue growth")) +
     '</div></details>'
   );
 }
 
 function challengeCard(company, v, quote) {
   const c = v.challenge;
-  const title = cardHead('隐含增速与历史相差多少？', '比较实际收入增长、当前假设与参照价隐含的五年增速。');
+  const title = cardHead(uiText("How does implied growth compare with historical growth?"), uiText("Compare realised growth, the current assumption and five-year growth implied by the reference price."));
   if (!c)
     return (
-      '<section class="rs-card rs-challenge">' + title + note('这次估值没有可核验的历史和条件对照资料。') + '</section>'
+      '<section class="rs-card rs-challenge">' + title + note(uiText("No verified historical or conditional comparisons for this valuation.")) + '</section>'
     );
   const { period } = challengeHistory(company, c);
   const current = v.reverse?.growth;
   const rows = [
     {
-      name: '历史收入复合增速',
-      caption: period + ' · 财报事实',
+      name: uiText("Historical revenue CAGR"),
+      caption: period + ` ${uiText("· Reported figures")}`,
       rate: c.history_cagr,
       action: 'challenge-history',
       tone: 'history',
     },
     {
-      name: '当前收入增长假设',
-      caption: '未来五年 · 模型输入',
+      name: uiText("Current revenue growth assumption"),
+      caption: uiText("Next five years · Model input"),
       rate: c.assumption_growth,
       action: 'challenge-assumption',
       tone: 'assumption',
     },
-    { name: '参照价隐含增速', caption: '未来五年 · 条件反求', rate: current, action: 'reverse', tone: 'implied' },
+    { name: uiText("Growth implied by reference price"), caption: uiText("Next five years · Reverse calculation"), rate: current, action: 'reverse', tone: 'implied' },
   ];
   const rates = rows.map((row) => row.rate).filter(finite);
   const low = Math.min(0, ...rates),
@@ -1420,9 +1422,9 @@ function challengeCard(company, v, quote) {
         ? pct(row.rate)
         : row.tone === 'implied'
           ? finite(v.inputs?.reference_price)
-            ? '无可用解'
-            : '待输入'
-          : '缺失';
+            ? uiText("No solution")
+            : uiText("Awaiting input")
+          : uiText("Missing");
       return (
         '<button type="button" class="rs-check-bar rs-check-' +
         row.tone +
@@ -1457,45 +1459,45 @@ function challengeCard(company, v, quote) {
             '">' +
             h(pct(r.growth)) +
             '</button>'
-          : '缺失') +
+          : uiText("Missing")) +
         '</td></tr>',
     )
     .join('');
   const actualQuote =
     finite(v.inputs?.reference_price) && quote && !quote.stale && quote.price === v.inputs.reference_price;
-  const quoteText = actualQuote ? '参考收盘价' : '用户参照价';
+  const quoteText = actualQuote ? uiText("Reference close") : uiText("User reference price");
   const quoteDate = actualQuote ? c.reference_date || quote.date : '';
   const premise = finite(v.inputs?.reference_price)
-    ? quoteText + ' ' + price(v.inputs.reference_price) + ' 美元/股'
-    : '参照价待输入';
+    ? quoteText + ' ' + price(v.inputs.reference_price) + ` ${uiText("USD/share")}`
+    : uiText("Reference price needed");
   const gap = finite(current) && finite(c.history_cagr) ? current - c.history_cagr : null;
   const comparison = finite(gap)
     ? Math.abs(gap) < 0.00005
-      ? '隐含增速接近历史复合增速。'
-      : '隐含增速' + (gap > 0 ? '高于' : '低于') + '历史复合增速 ' + num(Math.abs(gap) * 100) + ' 个百分点。'
-    : v.reverse?.note || '缺少参照价格或可比历史，暂不能判断增速差距。';
-  const scale = finite(current) ? '按这一增速，第五年收入约为基期的 ' + num((1 + current) ** 5) + ' 倍。' : '';
+      ? uiText("Implied growth is close to historical CAGR.")
+      : uiText("Implied growth") + (gap > 0 ? uiText("above") : uiText("below")) + `${uiText("historical CAGR")} ` + num(Math.abs(gap) * 100) + ` ${uiText("percentage points.")}`
+    : v.reverse?.note || uiText("Reference price or comparable history missing. The growth gap is unknown.");
+  const scale = finite(current) ? `${uiText("At this rate, year-five revenue would be about")} ` + num((1 + current) ** 5) + ` ${uiText("times base revenue.")}` : '';
   const filing = [
-    c.filed_at ? link(c.source_url, '申报日 ' + date(c.filed_at)) : '',
-    c.filing_accepted_at ? link(c.filing_source || c.source_url, '接收 ' + timestamp(c.filing_accepted_at)) : '',
+    c.filed_at ? link(c.source_url, `${uiText("Filing date")} ` + date(c.filed_at)) : '',
+    c.filing_accepted_at ? link(c.filing_source || c.source_url, `${uiText("Accepted")} ` + timestamp(c.filing_accepted_at)) : '',
   ].filter(Boolean);
   const earningsSource = Object.values(company.sources || {}).find(
     (s) => s.kind === '管理层公告' && (!c.earnings_at || s.filed_at === date(c.earnings_at)),
   );
   const dates = [
-    ['财年截止', c.period_end ? date(c.period_end) : '待核验', c.source_url],
-    ['业绩公告', c.earnings_at ? timestamp(c.earnings_at) : '待核验', c.earnings_source || earningsSource?.url],
-    ['监管申报', '待核验', null, filing],
+    [uiText("Year ended"), c.period_end ? date(c.period_end) : uiText("Unverified"), c.source_url],
+    [uiText("Earnings release"), c.earnings_at ? timestamp(c.earnings_at) : uiText("Unverified"), c.earnings_source || earningsSource?.url],
+    [uiText("Regulatory filing"), uiText("Unverified"), null, filing],
     [
-      '参考价格',
+      uiText("Reference price"),
       quoteDate
-        ? date(quoteDate) + ' · 收盘'
+        ? date(quoteDate) + ` ${uiText("· Close")}`
         : finite(v.inputs?.reference_price)
-          ? '用户输入 · 未指定行情日'
-          : '待输入',
+          ? uiText("User input · No trading date specified")
+          : uiText("Awaiting input"),
       actualQuote ? quote.source_url : null,
     ],
-    ['研究核验', c.research_at ? timestamp(c.research_at) : '待核验', null],
+    [uiText("Research check"), c.research_at ? timestamp(c.research_at) : uiText("Unverified"), null],
   ]
     .map(([label, value, url, parts]) => {
       const detail = parts?.length
@@ -1505,21 +1507,21 @@ function challengeCard(company, v, quote) {
     })
     .join('');
   const inverseRate = finite(c.implied_discount_at_growth)
-    ? '<button type="button" class="rs-check-inverse rs-number-link" data-rs-act="challenge-inverse">固定年增长 ' +
+    ? `<button type="button" class="rs-check-inverse rs-number-link" data-rs-act="challenge-inverse">${uiText("At fixed annual growth of")} ` +
       h(pct(c.assumption_growth)) +
-      ' 时，匹配同一价格的折现率为 ' +
+      ` ${uiText(", the discount rate matching this price is")} ` +
       h(pct(c.implied_discount_at_growth)) +
       '</button>'
-    : '<p class="rs-check-inverse">固定当前收入增长时，尚无可用的隐含折现率。</p>';
+    : `<p class="rs-check-inverse">${uiText("No implied discount rate at current revenue growth.")}</p>`;
   return (
     '<section class="rs-card rs-challenge" id="reverse-challenge">' +
     title +
     '<div class="rs-check-core"><p class="rs-check-premise">' +
     h(premise) +
     (quoteDate ? '<time datetime="' + h(date(quoteDate)) + '">（' + h(date(quoteDate)) + '）</time>' : '') +
-    ' · 折现率 ' +
+    ` ${uiText("· Discount rate")} ` +
     h(pct(v.inputs?.wacc)) +
-    ' · 营业利润率 ' +
+    ` ${uiText("· Operating margin")} ` +
     h(pct(v.inputs?.margin)) +
     '</p><div class="rs-check-bars">' +
     summary +
@@ -1528,28 +1530,28 @@ function challengeCard(company, v, quote) {
     '</p>' +
     inverseRate +
     '</div>' +
-    '<details class="rs-check-disclosure"><summary>逐年收入同比与财报依据</summary>' +
+    `<details class="rs-check-disclosure"><summary>${uiText("Annual revenue growth and filing evidence")}</summary>` +
     (historicalRows
       ? '<div class="rs-check-table">' +
-        tableWrap(['财年', '已实现收入同比'], historicalRows, '历史收入同比') +
+        tableWrap([uiText("Fiscal year"), uiText("Realised revenue growth YoY")], historicalRows, uiText("Historical revenue growth YoY")) +
         '</div>'
-      : note('没有可比年度记录。')) +
+      : note(uiText("No comparable annual records."))) +
     '</details>' +
     challengeCaseTable(c, 'discount') +
     challengeCaseTable(c, 'margin') +
-    '<details class="rs-check-disclosure"><summary>模型和市场分别可能忽略什么？</summary><div class="rs-check-questions">' +
-    '<article><h3>模型可能漏项</h3><p>合并收入与固定利润率可能低估或高估服务占比变化。可逐年核对设备收入、服务收入与服务毛利。</p>' +
-    '<p>固定再投资率及期末股数也可能偏离后续路径。可对照现金流、股权激励和回购支出，连同股数一起检查。</p></article>' +
-    '<article><h3>市场可能偏差</h3><p>若价格依赖近期高增速持续，设备更新周期或服务增速放缓会削弱这一假设。</p>' +
-    '<p>若价格依赖长期高利润率或较低风险补偿，可检验分发规则、服务成本及较高折现率下所需的增速。</p></article></div></details>' +
-    '<details class="rs-check-disclosure"><summary>这些资料在什么时候可见？</summary><dl class="rs-check-dates">' +
+    `<details class="rs-check-disclosure"><summary>${uiText("What might the model and the market miss?")}</summary><div class="rs-check-questions">` +
+    `<article><h3>${uiText("Model limitations")}</h3><p>${uiText("Consolidated revenue and fixed margins may misstate the effect of the services mix. Check annual device revenue, services revenue and services gross profit.")}</p>` +
+    `<p>${uiText("Reinvestment rates and share counts may change. Compare cash flow, equity compensation and buybacks with shares outstanding.")}</p></article>` +
+    `<article><h3>${uiText("Potential market bias")}</h3><p>${uiText("If the price relies on sustained recent growth, longer device replacement cycles or slower services growth could undermine that assumption.")}</p>` +
+    `<p>${uiText("If the price relies on high long-term margins or a lower risk premium, test distribution rules, service costs and growth required at higher discount rates.")}</p></article></div></details>` +
+    `<details class="rs-check-disclosure"><summary>${uiText("When was this information available?")}</summary><dl class="rs-check-dates">` +
     dates +
-    '</dl><p class="rs-check-timing">估值折现至财年末。经营结果在业绩公告及监管申报时陆续可见，参考收盘与研究核验各有自己的日期。</p></details>' +
-    '<div class="rs-chart-foot"><span>单位 % · ' +
+    `</dl><p class="rs-check-timing">${uiText("Discounted to fiscal year end. Operating results appear in earnings releases and filings. The reference close and research review each have their own dates.")}</p></details>` +
+    `<div class="rs-chart-foot"><span>${uiText("Unit % ·")} ` +
     h(period) +
-    ' 与未来五年</span>' +
-    link(c.source_url || company.sources?.[company.years?.at(-1)?.source_id]?.url, '原始年报') +
-    (actualQuote ? ' ' + link(quote.source_url, '收盘行情') : '') +
+    ` ${uiText("and next five years")}</span>` +
+    link(c.source_url || company.sources?.[company.years?.at(-1)?.source_id]?.url, uiText("Original annual report")) +
+    (actualQuote ? ' ' + link(quote.source_url, uiText("Closing price")) : '') +
     '</div></section>'
   );
 }
@@ -1576,21 +1578,21 @@ function explainChallenge(ctx, company, v, act, el) {
         (r) =>
           '<p>FY' +
           h(r.year) +
-          ' 营业收入 ' +
+          ` ${uiText("Operating revenue")} ` +
           h(num(r.values?.revenue)) +
-          ' 百万美元 · ' +
-          link(r.provenance?.revenue?.url || company.sources?.[r.source_id]?.url, '该期原文') +
+          ` ${uiText("USD millions ·")} ` +
+          link(r.provenance?.revenue?.url || company.sources?.[r.source_id]?.url, uiText("Source for this period")) +
           '</p>',
       )
       .join('');
     return ctx.openDetail(
-      annual ? '已实现收入同比' : '历史收入复合增速',
+      annual ? uiText("Realised revenue growth YoY") : uiText("Historical revenue CAGR"),
       '<div class="rs-drawer"><strong>' +
         h(pct(value)) +
         '</strong><p>' +
         (annual
-          ? '年度同比等于本财年营业收入除以上年营业收入，再减一。'
-          : '财报期间为 ' + h(period) + '。把期初至期末的收入变化折算为每年的复合增速。') +
+          ? uiText("Annual growth equals this fiscal year’s revenue divided by last year’s revenue, minus one.")
+          : `${uiText("Filing period")} ` + h(period) + uiText(". Convert revenue growth over the period to an annual compound rate.")) +
         '</p>' +
         formula +
         facts +
@@ -1599,38 +1601,38 @@ function explainChallenge(ctx, company, v, act, el) {
   }
   if (act === 'challenge-inverse')
     return ctx.openDetail(
-      '固定增长时的隐含折现率',
+      uiText("Implied discount rate at fixed growth"),
       '<div class="rs-drawer"><strong>' +
         h(pct(c.implied_discount_at_growth)) +
-        '</strong><p>收入每年增长 ' +
+        `</strong><p>${uiText("Revenue grows annually by")} ` +
         h(pct(c.assumption_growth)) +
-        '，其余经营和永续参数保持原值，求使每股模型值等于 ' +
+        `${uiText(". Hold other operating and perpetual assumptions constant. Find the WACC that yields")} ` +
         h(price(v.inputs?.reference_price)) +
-        ' 美元的 WACC。当前情景采用的 WACC 为 ' +
+        ` ${uiText("USD per share. Current scenario WACC")} ` +
         h(pct(c.assumption_discount)) +
         '。</p></div>',
     );
   if (act === 'challenge-assumption')
     return ctx.openDetail(
-      '当前收入增长假设',
+      uiText("Current revenue growth assumption"),
       '<div class="rs-drawer"><strong>' +
         h(pct(c.assumption_growth)) +
-        '</strong><p>这是当前情景输入的五年恒定收入年增速。调整收入增长输入，现金流、每股价值与当前对照将同步重算。</p></div>',
+        `</strong><p>${uiText("This is the assumed constant annual growth over five years. Changing it recalculates cash flows, per-share value and the comparison.")}</p></div>`,
     );
   const discount = el.dataset.rsKey === 'discount',
     row = (discount ? c.implied_by_discount : c.implied_by_margin)?.[Number(el.dataset.rsI)];
   if (!row) return;
   ctx.openDetail(
-    '条件变化下的隐含增速',
+    uiText("Implied growth under different conditions"),
     '<div class="rs-drawer"><strong>' +
       h(pct(row.growth)) +
-      '</strong><p>把' +
-      (discount ? '折现率' : '营业利润率') +
-      '设为 ' +
+      `</strong><p>${uiText("Set")}` +
+      (discount ? uiText("Discount rate") : uiText("Operating margin")) +
+      `${uiText("at")} ` +
       h(pct(discount ? row.discount : row.margin)) +
-      '，其余参数固定，反求与 ' +
+      `${uiText("and hold other inputs constant. Solve for the growth rate matching")} ` +
       h(price(v.inputs?.reference_price)) +
-      ' 美元/股相符的五年恒定收入年增速。</p></div>',
+      ` ${uiText("USD/share over five years.")}</p></div>`,
   );
 }
 
@@ -1638,7 +1640,7 @@ function labResults(company, v, quote) {
   const r = v.base || {},
     flows = r.flows || [],
     { row, text } = valuationBasis(company, v);
-  const limit = finite(r.terminal_share) ? '终值贡献 ' + pct(r.terminal_share) : '终值贡献待计算';
+  const limit = finite(r.terminal_share) ? `${uiText("Terminal value contribution")} ` + pct(r.terminal_share) : uiText("Terminal contribution pending");
   const table = flows
     .map(
       (f, i) =>
@@ -1663,56 +1665,56 @@ function labResults(company, v, quote) {
   return (
     '<div class="rs-valued-hero"><div><span class="rs-v-hero-label">' +
     icon('scope', 16) +
-    '当前情景 · 每股估值</span><button type="button" data-rs-act="value" class="rs-price">' +
+    `${uiText("Current scenario · Value per share")}</span><button type="button" data-rs-act="value" class="rs-price">` +
     price(r.price) +
-    '<small>美元/股</small></button><p>' +
+    `<small>${uiText("USD/share")}</small></button><p>` +
     h(text) +
-    ' · 五年显性期 FCFF</p></div><div class="rs-hero-facts"><span>企业价值</span><button type="button" data-rs-act="value">' +
+    ` ${uiText("· Five-year FCFF forecast")}</p></div><div class="rs-hero-facts"><span>${uiText("Enterprise value")}</span><button type="button" data-rs-act="value">` +
     yi(r.enterprise) +
-    ' <small>亿美元</small></button><span>' +
+    ` <small>${uiText("USD 100m")}</small></button><span>` +
     h(limit) +
     '</span></div></div>' +
     '<section class="rs-card rs-scenario-card">' +
-    cardHead('不同情景对应多少每股价值？', '美元/股 · 相对当前基准调整假设，点选可将该情景设为新基准。') +
+    cardHead(uiText("What is each scenario worth per share?"), uiText("USD/share · Assumptions relative to the baseline. Select a scenario to make it the new baseline.")) +
     scenarioComparison(v) +
     '<div class="rs-chart-foot"><span>' +
     h(text) +
-    ' · 情景假设与确定性模型</span>' +
+    ` ${uiText("· Scenario assumptions and deterministic model")}</span>` +
     factsSource(company, row ? [row] : []) +
     '</div></section>' +
     challengeCard(company, v, quote) +
     '<section class="rs-card">' +
-    cardHead('现金流如何转成现值？', '五年显性预测 · 亿美元') +
+    cardHead(uiText("How are cash flows discounted?"), uiText("Five-year forecast · USD 100m")) +
     '<div class="rs-financial-inner">' +
     legend(forecastSpec(v).series) +
     '<div class="rs-plot rs-flow-plot"></div></div><div class="rs-chart-foot"><span>' +
     h(text) +
-    ' · 当前模型参数</span>' +
+    ` ${uiText("· Current model inputs")}</span>` +
     factsSource(company, row ? [row] : []) +
     '</div>' +
     expandTable(
-      '查看现金流明细',
-      tableWrap(['预测财年', '收入', '税后经营利润', '再投资', '自由现金流', '现值'], table, '预测明细，亿美元')
+      uiText("View cash flows"),
+      tableWrap([uiText("Forecast fiscal year"), uiText("Revenue"), uiText("After-tax operating profit"), uiText("Reinvestment"), uiText("Free cash flow"), uiText("Present value")], table, uiText("Forecast details, USD 100m"))
     ) +
     '</section>' +
     bridgeChart(company, v) +
     '<section class="rs-card">' +
-    cardHead('折现率与永续增长如何影响估值？', '敏感性热图 · 美元/股') +
+    cardHead(uiText("How do discount rates and perpetual growth affect value?"), uiText("Sensitivity heatmap · USD/share")) +
     sensitivity(v) +
     '<div class="rs-chart-foot"><span>' +
     h(text) +
-    ' · 其余模型假设固定</span>' +
+    ` ${uiText("· Other assumptions fixed")}</span>` +
     factsSource(company, row ? [row] : []) +
     '</div></section>'
   );
 }
 function snapshotComparison(snapshots, v, pair, company) {
-  if (!snapshots.length) return empty('尚未保存研究版本。保存第一个快照后，可与当前参数比较。');
+  if (!snapshots.length) return empty(uiText("No saved research yet. Save a snapshot to compare it with current inputs."));
   const currentVersion = {
-    title: '当前未保存情景',
+    title: uiText("Current unsaved scenario"),
     inputs: v.inputs,
     price: v.base?.price,
-    reason: '尚未保存',
+    reason: uiText("Unsaved"),
     judgment: '',
     created_at: '',
     dataset_id: company.dataset_id || company.source_fingerprint,
@@ -1750,13 +1752,13 @@ function snapshotComparison(snapshots, v, pair, company) {
     const missing = !finite(first) || !finite(second),
       changed = missing ? finite(first) !== finite(second) : Math.abs(second - first) > 0.0000001;
     const change = missing
-      ? '不可比'
+      ? uiText("Not comparable")
       : perShare
         ? delta(second - first, price)
-        : delta((second - first) * 100, num) + ' 个百分点';
+        : delta((second - first) * 100, num) + ` ${uiText("percentage points")}`;
     const formatter = perShare ? price : pct;
     const name =
-      key === 'price' ? '每股价值（美元）' : key === 'reference_price' ? '参照价格（美元）' : parameterInfo[key][0];
+      key === 'price' ? uiText("Value per share (USD)") : key === 'reference_price' ? uiText("Reference price (USD)") : parameterInfo[key][0];
     differences.push(
       '<tr' +
         (changed ? ' class="rs-changed"' : '') +
@@ -1775,14 +1777,14 @@ function snapshotComparison(snapshots, v, pair, company) {
     return (
       '<div><strong>' +
       h(s.title) +
-      '</strong><p>记录原因 · ' +
-      h(s.reason || '未记录') +
+      `</strong><p>${uiText("Reason ·")} ` +
+      h(s.reason || uiText("Unrecorded")) +
       '</p>' +
-      (s.judgment ? '<p>当时判断 · ' + h(s.judgment) + '</p>' : '') +
+      (s.judgment ? `<p>${uiText("Assessment at the time ·")} ` + h(s.judgment) + '</p>' : '') +
       (s.id
         ? '<button type="button" class="rs-number-link" data-rs-act="archived" data-rs-id="' +
           h(s.id) +
-          '">查看封存资料</button>'
+          `">${uiText("View archived sources")}</button>`
         : '') +
       '</div>'
     );
@@ -1790,16 +1792,16 @@ function snapshotComparison(snapshots, v, pair, company) {
   const sameSource =
     a.dataset_id && b.dataset_id
       ? a.dataset_id === b.dataset_id
-        ? '两个版本使用同一批核验资料。'
-        : '两个版本使用的资料批次不同，可在封存资料中核对原文与取回时间。'
-      : '财报版本标识待核验。';
+        ? uiText("Both versions use the same verified data.")
+        : uiText("The versions use different data. Check the archived sources and retrieval times.")
+      : uiText("Filing version unverified.");
   return (
     '<div class="rs-version-picks">' +
-    selector('a', '起始版本', pair[0]) +
+    selector('a', uiText("Starting version"), pair[0]) +
     icon('compare', 18) +
-    selector('b', '对照版本', pair[1]) +
+    selector('b', uiText("Comparison version"), pair[1]) +
     '</div>' +
-    tableWrap(['指标', '起始版本', '对照版本', '变动'], differences.join(''), '两个研究版本的差异') +
+    tableWrap([uiText("Metric"), uiText("Starting version"), uiText("Comparison version"), uiText("Movement")], differences.join(''), uiText("Differences between research versions")) +
     '<p class="rs-version-origin">' +
     h(sameSource) +
     '</p><div class="rs-version-notes">' +
@@ -1812,12 +1814,12 @@ function reverseResult(v) {
   const reverse = v.reverse || {},
     hasPrice = finite(v.inputs?.reference_price),
     solved = finite(reverse.growth);
-  if (!hasPrice) return '<p class="rs-soft-note">输入参照价格后可反推出与该价格相符的五年收入增长率。</p>';
-  if (!solved) return '<p class="rs-info-note">' + h(reverse.note || '在模型允许的收入增长区间内未找到解。') + '</p>';
+  if (!hasPrice) return `<p class="rs-soft-note">${uiText("Enter a reference price to calculate the implied five-year revenue growth rate.")}</p>`;
+  if (!solved) return '<p class="rs-info-note">' + h(reverse.note || uiText("No solution in the permitted growth range.")) + '</p>';
   return (
-    '<div class="rs-reverse-result"><span>价格隐含的年收入增长率</span><button type="button" class="rs-number-link" data-rs-act="reverse">' +
+    `<div class="rs-reverse-result"><span>${uiText("Annual revenue growth implied by price")}</span><button type="button" class="rs-number-link" data-rs-act="reverse">` +
     pct(reverse.growth) +
-    '</button><p>使用上方其余参数，按五年等速增长求解。</p></div>'
+    `</button><p>${uiText("Assume constant growth over five years and hold the other inputs fixed.")}</p></div>`
   );
 }
 function valuesDiffers(a, b) {
@@ -1842,7 +1844,7 @@ function researchVersion(ctx, inputs) {
 export function renderLab(ctx) {
   const app = mount(ctx, 'lab'),
     company = ctx.state.company;
-  if (!company) return missingCompany(app, '估值实验室');
+  if (!company) return missingCompany(app, uiText("Valuation lab"));
   const initial = ctx.state.valuation;
   const pending = restoreAfterSave.get(ctx.root);
   if (pending) restoreAfterSave.delete(ctx.root);
@@ -1853,12 +1855,12 @@ export function renderLab(ctx) {
   if (!value?.base || !value?.inputs || !Object.keys(parameterInfo).every((k) => finite(value.inputs[k]))) {
     ctx.root.innerHTML =
       '<div class="rs" data-rs-page="lab">' +
-      mainHead('估值研究 · ' + company.ticker, '估值实验室', '现金流与资产负债口径完整后可建立估值情景。') +
+      mainHead(`${uiText("Valuation research ·")} ` + company.ticker, uiText("Valuation lab"), uiText("Complete cash flow and balance sheet inputs to create valuation scenarios.")) +
       '<section class="rs-card">' +
-      cardHead('当前模型暂不可用', '模型需要基期收入、适用的经营假设、非经营资产、债务及实际股数。') +
+      cardHead(uiText("Model temporarily unavailable"), uiText("The model needs base revenue, operating assumptions, non-operating assets, debt and actual shares outstanding.")) +
       empty(
-        value?.reason || value?.error || '可用输入不足，暂不展示每股价值。',
-        button('核对公司财报', 'company', 'book')
+        value?.reason || value?.error || uiText("Too few inputs to show a per-share value."),
+        button(uiText("Check company filings"), 'company', 'book')
       ) +
       '</section></div>';
     action(app, (act) => {
@@ -1882,46 +1884,46 @@ export function renderLab(ctx) {
   ctx.root.innerHTML =
     '<div class="rs" data-rs-page="lab">' +
     mainHead(
-      '估值研究 · ' + company.ticker,
-      '估值实验室',
-      company.name + ' · 以企业自由现金流建立、调整并保存估值情景。',
-      button('保存研究快照', 'save', 'pin', 'rs-btn-primary')
+      `${uiText("Valuation research ·")} ` + company.ticker,
+      uiText("Valuation lab"),
+      researchText(company.name) + ` ${uiText("· Create, adjust and save valuations based on free cash flow to the firm.")}`,
+      button(uiText("Save research snapshot"), 'save', 'pin', 'rs-btn-primary')
     ) +
     sourceStatus(ctx) +
     '<details class="rs-model-note"><summary>' +
     icon('book', 16) +
-    '<strong>模型与口径</strong><span>' +
+    `<strong>${uiText("Model and methodology")}</strong><span>` +
     h(basisText) +
-    ' · 企业自由现金流折现</span>' +
+    ` ${uiText("· Discounted FCFF")}</span>` +
     icon('expand', 16) +
-    '</summary><div>折现基准日为财年末 ' +
-    h(row?.end || company.as_of || '日期待核验') +
-    '。与参照行情日期之间的时间价值、现金流及净债务变化尚待桥接，价差仅供所选情景参考。基期收入乘以收入增长因子和营业利润率得到预测营业利润，再扣除所得税与再投资。终值按永续增长折现，企业价值加回现金、有价证券并扣除有息债务，除以财年末股数。估值依赖经营稳定与资本结构假设，金融机构、负经营利润及大幅重组企业需要另选模型。' +
+    `</summary><div>${uiText("Valuation date is fiscal year end")} ` +
+    h(row?.end || company.as_of || uiText("Date unverified")) +
+    uiText(". The price gap omits changes in time value, cash flows and net debt to the reference date. Apply revenue growth and operating margin to base revenue, then subtract tax and reinvestment. Discount terminal value using perpetual growth. Add cash and securities, subtract interest-bearing debt and divide by year-end shares. The model assumes stable operations and capital structure. Use another model for financial institutions, operating losses or material restructuring.") +
     (value.limitation ? '<p>' + h(value.limitation) + '</p>' : '') +
     (row ? '<p>' + factsSource(company, [row]) + '</p>' : '') +
     '</div></details>' +
     '<div class="rs-lab-layout"><aside class="rs-lab-aside"><section class="rs-card rs-parameters">' +
-    cardHead('估值假设', '默认值与所有调整均为模型假设。', icon('sliders', 19)) +
+    cardHead(uiText("Valuation assumptions"), uiText("Defaults and adjustments are model assumptions."), icon('sliders', 19)) +
     '<div class="rs-param-controls">' +
     ['growth', 'margin', 'tax', 'reinvest', 'wacc', 'terminal'].map((k) => parameterControl(k, inputs[k])).join('') +
-    '</div><details class="rs-params-help"><summary>各项假设的口径</summary><p>默认营业利润率取基期营业利润除以营业收入，将此比率延续到预测期属于假设。</p>' +
-    (row ? source(company, row.source_id, '核对基期财报') : '') +
+    `</div><details class="rs-params-help"><summary>${uiText("Assumption definitions")}</summary><p>${uiText("Default operating margin equals base operating profit divided by revenue. Applying it to future years is an assumption.")}</p>` +
+    (row ? source(company, row.source_id, uiText("Check base filing")) : '') +
     '<dl>' +
     Object.values(parameterInfo)
       .map(([name, , , description]) => '<div><dt>' + h(name) + '</dt><dd>' + h(description) + '</dd></div>')
       .join('') +
     '</dl></details><div class="rs-params-footer">' +
-    button('恢复默认参数', 'reset') +
+    button(uiText("Restore defaults"), 'reset') +
     '</div></section><section class="rs-card rs-reverse">' +
-    cardHead('市场价格隐含怎样的增长？', '反向估值 · 五年年收入增长率') +
-    '<div class="rs-reverse-body"><label for="rs-reference">参照价格（美元/股）</label><input type="number" step="any" min="0.000001" inputmode="decimal" id="rs-reference" placeholder="输入参照价格" value="' +
+    cardHead(uiText("What growth does the market price imply?"), uiText("Reverse valuation · Annual revenue growth over five years")) +
+    `<div class="rs-reverse-body"><label for="rs-reference">${uiText("Reference price (USD/share)")}</label><input type="number" step="any" min="0.000001" inputmode="decimal" id="rs-reference" placeholder="${uiText("Enter reference price")}" value="` +
     (finite(inputs.reference_price) ? inputs.reference_price : '') +
     '"><small class="rs-reference-origin"></small><div class="rs-reverse-output"></div></div><div class="rs-chart-foot"><span>' +
     h(basisText) +
-    ' · 当前模型与输入价格</span></div></section></aside>' +
+    ` ${uiText("· Current model and price input")}</span></div></section></aside>` +
     '<div class="rs-lab-output"><div class="rs-lab-status" role="status" aria-live="polite" hidden></div><div class="rs-results" aria-busy="false"></div></div></div>' +
     '<section class="rs-card rs-versions">' +
-    cardHead('研究版本比较', '比对当时保存的估值、参数与判断，变更项以底色标出。', icon('compare', 20)) +
+    cardHead(uiText("Compare research versions"), uiText("Compare saved valuations, assumptions and assessments. Highlighted values have changed."), icon('compare', 20)) +
     '<div class="rs-comparison"></div></section></div>';
   const inputArea = ctx.root.querySelector('.rs-param-controls'),
     output = ctx.root.querySelector('.rs-results'),
@@ -1975,15 +1977,15 @@ export function renderLab(ctx) {
     const quote = ctx.state.portfolio?.quote;
     if (finite(value) && quote && !quote.stale && quote.price === value)
       return (
-        'AAPL 纽约交易日收盘 · ' +
+        `${uiText("AAPL close in New York ·")} ` +
         h(quote.date) +
         ' · ' +
         link(quote.source_url, 'Yahoo Finance') +
-        ' · 抓取 ' +
+        ` ${uiText("· Retrieved")} ` +
         h(timestamp(quote.retrieved_at))
       );
-    if (!finite(value)) return '可使用已核对的美元收盘价，或输入自选价格。';
-    return '用户输入的价格假设 · 美元/股';
+    if (!finite(value)) return uiText("Use the verified USD close or enter your own price.");
+    return uiText("User price assumption · USD/share");
   }
   function syncControls(except) {
     for (const field of inputArea.querySelectorAll('[data-rs-param]')) {
@@ -2011,18 +2013,18 @@ export function renderLab(ctx) {
     output.classList.toggle('rs-refreshing', state === 'busy');
     ctx.root.querySelector('[data-rs-act="save"]').disabled = state === 'error' || state === 'busy';
     ctx.root.querySelector('.rs-versions').hidden = state === 'error';
-    if (state === 'error') reverseBox.innerHTML = note('先修正参数，再计算反向估值。');
-    if (state === 'busy') reverseBox.innerHTML = note('正在按当前参数重算。');
+    if (state === 'error') reverseBox.innerHTML = note(uiText("Correct the inputs before calculating reverse valuation."));
+    if (state === 'busy') reverseBox.innerHTML = note(uiText("Recalculating with current inputs."));
   }
   function validate() {
     for (const [key, [title, min, max]] of Object.entries(parameterInfo)) {
       const n = inputs[key];
       if (!finite(n) || n * 100 < min - 0.000001 || n * 100 > max + 0.000001)
-        return title + '需介于 ' + num(min) + '% 与 ' + num(max) + '% 之间。';
+        return title + `${uiText("must be between")} ` + num(min) + `${uiText("% and")} ` + num(max) + uiText("%.");
     }
-    if (inputs.terminal >= inputs.wacc) return '永续增长率须低于加权平均资本成本，当前组合无法折现。';
+    if (inputs.terminal >= inputs.wacc) return uiText("Perpetual growth must be below WACC to discount cash flows.");
     if (inputs.reference_price != null && (!finite(inputs.reference_price) || inputs.reference_price <= 0))
-      return '参照价格须为大于零的美元金额，也可以留空。';
+      return uiText("Enter a positive USD reference price or leave it blank.");
     return '';
   }
   function recalc(immediate = false) {
@@ -2044,7 +2046,7 @@ export function renderLab(ctx) {
     }
     busy = true;
     valid = false;
-    statusSet('正在重算，以下保留上次得到的结果。', 'busy');
+    statusSet(uiText("Recalculating. Previous results remain visible."), 'busy');
     const submitted = { ...inputs };
     timer = setTimeout(
       async () => {
@@ -2052,7 +2054,7 @@ export function renderLab(ctx) {
           const result = await ctx.api('/api/valuation', { inputs: submitted, ...researchVersion(ctx, submitted) });
           if (seq !== sequence || !current(app)) return;
           if (!result?.base || !finite(result.base.price))
-            throw new Error(result?.reason || '当前假设没有得到可用估值。');
+            throw new Error(result?.reason || uiText("No valuation for these assumptions."));
           value = result;
           inputs = { ...value.inputs };
           valid = true;
@@ -2064,12 +2066,12 @@ export function renderLab(ctx) {
           if (seq !== sequence || !current(app)) return;
           valid = false;
           busy = false;
-          statusSet(err?.message || '估值请求失败，请调整参数后重试。', 'error');
+          statusSet(err?.message || uiText("Valuation request failed. Adjust inputs and retry."), 'error');
           const retry = document.createElement('button');
           retry.type = 'button';
           retry.className = 'rs-inline-retry';
           retry.dataset.rsAct = 'retry';
-          retry.textContent = '重试';
+          retry.textContent = uiText("Retry");
           status.append(' ', retry, ' ', refreshButton());
         }
       },
@@ -2082,20 +2084,20 @@ export function renderLab(ctx) {
     if (!f) return;
     const year = forecastYear(f, i, value.basis?.year);
     ctx.openDetail(
-      year + ' 财年预测',
-      '<div class="rs-drawer"><span class="rs-chip rs-chip-sage">用户假设 · 确定性计算</span><p>各项金额均为亿美元。自由现金流由税后经营利润减去再投资得到，现值按当期资本成本折现。</p><dl class="rs-definition">' +
+      year + ` ${uiText("Fiscal year forecast")}`,
+      `<div class="rs-drawer"><span class="rs-chip rs-chip-sage">${uiText("User assumptions · Deterministic calculation")}</span><p>${uiText("Amounts in USD 100m. Subtract reinvestment from after-tax operating profit, then discount cash flow at the cost of capital.")}</p><dl class="rs-definition">` +
         [
-          ['收入', 'revenue'],
-          ['税后经营利润', 'nopat'],
-          ['再投资', 'reinvestment'],
-          ['企业自由现金流', 'fcff'],
-          ['折现现值', 'pv'],
+          [uiText("Revenue"), 'revenue'],
+          [uiText("After-tax operating profit"), 'nopat'],
+          [uiText("Reinvestment"), 'reinvestment'],
+          [uiText("Free cash flow to the firm"), 'fcff'],
+          [uiText("Discounted value"), 'pv'],
         ]
           .map(([l, k]) => '<div><dt>' + l + '</dt><dd>' + yi(f[k]) + '</dd></div>')
           .join('') +
         '</dl><p>' +
         h(basisText) +
-        ' · 折现率 ' +
+        ` ${uiText("· Discount rate")} ` +
         pct(value.inputs.wacc) +
         '</p>' +
         (row ? factsSource(company, [row]) : '') +
@@ -2105,7 +2107,7 @@ export function renderLab(ctx) {
   async function openArchived(id) {
     const info = snapshots.find((snapshot) => String(snapshot.id) === id);
     if (!info) return;
-    const drawer = ctx.openDetail(info.title, '<div data-rs-archive role="status">正在读取保存时的原始资料…</div>');
+    const drawer = ctx.openDetail(info.title, `<div data-rs-archive role="status">${uiText("Loading original sources from this snapshot…")}</div>`);
     const host = drawer?.querySelector('[data-rs-archive]');
     if (!host) return;
     try {
@@ -2124,36 +2126,36 @@ export function renderLab(ctx) {
           hypothesisDetails(c, hyp) +
           '</details>';
       const reference = finite(ref?.price)
-        ? '<p>参照价 ' +
+        ? `<p>${uiText("Reference")} ` +
           price(ref.price) +
-          ' 美元/股 · ' +
-          (ref.date ? h(ref.date) + ' ' + link(ref.source_url, '收盘来源') : h(ref.kind || '用户假设')) +
+          ` ${uiText("USD/share ·")} ` +
+          (ref.date ? h(ref.date) + ' ' + link(ref.source_url, uiText("Closing price source")) : h(ref.kind || uiText("User assumptions"))) +
           '</p>'
         : '';
       host.innerHTML =
-        '<div class="rs-drawer"><span class="rs-chip rs-chip-sage">已封存版本</span><p>' +
+        `<div class="rs-drawer"><span class="rs-chip rs-chip-sage">${uiText("Archived version")}</span><p>` +
         h(archived.created_at || info.created_at) +
         ' · ' +
-        h(archived.model_version || '模型版本待核验') +
-        '</p><article><strong>当时判断</strong><p>' +
-        h(archived.judgment || info.judgment || '未记录') +
-        '</p><p>保存原因 · ' +
-        h(archived.reason || info.reason || '未记录') +
+        h(archived.model_version || uiText("Model version unverified")) +
+        `</p><article><strong>${uiText("Original assessment")}</strong><p>` +
+        h(archived.judgment || info.judgment || uiText("Unrecorded")) +
+        `</p><p>${uiText("Reason saved ·")} ` +
+        h(archived.reason || info.reason || uiText("Unrecorded")) +
         '</p></article>' +
         reference +
         valuationDetails(c, v) +
-        '<article><strong>封存的核心假设</strong>' +
-        (evidence || note('当时未记录核心假设。')) +
+        `<article><strong>${uiText("Archived core hypotheses")}</strong>` +
+        (evidence || note(uiText("No core hypothesis was recorded."))) +
         '</article></div>';
     } catch (err) {
-      if (host.isConnected) host.textContent = err?.message || '未能读取封存资料。';
+      if (host.isConnected) host.textContent = err?.message || uiText("Could not load archived sources.");
     }
   }
   function refreshButton(form = null) {
     const control = document.createElement('button');
     control.type = 'button';
     control.className = 'rs-inline-retry';
-    control.textContent = '重新读取资料';
+    control.textContent = uiText("Reload sources");
     control.addEventListener('click', async () => {
       control.disabled = true;
       const savedInputs = form?.inputs || inputs;
@@ -2166,10 +2168,10 @@ export function renderLab(ctx) {
       try {
         await ctx.reload();
         ctx.closeDetail?.();
-        ctx.notify?.('已读取最新资料，请核对估值后保存。');
+        ctx.notify?.(uiText("Latest data loaded. Review the valuation before saving."));
       } catch (err) {
         control.disabled = false;
-        ctx.notify?.(err?.message || '暂时无法更新资料。');
+        ctx.notify?.(err?.message || uiText("Could not refresh data."));
       }
     });
     return control;
@@ -2177,20 +2179,20 @@ export function renderLab(ctx) {
   function openSave() {
     if (busy || !valid) return;
     const savedValue = value,
-      name = snapshotDraft?.title || company.ticker + ' · ' + (savedValue.basis?.year || '') + ' 财年估值';
+      name = snapshotDraft?.title || company.ticker + ' · ' + (savedValue.basis?.year || '') + ` ${uiText("Fiscal year valuation")}`;
     const drawer = ctx.openDetail(
-      '保存研究快照',
-      '<form class="rs-snapshot-form" data-rs-save-form><p>保存当前资料、假设与每股估值 ' +
+      uiText("Save research snapshot"),
+      `<form class="rs-snapshot-form" data-rs-save-form><p>${uiText("Save data, assumptions and value per share of")} ` +
         price(savedValue.base.price) +
-        ' 美元，保留此时的研究判断。</p><label>版本名称<input name="title" maxlength="100" value="' +
+        ` ${uiText("USD with the current research assessment.")}</p><label>${uiText("Version name")}<input name="title" maxlength="100" value="` +
         h(name) +
-        '" required></label><label>保存原因<textarea name="reason" rows="2" maxlength="1500" required placeholder="哪项证据或假设促成了这次判断？">' +
+        `" required></label><label>${uiText("Reason for saving")}<textarea name="reason" rows="2" maxlength="1500" required placeholder="${uiText("Which evidence or assumption led to this assessment?")}">` +
         h(snapshotDraft?.reason || '') +
-        '</textarea></label><label>当前判断<textarea name="judgment" rows="3" maxlength="2400" required placeholder="写下经营判断、价格吸引力和仍待验证的问题。">' +
+        `</textarea></label><label>${uiText("Current assessment")}<textarea name="judgment" rows="3" maxlength="2400" required placeholder="${uiText("Describe business prospects, price attractiveness and remaining questions.")}">` +
         h(snapshotDraft?.judgment || '') +
         '</textarea></label><p class="rs-save-status" role="status"></p><button class="rs-btn rs-btn-primary" type="submit">' +
         icon('pin', 16) +
-        '保存快照</button></form>'
+        `${uiText("Save snapshot")}</button></form>`
     );
     const form = drawer?.querySelector?.('[data-rs-save-form]') || document.querySelector('[data-rs-save-form]');
     if (!form) return;
@@ -2208,17 +2210,17 @@ export function renderLab(ctx) {
         ...researchVersion(ctx, savedValue.inputs),
       };
       if (!body.title || !body.reason || !body.judgment) {
-        feedback.textContent = '请填写版本名称、保存原因与当前判断。';
+        feedback.textContent = uiText("Enter a version name, reason and current assessment.");
         return;
       }
       btn.disabled = true;
-      feedback.textContent = '正在保存研究版本。';
+      feedback.textContent = uiText("Saving research version.");
       try {
         await ctx.api('/api/snapshots', body);
       } catch (err) {
         btn.disabled = false;
         snapshotDraft = body;
-        feedback.textContent = err?.message || '保存失败，请重试。';
+        feedback.textContent = err?.message || uiText("Could not save. Please retry.");
         feedback.append(' ', refreshButton(body));
         return;
       }
@@ -2229,11 +2231,11 @@ export function renderLab(ctx) {
         value: savedValue,
       });
       ctx.closeDetail?.();
-      ctx.notify?.('研究快照已保存');
+      ctx.notify?.(uiText("Research snapshot saved"));
       try {
         await ctx.reload();
       } catch {
-        ctx.notify?.('快照已保存，版本列表待刷新。');
+        ctx.notify?.(uiText("Snapshot saved. Version list pending refresh."));
       }
     });
   }
@@ -2260,25 +2262,25 @@ export function renderLab(ctx) {
     if (act.startsWith('challenge-')) return explainChallenge(ctx, company, value, act, el);
     if (act === 'save') return openSave();
     if (act === 'archived') return openArchived(el.dataset.rsId);
-    if (act === 'value') return ctx.openDetail('每股价值的计算口径', valuationDetails(company, value));
+    if (act === 'value') return ctx.openDetail(uiText("How value per share is calculated"), valuationDetails(company, value));
     if (act === 'forecast') return showForecast(el);
     if (act === 'bridge') {
       const keyMap = { securities: 'marketable_securities', cash: 'cash', debt: 'debt' };
       if (keyMap[el.dataset.rsKey] && row) return ctx.showNumber(row, keyMap[el.dataset.rsKey]);
-      return ctx.openDetail('企业与股权价值桥接', valuationDetails(company, value));
+      return ctx.openDetail(uiText("Enterprise to equity value"), valuationDetails(company, value));
     }
     if (act === 'reverse')
       return ctx.openDetail(
-        '反向估值的求解口径',
-        '<div class="rs-drawer"><span class="rs-chip rs-chip-sage">模型反推</span><h3>隐含增长率 ' +
+        uiText("Reverse valuation method"),
+        `<div class="rs-drawer"><span class="rs-chip rs-chip-sage">${uiText("Reverse calculation")}</span><h3>${uiText("Implied growth rate")} ` +
           pct(value.reverse?.growth) +
-          '</h3><p>保持营业利润率、税、再投资率、折现率与永续增长率固定，求出使每股价值等于参照价 ' +
+          `</h3><p>${uiText("Hold margins, taxes, reinvestment, discount rate and perpetual growth fixed. Find the annual revenue growth required to match")} ` +
           price(value.inputs.reference_price) +
-          ' 美元的五年收入年增长率。增长率可解的区间为 −30% 至 50%。</p>' +
+          ` ${uiText("USD per share over five years. Permitted growth ranges from −30% to 50%.")}</p>` +
           (value.reverse?.note ? note(value.reverse.note) : '') +
-          '<p>折现至财年末 ' +
+          `<p>${uiText("Discounted to fiscal year end")} ` +
           h(row?.end || company.as_of) +
-          '，参照行情日与该日期间的时间价值及现金流变化尚待桥接。</p><p>' +
+          `${uiText(". The time value and cash flows to the reference date are excluded.")}</p><p>` +
           h(basisText) +
           ' · ' +
           referenceOrigin(value.inputs.reference_price) +
@@ -2292,16 +2294,16 @@ export function renderLab(ctx) {
         terminal = heat.growth[j],
         amount = heat.values[i]?.[j];
       return ctx.openDetail(
-        '敏感性单元格',
-        '<div class="rs-drawer"><span class="rs-chip rs-chip-sage">情景测算</span><h3>' +
+        uiText("Sensitivity cell"),
+        `<div class="rs-drawer"><span class="rs-chip rs-chip-sage">${uiText("Scenario estimate")}</span><h3>` +
           price(amount) +
-          ' 美元/股</h3><p>使用折现率 ' +
+          ` ${uiText("USD/share")}</h3><p>${uiText("Discount again using")} ` +
           pct(wacc) +
-          ' 与永续增长率 ' +
+          ` ${uiText("and perpetual growth of")} ` +
           pct(terminal) +
-          ' 重新折现，其余假设与当前情景一致。</p><p>' +
+          ` ${uiText("with the remaining assumptions unchanged.")}</p><p>` +
           h(basisText) +
-          ' · 五年显性期 FCFF</p>' +
+          ` ${uiText("· Five-year FCFF forecast")}</p>` +
           (row ? factsSource(company, [row]) : '') +
           '</div>'
       );

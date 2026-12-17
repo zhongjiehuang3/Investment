@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f7f7f2" />
     <meta name="robots" content="noindex,nofollow,noarchive" />
-    <title>Investment · 私人投资研究</title>
+    <title>Investment · Private investment research</title>
     <link rel="stylesheet" href="/static/style.css" />
     <link rel="stylesheet" href="/static/research.css" />
     <link rel="stylesheet" href="/static/workbench.css" />
@@ -13,58 +13,59 @@
     <script type="module" src="/static/app.js"></script>
   </head>
   <body>
-    <a href="#main" class="skip-link">跳至主要内容</a>
+    <a href="#main" class="skip-link">Skip to main content</a>
     <div id="app">
       <main id="main" class="wb-login" tabindex="-1">
-        <div class="wb-login-meta" aria-label="连接状态">
-          <span class="wb-entry-name" data-entry role="status" lang="en">Connection unconfirmed</span>
-          <span class="wb-session-phase" data-session-phase>会话待确认</span>
+        <div class="wb-login-meta" aria-label="Connection status">
+          <span class="wb-entry-name" data-entry role="status">Connection unconfirmed</span>
+          <span class="wb-session-phase" data-session-phase>Checking session</span>
         </div>
         <section class="wb-login-cover">
-          <div class="brand"><img src="/static/mark.svg" alt="" width="36" height="36"><span><span class="brand-word" lang="en">Investment</span><span class="brand-sub">私人投资研究</span></span></div>
+          <div class="brand"><img src="/static/mark.svg" alt="" width="36" height="36"><span><span class="brand-word" lang="en">Investment</span><span class="brand-sub">Private investment research</span></span></div>
           <svg class="wb-login-art" viewBox="0 0 560 350" preserveAspectRatio="xMidYMid meet" aria-hidden="true" fill="none"><g stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 26)" fill="#244735" stroke="#718970" stroke-width="1.4"><path d="m68 99 277-45 145 108-277 61z"/><path d="m68 99 2 8 143 123 277-61v-7M213 223v7"/></g><g transform="translate(9 13)" fill="#2c4e3b" stroke="#849980" stroke-width="1.4"><path d="m68 99 277-45 145 108-277 61z"/><path d="m68 99 2 8 143 123 277-61v-7M213 223v7"/></g><g transform="translate(18 0)" fill="#35543e" stroke="#95a98b" stroke-width="1.5"><path d="m68 99 277-45 145 108-277 61z"/><path d="m68 99 2 8 143 123 277-61v-7M213 223v7"/><path d="m87 99 256-41 126 96-254 57z" fill="none" stroke="#789071"/><path d="m119 108 83-15m-73 24 120-22m-105 34 95-18m-82 30 47-9m-32 20 101-21m-88 32 80-17m-65 30 103-23" fill="none" stroke="#91a28a"/><path d="m270 107 74-14 53 40-74 16z" fill="#2e4d39" stroke="#80957a"/><path d="m285 114 60-12m-51 19 60-12m-48 21 60-12" fill="none" stroke="#71886d"/></g><path d="m342 63 32-5 20 15-32 5z" fill="#c4a281" stroke="#d6b493"/><path d="m379 171 27-6 13 11-16 1-8 5z" fill="#a4ae89" stroke="#bdc8a0"/></g></svg>
-          <div class="wb-login-copy"><h1>私人投资研究室</h1><p>追踪现实变化，检验企业假设，保存每次估值与模拟决策。</p></div>
+          <div class="wb-login-copy"><h1>Private investment workspace</h1><p>Track events, test company hypotheses and record valuations and simulated decisions.</p></div>
         </section>
         <section class="wb-login-sheet"><div class="wb-login-form-wrap">
-          <div class="wb-kicker">私人工作区</div>
-          <h2>登录 Investment</h2>
+          <button type="button" data-language lang="zh-CN">中文</button>
+          <div class="wb-kicker">Private workspace</div>
+          <h2>Sign in to Investment</h2>
           <form id="login-form" class="wb-form" method="post" action="/api/login">
             <fieldset class="wb-login-fields" disabled>
-              <label class="form-field">账户名或邮箱<input type="text" inputmode="email" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="254"></label>
-              <label class="form-field">密码<input name="password" type="password" autocomplete="current-password" required maxlength="512"></label>
+              <label class="form-field">Username or email<input type="text" inputmode="email" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="254"></label>
+              <label class="form-field">Password<input name="password" type="password" autocomplete="current-password" required maxlength="512"></label>
               <p class="form-msg" role="alert"></p>
-              <button class="btn btn-primary" type="submit">登录工作区</button>
+              <button class="btn btn-primary" type="submit">Sign in</button>
             </fieldset>
           </form>
-          <p class="wb-login-foot">账户由服务器管理员初始化，公开注册已关闭。</p>
-          <button class="text-btn" type="button" lang="en" data-cookie-settings>Cookie settings</button>
+          <p class="wb-login-foot">The administrator sets up accounts. Public registration is closed.</p>
+          <button class="text-btn" type="button" data-cookie-settings>Cookie settings</button>
           <div class="wb-boot-help" data-boot-help>
-            <p class="wb-small" data-boot-status role="status">登录脚本尚未就绪。若输入框持续不可用，请重新载入。</p>
-            <noscript><p>此浏览器已停用 JavaScript。请启用后重新载入登录页。</p></noscript>
-            <button type="button" class="text-btn" data-session-retry hidden>重试连接</button>
-            <a class="text-btn" href="/" data-reload>重新载入页面</a>
+            <p class="wb-small" data-boot-status role="status">Sign-in is loading. Reload the page if the fields remain disabled.</p>
+            <noscript><p>Enable JavaScript and reload this page to sign in.</p></noscript>
+            <button type="button" class="text-btn" data-session-retry hidden>Retry connection</button>
+            <a class="text-btn" href="/" data-reload>Reload page</a>
           </div>
         </div></section>
       </main>
     </div>
     <section id="session-guard" class="wb-session-guard" aria-labelledby="guard-title" hidden>
       <div class="wb-retry panel">
-        <h1 id="guard-title">验证工作区会话</h1>
-        <p class="muted" data-guard-message role="status">正在重新核实登录状态。</p>
+        <h1 id="guard-title">Verify workspace session</h1>
+        <p class="muted" data-guard-message role="status">Checking your sign-in status.</p>
         <div class="wb-p-actions">
-          <button type="button" data-guard-retry class="btn btn-primary">重新验证</button>
-          <a class="btn" href="/" data-reload>重新载入页面</a>
+          <button type="button" data-guard-retry class="btn btn-primary">Verify again</button>
+          <a class="btn" href="/" data-reload>Reload page</a>
         </div>
       </div>
     </section>
     <dialog id="detail-dialog" aria-labelledby="detail-title">
       <div class="drawer-head">
         <h2 id="detail-title"></h2>
-        <button id="close-detail" class="icon-btn" aria-label="关闭详情" type="button">×</button>
+        <button id="close-detail" class="icon-btn" aria-label="Close details" type="button">×</button>
       </div>
       <div id="detail-body" class="drawer-body"></div>
     </dialog>
-    <aside id="cookie-settings" class="wb-cookie-settings" lang="en" aria-labelledby="cookie-settings-title" hidden>
+    <aside id="cookie-settings" class="wb-cookie-settings" aria-labelledby="cookie-settings-title" hidden>
       <h2 id="cookie-settings-title">Cookie settings</h2>
       <p>We use necessary cookies for sign-in and temporary sessions. You can also let this browser remember your preferences. We use no analytics or advertising cookies.</p>
       <div class="wb-cookie-actions">

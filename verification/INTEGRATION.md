@@ -1,48 +1,50 @@
-# Investment 生产核验
+# Investment Production Verification
 
-2026 年 12 月 2 日，伦敦时间。生产账户暂缓交易，持有 100,000 美元模拟现金。生产还没有完整的前瞻交易日、已到期的影子案例或经过校准的交易概率。长期风险调整后超额收益有待验证。[双入口认证读数](production.json)
+[English](INTEGRATION.md) · [简体中文](INTEGRATION.zh-CN.md)
 
-## 从资料到下一次决策
+2 December 2026, London. The production simulation held USD 100,000 in cash with trading paused. Prospective results were incomplete. This dated record describes the original deployment. See [current operations](../OPERATIONS.md) for the live MySQL architecture and retention policy.
 
-| 环节 | 现在实际执行的动作 | 可检查的边界 |
+## From sources to the next decision
+
+| Stage | Action | Verification boundary |
 | --- | --- | --- |
-| 感知与发现 | 在请求预算内扫描 SEC 市场披露，核对发行人、原件接受时间、财务标签和报价，再提取跨公司披露、存货周转、研发费用率及相对价格的变化。 | 生产本批纳入 9 家。27 个观测项中 10 项缺少可比资料。证券目录最近一次实时请求失败，任务使用当日已核验的目录快照并标记为部分完成。 |
-| 商业认知 | 将证据、机制、公司、下一期可核验指标记录为一条路径。每个节点可查看真实依据、反证及失效条件。较新的季报和业绩公告与旧年度数字分开。 | 7 项前向假设待核验。研发支出对产品进展、存货对供需状况的解释都需要后续资料。相同原件只计一个来源。 |
-| 经营预测与估值 | 已核验的经营变化可修正经营情景和现金流估值。缺失、冲突、新公告待核或不适用时保留复核状态。交易判断另行验证下一开盘至第 63 个共同交易日收盘相对 SPY 的超额。 | 长期估值与短期价格预测保留各自的目标、期间和验证方式。价格上涨本身不能判定商业机制正确。 |
-| 资金与执行 | 同时考察收益、成本、组合风险、行业敞口与替代机会。合格方案由人工批准后进入唯一可写的模拟账本。 | 当前 9 家均未取得足以支持新仓位的概率和收益幅度。订单、持仓均为 0。没有证券交易接口。 |
-| 验证与归因 | 把当时冻结的预测与未来价格、同期基准和下一同频财报分别对照。到期后可区分方向误差、幅度误差、基准意外及经营反证。 | 当前冻结了 25 项有数值的影子判断，另 11 项方法输入不全。9 个案例都未到期，尚不能根据生产结果归因，更无法通过价格区分运气和能力。 |
-| 学习与再决策 | 用随后到期的非重叠期间复核概率校准、漂移和撤回。单独的影子实验允许在八个固定方法外，根据各期预测误差中位数生成新的有界估值修正式。最近 8 期中至少 6 期偏差同向。对同批证券锁定参照方法、SPY 持平和固定对照，再逐期比较随后 8 期。 | 生产可用于方法竞争的完整独立期间为 0。挑战者的晋级、替换、淘汰及冠军失效已在隔离实验中复现。目前没有获胜方法，也没有研究方法取得下单权限。从零顺序积累 8 个训练期和 8 个随后验证期，即使资料完整也至少需要约 1,008 个共同交易日。 |
+| Discovery | Scan SEC disclosures within request budgets and check issuer, acceptance time, tags and prices. | Preserve missing values and source limitations. |
+| Business research | Connect evidence, mechanisms, companies and the next verifiable metric. | Inspect sources and counterevidence at each step. |
+| Forecast and valuation | Revise operating scenarios and cash flows when comparable evidence arrives. | Pause for missing, conflicting or unverified results. |
+| Portfolio and execution | Compare return, costs, risk, sector exposure and alternatives. | Simulated orders require explicit approval. |
+| Verification | Compare frozen forecasts with later prices, the same-period benchmark and the next comparable filing. | Separate forecast errors from market and execution effects. |
+| Learning | Evaluate calibration, drift and withdrawal over mature non-overlapping periods. | Shadow experiments run separately from the portfolio. |
 
-工作区依次提供总览、认知、决策、学习和验证。可从首页进入本批披露、暂停交易的原因、持仓、来源状态和待核验事项。深入研究保留估值参数联动、原始资料与冻结快照，历史研究链接会定位到新页面内对应的位置。[生产浏览器检查](browser.json) · [桌面总览](screens/desktop-overview.png) · [手机认知](screens/mobile-cognition.png) · [学习](screens/desktop-learning.png) · [候选依据](screens/desktop-evidence.png) · [验证](screens/desktop-validation.png)
+The workspace has five sections. Overview links to disclosures, trading pauses, holdings, sources and tasks. Research and Decision show the evidence behind proposals. Learning and Validation show mature outcomes and gaps.
 
-## 正例、反例及绩效
+## Examples and performance
 
-- **经营证据如何影响决策。** 隔离实验通过正常策略、风险、审批和账本路径，覆盖相同企业加入有效证据、重复证据、冲突数据、未来才公开的信息，以及撤回时的待成交委托。生产 NVDA 的年度库存截至 2026 年 1 月 25 日，同时能打开后续 7 月季度申报和 11 月受理的业绩公告。尚无下期原件的路径末端明确留空。[链路实验](../tests/test_decision_chain.py) · [世界信号验证](../tests/test_world_signals.py)
-- **历史判断有正有反。** 在 2024 年末同一时点，AMGN 的输入分数为 −3.70%，此后 63 个交易日相对 SPY 的价格回报为 +27.12%。NVDA 的分数为 −19.35%，此后实际为 −16.21%。这两条记录都没有发布交易概率。历史相对价格延续假设的 160 个到期观测有 73 个得到支持，87 个被反驳。其平均绝对误差为 8.85 个百分点，零变化基线为 8.81 个百分点。库存及研发规则各有 6 和 3 个成熟样本，均出现反例。[留出样本与原件](../archives/holdout_2025/README.md) · [历史诊断与逐项样例](../data/world_seed.json)
-- **缺价与拆股。** 退市证券、缺失开盘、迟到的财报和互相冲突的数值均保留标记。独立计算用发生拆股的 NVDA 历史窗口核对标准成本后的标签。真实原始价格复算值为 +21.4826%。该数值只验证这一项标签计算。方法竞争以当时记录的方法签名和未来实际结果检验，失败方法不能写入资金账本。[方法实验](../tests/test_method_lab.py) · [独立的留出账本复核](../archives/holdout_2025/independent.json)
+- **Operating evidence.** Isolated tests exercised strategy, risk, approval and ledger paths with valid disclosures, duplicates, conflicts, later publications and pending orders at withdrawal. The production NVDA inventory record used the year ending 25 January 2026 and retained links to more recent disclosures.
+- **Both directions.** At the end of 2024 AMGN scored −3.70% and subsequently beat SPY by 27.12 points over 63 common days. NVDA scored −19.35% and subsequently trailed SPY by 16.21 points. Neither generated a trading probability. Of 160 mature relative-price continuation observations, 73 supported the hypothesis and 87 contradicted it. Mean absolute error was 8.85 percentage points. Both the inventory and R&D samples contained counterexamples. [Holdout evidence](../archives/holdout_2025/README.md) · [Diagnostic examples](../data/world_seed.json)
+- **Missing prices and splits.** Preserve delistings, missing opens, late filings and conflicts. The independent split-adjusted NVDA example reproduced +21.4826% after standard costs. This validates only the particular label calculation.
 
-在单独的受控实验中，系统从已到期的八期预测中学得 **+2.37 个百分点** 的修正量。随后保持相似偏差时，它在八期对照中胜出。偏差消失时它被淘汰。另一组里它八期都优于原方法和 SPY 持平基线，但八期都输给事前锁定的固定方法，仍被淘汰。独立核对器用冻结的开收盘和意见重算三种结果，并在备选发行包中重读。这些均为人工构造的价格路径。生产尚无到期样本，尚未生成此类修正式。[实验源码](operations/method_experiment.py) · [三组逐项回执](methods.json)
+A separate controlled experiment learned a **+2.37 percentage point** adjustment from eight mature periods. It won over eight subsequent periods with similar bias and was rejected after the bias disappeared. In another test it beat the original and flat-to-SPY methods in all eight periods but lost to the preselected fixed method in each, so it was rejected.
 
-新增历史留出取自 2020、2024 年三份成分调整公告，新增及剔除公司均进入固定队列。协议和策略源码指纹在本次拉取资料之前登记，训练严格截于 2024 年末，4 条跨界标签从训练排除。回放期间为 2025 年 1 月至 2026 年 11 月，共 479 个交易日。逐月冻结资料，按共同交易日开盘计交易成本与滑点，并单独保留生产的人工审批。全额及 70% SPY 对照与策略采用同一美元价格回报口径，现金零息、股息不计。
+The holdout included additions and removals from three 2020 and 2024 index announcements. The protocol and strategy source were fingerprinted before retrieval.
 
-| 留出对象 | 累计收益 | 最大回撤 | 夏普比率 |
+| Holdout | Cumulative return | Maximum drawdown | Sharpe ratio |
 | --- | --- | --- | --- |
-| 全部 12 家的策略 | 无法核实 | 无法核实 | 无法核实 |
-| 原六家公司、2024 年十一月四家公司，分别核算 | 两组均 0.00% | 两组均 0.00% | 波动为零，无定义 |
-| 100% SPY 对照 | +24.20% | −18.94% | 0.73 |
-| 70% SPY / 30% 现金对照 | +16.78% | −13.50% | 0.73 |
-| 生产前瞻 | 等待共同收盘 | 等待共同收盘 | 样本不足 |
+| Full strategy, 12 companies | Unavailable | Unavailable | Unavailable |
+| Original six and November 2024 four, measured separately | 0.00% each | 0.00% each | Undefined at zero volatility |
+| 100% SPY | +24.20% | −18.94% | 0.73 |
+| 70% SPY and 30% cash | +16.78% | −13.50% | 0.73 |
+| Prospective production | Awaiting a common close | Awaiting a common close | Insufficient sample |
 
-主队列保留已退市的 WBA。固定供应商缺少其历史日线，收购附带或有权益的最终价值也未确定。可完整核算的两组均未成交，关闭经营证据、关闭学习的两个消融对照也无交易差异。主队列 276 条公司月记录中，231 条有到期价格标签，22 条未到期，8 条缺报价或退出价值，15 条在预定入场前已经退市。27 个可计算分数有 23 个来自 NVDA，25 个分数在期内到期，最多形成 7 个时间不重叠的窗口。没有达到校准要求的概率，无法给出 Brier 分数或证明方法有增量收益。
+The full cohort retains delisted WBA. Historical daily prices and final contingent proceeds were unavailable. Both measurable cohorts held cash throughout, so the incremental effect of the variants could not be identified.
 
-这次回放检验事前登记的冻结策略。后开发的误差修正式尚未取得真实样本外成绩。这是在已发生的历史上新固定的数据检验。系统此前接触过部分证券，供应商也可能修订过行情。严格时间切分、保留退市和核对公司行动减少了偏差，无法使这段历史变成从未接触过的前瞻市场。不同公司的预测也可能共享同一市场冲击。[登记协议与原始来源](../archives/holdout_2025/README.md) · [历史摘要](../data/holdout.json) · [逐日曲线](../data/holdout_curves.json)
+This retrospective replay tests a frozen strategy. It does not establish prospective performance for later error-correction methods.
 
-## 部署、保留与复现
+## Deployment at the time of the test
 
-AWS（服务器 2）运行应用、任务及私有 SQLite 主库。阿里云（服务器 1）代理至同一应用并保存异机备份。两个 HTTPS 入口分别固定 IP 并核对证书、认证、会话到期时间、决策编号和资金读数。生产浏览器使用 1440 和 390 像素视口逐页操作，另以 320 像素检查最窄布局。复核涵盖来源、空数据、待验证、情景控制、图表读数、队列切换及历史链接。[公网入口](ingress.json) · [生产快照](production.json) · [交互检查脚本](browser_workbench.py)
+The initial test used SQLite on AWS and a proxy on Alibaba Cloud. A replica existed at the time. The current shared MySQL deployment supersedes that layout. The test pinned both HTTPS addresses, checked certificates, authentication, expiry, decision IDs and cash, and exercised the interface at widths of 1440, 390 and 320 pixels.
 
-唯一可写账户为需人工审批的模拟策略账本。旧手工账户停止接新单。旧页面、重复模块和旧截图退出活动目录，24 份历史审计资料封存并保有原始文件指纹。迁移前 22 张研究和决策历史表中的 44 条原始记录逐行校验，全部保留。14 个旧部署目录已在逐文件校验归档后移除，现保留运行与回滚两套。[记录保全](preservation.json) · [旧审计封存清单](../archives/audits/2026-12-02-pre-integration.json) · [部署清理及归档](retention.json)
+Only the approval-controlled simulated strategy ledger accepted orders. Legacy manual accounts stopped taking new orders. The migration preserved 44 original records across 22 research and decision tables. The team retained fingerprints for 24 historical audit records.
 
-本机和生产主机分别在隔离数据库执行了 126 项测试。原回放及新增留出均可按冻结摘要复算，另一份标准库实现逐日核对所有基准净值及标签。一个仅在不同 Python 版本间出现的聚合尾数差异已用稳定求和修复。生产重启后账本、预测、任务状态保持一致。恢复核验在独立副本上运行，并验证了回滚审批保护。两端备份散列相同。异机副本已在阿里云独立还原。[测试回执](tests.json) · [恢复与重启回执](operations.json) · [异机恢复](replica.json)
+The original review ran 126 tests on isolated local and server databases. Both historical studies matched their frozen digests. A separate standard-library implementation checked daily benchmark values and labels. Stable summation resolved a small difference between Python versions.
 
-登录使用现有私人账户。重置通过 AWS 的 `sudo investment-admin passwd` 隐藏输入。语言模型接口尚未配置，确定性研究、来源接入和模拟判断已运行。生产达到投资能力验证门槛仍需后续真实资料、成熟预测、可比较的风险与成本记录，以及在新时期重复出现的优势。[更新、备份、恢复、回滚与实验命令](../OPERATIONS.md)
+The existing private account uses the hidden password prompt in `sudo investment-admin passwd`. During this review model integration was disabled. Deterministic research, data ingestion and simulated decisions were operational. Evidence of investment performance requires prospective forecasts, comparable risks, costs and subsequent observations.

@@ -1,7 +1,6 @@
 """Install the Investment vhost; run as root on one of the two existing hosts."""
 
 import argparse
-import datetime
 import os
 from pathlib import Path
 import re
@@ -108,11 +107,7 @@ if include not in original:
     updated, n = re.subn(rb"(?m)^([ \t]*http\s*\{)", rb"\1\n    " + include, original, count=1)
     if n != 1:
         raise SystemExit("Cannot locate http block")
-    # Keep a local root-only copy. Never overwrite changes made between reads.
-    backup = Path("/var/backups/investment-nginx")
-    backup.mkdir(mode=0o700, exist_ok=True)
-    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    shutil.copy2(main, backup / ("nginx-" + stamp + ".conf"))
+    # Use the in-memory original only until reload succeeds.
     if main.read_bytes() != original:
         raise SystemExit("nginx.conf changed concurrently")
     atomic(main, updated)

@@ -17,17 +17,15 @@ if [h.attrib for h in actual if h.get('name') == expected.get('name')] != [expec
     raise SystemExit('Verify the Investment virtual host in the shared Tomcat before deployment')
 PYHOST
 getent passwd investment >/dev/null || useradd --system --user-group --home-dir /var/lib/investment --shell /usr/sbin/nologin investment
-getent passwd investment-export >/dev/null || useradd --system --user-group --create-home --home-dir /var/lib/investment-export --shell /bin/sh investment-export
 install -d -m 0700 -o investment -g investment /var/lib/investment
-install -d -m 2750 -o root -g investment-export /var/backups/investment
 install -d -m 0700 /etc/investment
 if ! test -x "$base/venv/bin/python"; then python3 -m venv "$base/venv"; fi
 "$base/venv/bin/python" -m pip --disable-pip-version-check install --require-hashes -r "$release_dir/requirements.txt"
-for file in static/index.html static/research.js static/workbench.js static/app.js static/workbench.css workbench.py method_lab.py world_signals.py data/holdout.json data/world_seed.json data/decision_seed.json data/apple.json data/market.json; do test -s "$release_dir/$file"; done
+for file in static/index.html static/language.js static/research-text.js static/research.js static/workbench.js static/app.js static/workbench.css workbench.py method_lab.py world_signals.py data/holdout.json data/world_seed.json data/decision_seed.json data/apple.json data/market.json; do test -s "$release_dir/$file"; done
 /bin/bash "$release_dir/ops/install-tomcat"
 install -m 0755 "$release_dir/ops/investment-admin" /usr/local/sbin/investment-admin
 install_units() {
- for unit in "$1"/ops/systemd/investment-{wsgi.socket,wsgi.service,worker.service,backup.service,backup.timer,health.service,health.timer}; do
+ for unit in "$1"/ops/systemd/investment-{wsgi.socket,wsgi.service,worker.service,health.service,health.timer}; do
   install -m 0644 "$unit" /etc/systemd/system/
  done
 }
@@ -80,7 +78,6 @@ if test "$ready" = false; then
  fi
  echo "New release health check failed"; exit 1
 fi
-if test -f "$previous/manage.py" && test "$previous" != "$release_dir"; then link_release "$previous" previous; fi
 install -d -m 0755 /usr/local/libexec
 cleanup_script=$(mktemp /usr/local/libexec/.investment-db-link-cleanup.XXXXXXXX)
 install -m 0644 "$release_dir/ops/prune-db-link-runtime.py" "$cleanup_script"
@@ -91,4 +88,9 @@ done
 systemctl daemon-reload
 systemctl enable investment-db-link-cleanup.timer >/dev/null
 systemctl restart investment-db-link-cleanup.timer
+trap - ERR
+# Retire only the version we just switched from, under the release lock.
+if [[ -n "$previous" && "$previous" != "$release_dir" ]]; then
+ python3 -B "$release_dir/ops/prune-releases" --apply --replaced "$previous" --lock-fd 9
+fi
 echo "Active release $(basename "$release_dir")"

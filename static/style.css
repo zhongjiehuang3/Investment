@@ -1988,3 +1988,17 @@ select {
 @media (max-width:760px) {.wb-expiry{font-size:.8rem}}
 @media (scripting: none) {[data-boot-status]{display:none}}
 .wb-boot-help noscript p {font-size:.9rem;color:var(--muted)}
+
+[data-language] {
+  cursor: pointer;
+  padding: .4rem .7rem;
+  color: var(--accent);
+  font: inherit;
+  font-size: .85rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}
+.wb-login-form-wrap > [data-language] { float: right; }
+.wb-login-form-wrap h2 { clear: both; }
+:lang(en) .iw-workspace :is(h1,h2,h3,th,td,button,label) { overflow-wrap: anywhere; }

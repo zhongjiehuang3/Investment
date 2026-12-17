@@ -1,8 +1,12 @@
+import { uiText, locale, setupLanguage, languageButton } from "./language.js";
+import { researchText } from "./research-text.js";
+
+setupLanguage();
 const app = document.getElementById('app');
 const dialog = document.getElementById('detail-dialog');
 const drawer = document.getElementById('detail-body');
 const toast = document.getElementById('toast');
-const routeLabels = { overview: '总览', cognition: '认知', decision: '决策', learning: '学习', validation: '验证' };
+const routeLabels = { overview: uiText("Overview"), cognition: uiText("Research"), decision: uiText("Decisions"), learning: uiText("Learning"), validation: uiText("Validation") };
 const aliases = { map: 'cognition/industry', company: 'cognition/company', lab: 'decision/valuation', portfolio: 'decision' };
 const subpages = { 'cognition/company': 'company', 'cognition/industry': 'map', 'decision/valuation': 'lab' };
 const routes = Object.keys(routeLabels);
@@ -54,7 +58,7 @@ export function icon(name, extra = '') {
   );
 }
 export function esc(value) {
-  return String(value ?? '').replace(
+  return String(researchText(value) ?? '').replace(
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
@@ -67,13 +71,13 @@ export function number(value) {
 }
 export function fmt(value, digits = 2) {
   const n = number(value);
-  if (n == null) return '暂无';
-  return n.toLocaleString('zh-CN', {
+  if (n == null) return uiText("Unavailable");
+  return n.toLocaleString(locale, {
     maximumFractionDigits: Math.min(20, Math.max(0, Number.isFinite(+digits) ? +digits : 2)),
   });
 }
 export function displayDate(value) {
-  if (!value) return '日期待核验';
+  if (!value) return uiText("Date unverified");
   const raw = String(value);
   const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? m[1] + '.' + m[2] + '.' + m[3] : raw;
@@ -87,7 +91,7 @@ export function safeURL(value) {
     return '';
   }
 }
-function sourceLink(url, title = '查看原始来源') {
+function sourceLink(url, title = uiText("View original source")) {
   const href = safeURL(url);
   return href
     ? '<a class="wb-source-link" href="' +
@@ -101,9 +105,9 @@ function sourceLink(url, title = '查看原始来源') {
 function originalLinks(source = {}, provenance = {}) {
   const checked = new Set();
   const links = [
-    [provenance.url || source.url, '查看原始来源'],
-    [source.ir_url || provenance.via_url, 'Apple 投资者关系备案页'],
-    [source.ir_package_url, '官方 XBRL 数据包'],
+    [provenance.url || source.url, uiText("View original source")],
+    [source.ir_url || provenance.via_url, uiText("Apple investor relations filings")],
+    [source.ir_package_url, uiText("Official XBRL package")],
   ].flatMap(([raw, label]) => {
     const url = safeURL(raw);
     if (!url || checked.has(url)) return [];
@@ -146,7 +150,12 @@ function setCookieChoice(choice) {
   cookieConsent = choice;
   try {
     localStorage.setItem(cookieConsentKey, choice);
-    if (choice === 'necessary') localStorage.removeItem(workspaceViewKey);
+    if (choice === 'necessary') {
+      localStorage.removeItem(workspaceViewKey);
+      localStorage.removeItem('investment.language');
+    } else {
+      localStorage.setItem('investment.language', locale === 'zh-CN' ? 'zh' : 'en');
+    }
   } catch {}
   if (signedIn) saveWorkspaceView(pathKey());
   cookiePanel.hidden = true;
@@ -180,9 +189,9 @@ if (cookiePanel) {
 }
 function brand(asLink = true) {
   const inside =
-    '<img src="/static/mark.svg" alt="" width="36" height="36"><span><span class="brand-word" lang="en">Investment</span><span class="brand-sub">私人投资研究</span></span>';
+    `<img src="/static/mark.svg" alt="" width="36" height="36"><span><span class="brand-word" lang="en">Investment</span><span class="brand-sub">${uiText("Private investment research")}</span></span>`;
   return asLink
-    ? '<a class="brand" href="#overview" aria-label="Investment 总览">' + inside + '</a>'
+    ? `<a class="brand" href="#overview" aria-label="${uiText("Investment overview")}">` + inside + '</a>'
     : '<div class="brand">' + inside + '</div>';
 }
 function notify(message) {
@@ -241,20 +250,20 @@ try {
 
 function updateConnectionDisplay() {
   for (const label of app.querySelectorAll('[data-entry]')) {
-    const text = entry ? `Connected to server ${entry}` : 'Connection unconfirmed';
+    const text = entry ? `${uiText("Connected to server")} ${entry}` : uiText("Connection unconfirmed");
     if (label.textContent !== text) label.textContent = text;
     label.toggleAttribute('data-connected', Boolean(entry));
-    label.title = entry === '1' ? '本次响应来自阿里云入口' : entry === '2' ? '本次响应来自 AWS 入口' : '尚未收到有效的服务器入口标识';
+    label.title = entry === '1' ? uiText("This response came through Alibaba Cloud") : entry === '2' ? uiText("This response came through AWS") : uiText("Server identity unconfirmed");
   }
   for (const label of app.querySelectorAll('[data-session-phase]')) {
-    label.textContent = signedIn ? '已验证登录' : verified ? '未登录' : '会话待确认';
+    label.textContent = signedIn ? uiText("Signed in") : verified ? uiText("Signed out") : uiText("Checking session");
   }
   const label = app.querySelector('[data-expiry]');
   if (!label) return;
   if (!sessionClock) {
-    label.textContent = '会话到期待确认';
+    label.textContent = uiText("Session expiry unknown");
     label.removeAttribute('datetime');
-    label.title = '等待服务器提供到期时间';
+    label.title = uiText("Waiting for the server to report the expiry time");
     return;
   }
   const t = new Date(sessionClock.end);
@@ -264,10 +273,10 @@ function updateConnectionDisplay() {
   const time = t.getFullYear() + '.' + pad(t.getMonth() + 1) + '.' + pad(t.getDate()) + ' ' +
     pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
   label.dateTime = t.toISOString();
-  label.textContent = '会话到期 ' + time + ' ' + zone;
+  label.textContent = `${uiText("Session expires")} ` + time + ' ' + zone;
   let localZone = zone;
   try { localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || zone; } catch {}
-  label.title = '本机时区 ' + localZone + ' · 服务器 UTC 到期时间 ' + t.toISOString();
+  label.title = `${uiText("Local time zone")} ` + localZone + ` ${uiText("· Server expiry in UTC")} ` + t.toISOString();
 }
 function monotonicTime() {
   return typeof globalThis.performance?.now === 'function' ? performance.now() : Date.now();
@@ -306,7 +315,7 @@ function maskWorkspace(message, clearPrivate = false) {
   }
   app.hidden = true;
   guard.hidden = false;
-  guard.querySelector('[data-guard-message]').textContent = message || '正在向服务器核实会话。';
+  guard.querySelector('[data-guard-message]').textContent = message || uiText("Verifying the session with the server.");
 }
 function unmaskWorkspace() {
   guard.hidden = true;
@@ -331,8 +340,8 @@ function withDeadline(promise, limit, message, onTimeout) {
 }
 async function readJson(path, body) {
   const url = new URL(path, location.origin);
-  if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) throw new Error('无效接口地址');
-  if (typeof fetch !== 'function') throw new Error('浏览器无法连接接口，请使用支持 Fetch 的浏览器并重新载入。');
+  if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) throw new Error(uiText("Invalid API URL"));
+  if (typeof fetch !== 'function') throw new Error(uiText("This browser cannot reach the API. Reload in a browser that supports Fetch."));
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   const authRequest = path === '/api/session' || path === '/api/login';
   const started = monotonicTime();
@@ -349,28 +358,31 @@ async function readJson(path, body) {
     } catch {
       entry = '';
       updateConnectionDisplay();
-      throw new Error('连接失败，请检查网络后重试。');
+      throw new Error(uiText("Connection failed. Check your network and try again."));
     }
     const declaredEntry = response.headers.get('X-Investment-Entry');
     entry = response.status < 500 && (declaredEntry === '1' || declaredEntry === '2') ? declaredEntry : '';
     updateConnectionDisplay();
     let data;
     try { data = await response.json(); } catch {
-      if (response.ok) throw new Error('服务器返回了无法读取的数据，请重新连接。');
+      if (response.ok) throw new Error(uiText("Could not read the response. Please reconnect."));
     }
     if (!response.ok) {
       const error = new Error(typeof data?.error === 'string' ? data.error :
         typeof data?.message === 'string' ? data.message :
-        response.status === 429 ? '请求过于频繁，请稍后重试。' : '请求未完成（HTTP ' + response.status + '）。');
+        response.status === 429 ? uiText("Too many requests. Try again later.") : `${uiText("Request failed (HTTP")} ` + response.status + uiText(').'));
       error.httpStatus = response.status;
+      error.csrfExpired = data?.error === 'Session verification expired. Reload the page.' ||
+        data?.error === '会话验证失效，请刷新页面';
+      error.message = uiText(researchText(error.message));
       throw error;
     }
-    if (!data || typeof data !== 'object') throw new Error('服务器响应缺少必要数据，请重新连接。');
+    if (!data || typeof data !== 'object') throw new Error(uiText("The server response was incomplete. Please reconnect."));
     if (authRequest) data[transportElapsed] = Math.max(0, monotonicTime() - started);
     return data;
   })();
   const mutates = body !== undefined && !['/api/session','/api/login','/api/valuation','/api/backtest'].includes(path);
-  const timeoutMessage = mutates ? '请求超时，操作结果待确认。请重新载入记录后核对。' : '服务器未在规定时间内响应，请重试连接。';
+  const timeoutMessage = mutates ? uiText("The request timed out. Reload the records to check whether it succeeded.") : uiText("The server timed out. Please reconnect.");
   return withDeadline(request, authRequest ? SESSION_TIMEOUT : DATA_TIMEOUT, timeoutMessage, () => controller?.abort());
 }
 function forgetPendingCheck() {
@@ -378,23 +390,23 @@ function forgetPendingCheck() {
   checking = null;
 }
 function acceptSession(data) {
-  if (typeof data.authenticated !== 'boolean') throw new Error('无法核实登录状态，请重试连接。');
+  if (typeof data.authenticated !== 'boolean') throw new Error(uiText("Could not verify your session. Reconnect to try again."));
   if (!data.authenticated) {
     verified = true;
-    if (signedIn) showLogin('会话已结束，请重新登录。');
+    if (signedIn) showLogin(uiText("Your session ended. Sign in again."));
     else {
-      document.title = '登录 · Investment';
+      document.title = uiText("Sign in · Investment");
       updateConnectionDisplay();
       bootMessage();
     }
     return false;
   }
-  if (typeof data.csrf !== 'string' || !data.csrf) throw new Error('服务器未能提供完整会话，请重试。');
+  if (typeof data.csrf !== 'string' || !data.csrf) throw new Error(uiText("The server returned an incomplete session. Please try again."));
   if (csrf !== data.csrf) sessionEpoch++;
   if (owner && owner !== data.username) {
     state = null;
     renderId++;
-    maskWorkspace('正在载入当前账户的研究记录。');
+    maskWorkspace(uiText("Loading research for this account."));
   }
   signedIn = true;
   verified = true;
@@ -417,10 +429,10 @@ function readSession() {
 async function api(path, body) {
   const previousOwner = owner;
   try { return await readJson(path, body); } catch (error) {
-    const csrfRejected = error.httpStatus === 403 && error.message.includes('会话验证失效');
+    const csrfRejected = error.httpStatus === 403 && error.csrfExpired;
     if ((!csrfRejected && error.httpStatus !== 401) || !signedIn || path === '/api/login' || path === '/api/session') throw error;
     // Both errors are returned before the server starts the operation. A newly rotated tab cookie can be retried once.
-    if (error.httpStatus === 401) maskWorkspace('正在核实当前登录状态。');
+    if (error.httpStatus === 401) maskWorkspace(uiText("Checking your session."));
     if (!await readSession() || (previousOwner && owner !== previousOwner)) throw error;
     const result = await readJson(path, body);
     if (signedIn && state) unmaskWorkspace();
@@ -440,7 +452,7 @@ function showLogin(message = '') {
   toast.textContent = '';
   toast.hidden = true;
   unmaskWorkspace();
-  document.title = '登录 · Investment';
+  document.title = uiText("Sign in · Investment");
   app.replaceChildren(loginTemplate.content.cloneNode(true));
   bindLogin();
   if (message) app.querySelector('.form-msg').textContent = message;
@@ -465,19 +477,19 @@ function bindLogin() {
     forgetPendingCheck();
     try {
       const data = await readJson('/api/login', {username: String(values.username).trim(), password: values.password});
-      if (!acceptSession(data)) throw new Error('未能建立登录会话，请重试。');
+      if (!acceptSession(data)) throw new Error(uiText("Could not start a session. Please try again."));
       form.elements.password.value = '';
       announceSessionChange();
-      maskWorkspace('登录成功，正在载入研究工作区。');
+      maskWorkspace(uiText("Signed in. Loading your research workspace."));
       try { await enterWorkspace(); }
-      catch (err) { if (signedIn) maskWorkspace(err.message + ' 可重新验证后载入。'); }
+      catch (err) { if (signedIn) maskWorkspace(err.message + ` ${uiText("Verify your session again to load the page.")}`); }
     } finally { finishAuthChange(); }
   });
   app.querySelector('[data-session-retry]').onclick = () => synchronize();
   if (typeof fetch !== 'function' || typeof FormData !== 'function' || typeof URL !== 'function' || typeof Object.fromEntries !== 'function') {
     const help = app.querySelector('[data-boot-help]');
     help.hidden = false;
-    help.querySelector('[data-boot-status]').textContent = '浏览器缺少安全登录所需的网页功能，请更新浏览器并重新载入。';
+    help.querySelector('[data-boot-status]').textContent = uiText("Update your browser and reload to use secure sign-in.");
     return;
   }
   form.querySelector('fieldset').disabled = false;
@@ -487,14 +499,14 @@ async function synchronize({protect = false, deadline = false} = {}) {
   if (authChanging) return;
   const left = clockRemaining();
   const required = protect || (signedIn && (left == null || left <= 0 || !guard.hidden));
-  if (required && signedIn) maskWorkspace('正在向服务器核实会话。', deadline || (left != null && left <= 0));
+  if (required && signedIn) maskWorkspace(uiText("Verifying the session with the server."), deadline || (left != null && left <= 0));
   try {
     if (!await readSession() || authChanging) return;
     if (!state || !app.querySelector('.site-header')) await enterWorkspace();
     if (signedIn && state) unmaskWorkspace();
   } catch (error) {
     if (authChanging) return;
-    if (signedIn && (required || !state)) maskWorkspace(error.message + ' 可重新验证后继续。');
+    if (signedIn && (required || !state)) maskWorkspace(error.message + ` ${uiText("Verify your session again to continue.")}`);
     else if (!signedIn) bootMessage(error.message);
   }
 }
@@ -508,7 +520,7 @@ function bindForm(form, callback) {
     let values;
     try {values = Object.fromEntries(new FormData(form));}
     catch {
-      if (msg) msg.textContent = '浏览器无法读取表单，请重新载入或更新浏览器。';
+      if (msg) msg.textContent = uiText("Your browser could not read the form. Reload or update your browser.");
       return;
     }
     form.dataset.busy = '1';
@@ -534,12 +546,12 @@ function shell() {
       String(state?.company?.data_mode || '').toLowerCase(),
     );
   const modeBanner = demo
-    ? '<div class="wb-demo-banner" role="status">演示模式 · 当前资料为演示数据</div>'
+    ? `<div class="wb-demo-banner" role="status">${uiText("Demo mode · Showing sample data")}</div>`
     : '';
   app.innerHTML =
     '<header class="site-header"><div class="header-inner">' +
     brand() +
-    '<nav class="top-nav" aria-label="主要导航">' +
+    `<nav class="top-nav" aria-label="${uiText("Main navigation")}">` +
     routes
       .map(
         (key) =>
@@ -554,15 +566,15 @@ function shell() {
           '</span></a>',
       )
       .join('') +
-    '</nav><div class="header-tools"><div class="wb-session-meta"><span class="wb-entry-name" data-entry role="status" lang="en">Connection unconfirmed</span><time class="wb-expiry" data-expiry>会话到期待确认</time></div><button class="icon-btn" type="button" data-action="logout" aria-label="退出登录" title="退出登录">' +
+    `</nav><div class="header-tools"><div class="wb-session-meta"><span class="wb-entry-name" data-entry role="status">${uiText("Connection unconfirmed")}</span><time class="wb-expiry" data-expiry>${uiText("Session expiry unknown")}</time></div><button class="icon-btn" type="button" data-action="logout" aria-label="${uiText("Sign out")}" title="${uiText("Sign out")}">` +
     icon('logout') +
     '</button></div></div></header>' +
     modeBanner +
     '<main id="main" class="page-main" tabindex="-1"></main><footer class="wb-foot"><span>' +
     icon('journal') +
-    'Investment · 私人研究记录</span><button class="text-btn" type="button" lang="en" data-cookie-settings>Cookie settings</button><span>' +
+    `${uiText("Investment · Private research")}</span>${languageButton()}<button class="text-btn" type="button" data-cookie-settings>${uiText("Cookie settings")}</button><span>` +
     icon('lock') +
-    '仅研究与模拟，无真实交易</span></footer>';
+    `${uiText("Research and simulation only. No live trades.")}</span></footer>`;
   updateConnectionDisplay();
   app.querySelector('[data-action=logout]').addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;
@@ -671,44 +683,44 @@ async function renderPage() {
     const detail = subpages[pathKey()];
     if (detail) {
       const [research, data] = await Promise.all([
-        withDeadline(import('./research.js'), MODULE_TIMEOUT, '研究工具载入超时。'), api('/api/state')
+        withDeadline(import('./research.js'), MODULE_TIMEOUT, uiText("Research tools timed out.")), api('/api/state')
       ]);
       if (serial !== renderId || !signedIn) return;
-      root.innerHTML = '<div class="iw-back"><a href="#' + key + '">← 返回' + routeLabels[key] + '</a></div><div data-research-detail></div>';
+      root.innerHTML = '<div class="iw-back"><a href="#' + key + `">${uiText("← Back")}` + routeLabels[key] + '</a></div><div data-research-detail></div>';
       const inner = {...ctx, root: root.querySelector('[data-research-detail]'), state:data,
         showNumber: (row, k) => showNumber(row, k, data.company)};
       await ({company:research.renderCompany, map:research.renderMap, lab:research.renderLab})[detail](inner);
     } else {
-      const m = await withDeadline(import('./workbench.js'), MODULE_TIMEOUT, '工作区模块载入超时。');
+      const m = await withDeadline(import('./workbench.js'), MODULE_TIMEOUT, uiText("Workspace module timed out."));
       if (serial === renderId && signedIn) await m.renderWorkbench(ctx, key);
     }
   } catch (error) {
     if (serial !== renderId) return;
     root.innerHTML =
-      '<section class="wb-retry panel"><h1>页面暂时无法载入</h1><p class="muted">' +
-      esc(error.message || '读取失败') +
-      '</p><div class="wb-p-actions"><button type="button" class="btn btn-primary" data-retry-page>重试此页</button><button type="button" class="btn" data-reload>重新载入应用</button></div></section>';
+      `<section class="wb-retry panel"><h1>${uiText("Page temporarily unavailable")}</h1><p class="muted">` +
+      esc(error.message || uiText("Could not load data")) +
+      `</p><div class="wb-p-actions"><button type="button" class="btn btn-primary" data-retry-page>${uiText("Retry page")}</button><button type="button" class="btn" data-reload>${uiText("Reload app")}</button></div></section>`;
     root.querySelector('[data-retry-page]').addEventListener('click', () => reload().catch((e) => notify(e.message)));
   } finally {
     if (serial === renderId) root.removeAttribute('aria-busy');
   }
 }
 const jobLabels = {
-  queued: '排队中',
-  running: '执行中',
-  done: '已完成',
-  failed: '失败',
-  cancelled: '已取消',
-  partial: '部分完成',
-  pending: '待处理',
-  skipped: '未执行',
-  completed: '已完成',
-  waiting: '待补充',
-  active: '执行中',
-  in_progress: '进行中',
+  queued: uiText("Queued"),
+  running: uiText("Running"),
+  done: uiText("Complete"),
+  failed: uiText("Failed"),
+  cancelled: uiText("Cancelled"),
+  partial: uiText("Partially complete"),
+  pending: uiText("Pending"),
+  skipped: uiText("Not run"),
+  completed: uiText("Complete"),
+  waiting: uiText("Incomplete"),
+  active: uiText("Running"),
+  in_progress: uiText("In progress"),
 };
 function jobStatus(v) {
-  return jobLabels[v] || v || '待核验';
+  return jobLabels[v] || v || uiText("Unverified");
 }
 const asArray = (v) => (Array.isArray(v) ? v : []);
 function showNumber(row, key, c = {}) {
@@ -725,12 +737,12 @@ function showNumber(row, key, c = {}) {
       ? Object.entries(p.components).map(([k, v]) => ({ label: k, value: v }))
       : [];
   const sourcePeriod = d.period_type === '财年末'
-    ? displayDate(row?.end) + ' 财年末'
+    ? displayDate(row?.end) + ` ${uiText("Fiscal year end")}`
     : displayDate(row?.start) + ' – ' + displayDate(row?.end);
   const verification = [
-    ['核验方式', p.verification],
-    ['文件渠道', s.document_provider],
-    ['IR 核验时间', s.ir_checked_at],
+    [uiText("Verification method"), p.verification],
+    [uiText("Filing channel"), s.document_provider],
+    [uiText("IR verification time"), s.ir_checked_at],
   ].filter(([, value]) => value).map(([label, value]) => '<dt>' + label + '</dt><dd>' + esc(value) + '</dd>').join('');
   const componentRows = components.map((part) => {
     if (typeof part === 'string' && c.definitions?.[part]) {
@@ -738,35 +750,35 @@ function showNumber(row, key, c = {}) {
       return '<li><button class="text-btn" type="button" data-component="' + esc(part) + '">' + esc(definition.label) + ' · ' + esc(fmt(row.values?.[part])) + ' ' + esc(definition.unit || '') + '</button></li>';
     }
     if (typeof part === 'string') return '<li>' + esc(part) + '</li>';
-    const label = part?.label || part?.tag || part?.name || '分项';
+    const label = part?.label || part?.tag || part?.name || uiText("Breakdown");
     const amount = part?.value == null ? '' : ' · ' + (number(part.value) == null ? String(part.value) : fmt(part.value));
     return '<li>' + esc(label + amount) + '</li>';
   }).join('');
   const panel = openDetail(
     title,
     '<div class="wb-detail-number"><strong>' +
-      esc(num == null ? '资料缺失' : fmt(num)) +
+      esc(num == null ? uiText("Missing data") : fmt(num)) +
       '</strong><small>' +
       esc(unit) +
       ' · ' +
-      esc(row?.year ?? '期间待核验') +
-      ' 财年</small></div><dl class="wb-dl"><dt>报告期间</dt><dd>' +
+      esc(row?.year ?? uiText("Period unverified")) +
+      ` ${uiText("Fiscal year")}</small></div><dl class="wb-dl"><dt>${uiText("Reporting period")}</dt><dd>` +
       esc(sourcePeriod) +
-      '</dd><dt>数值口径</dt><dd>' +
-      esc(d.method || d.description || '口径待补充') +
-      '</dd><dt>资料类型</dt><dd>' +
-      esc(d.kind || '财务披露') +
-      '</dd><dt>资料来源</dt><dd>' +
-      esc(s.title || p.source_id || row?.source_id || '待核验') +
-      '</dd><dt>原文定位</dt><dd>' +
-      esc(p.locator || p.tag || s.locator || '见原始财报') +
-      '</dd><dt>披露日期</dt><dd>' +
+      `</dd><dt>${uiText("Measurement basis")}</dt><dd>` +
+      esc(d.method || d.description || uiText("Basis pending")) +
+      `</dd><dt>${uiText("Data type")}</dt><dd>` +
+      esc(d.kind || uiText("Financial disclosure")) +
+      `</dd><dt>${uiText("Data source")}</dt><dd>` +
+      esc(s.title || p.source_id || row?.source_id || uiText("Unverified")) +
+      `</dd><dt>${uiText("Location in source")}</dt><dd>` +
+      esc(p.locator || p.tag || s.locator || uiText("See original filing")) +
+      `</dd><dt>${uiText("Disclosure date")}</dt><dd>` +
       esc(displayDate(s.filed_at || s.filed)) +
-      '</dd><dt>资料抓取</dt><dd>' +
-      esc(p.retrieved_at || s.retrieved_at || c.retrieved_at || '待核验') +
+      `</dd><dt>${uiText("Data collection")}</dt><dd>` +
+      esc(p.retrieved_at || s.retrieved_at || c.retrieved_at || uiText("Unverified")) +
       '</dd>' + verification + '</dl>' + originalLinks(s,p) +
-      (componentRows ? '<h3>构成项目</h3><ul>' + componentRows + '</ul>' : '') +
-      (s.instance_sha256 ? '<details class="wb-details"><summary>核验文件指纹</summary><p class="wb-meta">SHA-256 · ' + esc(s.instance_sha256) + '</p></details>' : ''),
+      (componentRows ? `<h3>${uiText("Components")}</h3><ul>` + componentRows + '</ul>' : '') +
+      (s.instance_sha256 ? `<details class="wb-details"><summary>${uiText("Verify file checksum")}</summary><p class="wb-meta">SHA-256 · ` + esc(s.instance_sha256) + '</p></details>' : ''),
   );
   panel.querySelectorAll('[data-component]').forEach((button) => {
     button.onclick = () => showNumber(row, button.dataset.component);
@@ -777,12 +789,12 @@ function jobSources(job) {
     draft = job.model_draft;
   return (
     (items.length
-      ? '<h3>任务发现的资料</h3><div class="wb-list">' +
+      ? `<h3>${uiText("Research findings")}</h3><div class="wb-list">` +
         items
           .map(
             (item) =>
               '<div class="wb-item"><div class="wb-item-main"><h3>' +
-              esc(item.title || '原始资料') +
+              esc(item.title || uiText("Source material")) +
               '</h3><p>' +
               esc(item.detail || '') +
               '</p><div class="wb-meta">' +
@@ -795,7 +807,7 @@ function jobSources(job) {
         '</div>'
       : '') +
     (draft
-      ? '<h3>模型提出的假设</h3><p class="wb-info warm">待人工核验的研究草稿</p><p class="wb-preserve">' +
+      ? `<h3>${uiText("Model hypotheses")}</h3><p class="wb-info warm">${uiText("Research draft awaiting manual review")}</p><p class="wb-preserve">` +
         esc(draft) +
         '</p>'
       : '')
@@ -805,16 +817,16 @@ function showJob(id) {
   const j = asArray(state.jobs).find((v) => String(v.id) === String(id));
   if (!j) return;
   const b = openDetail(
-    j.query || '研究任务',
+    j.query || uiText("Research task"),
     '<span class="tag">' +
       esc(jobStatus(j.status)) +
       '</span><p>' +
-      esc(j.message || '等待任务状态更新。') +
-      '</p><dl class="wb-dl"><dt>创建</dt><dd>' +
+      esc(j.message || uiText("Waiting for a task update.")) +
+      `</p><dl class="wb-dl"><dt>${uiText("Created")}</dt><dd>` +
       esc(displayDate(j.created_at)) +
-      '</dd><dt>更新</dt><dd>' +
+      `</dd><dt>${uiText("Updated")}</dt><dd>` +
       esc(displayDate(j.updated_at)) +
-      '</dd><dt>执行次数</dt><dd>' +
+      `</dd><dt>${uiText("Attempts")}</dt><dd>` +
       esc(fmt(j.attempts ?? null, 0)) +
       '</dd></dl><div class="wb-list">' +
       asArray(j.steps)
@@ -830,7 +842,7 @@ function showJob(id) {
       '</div>' +
       jobSources(j) +
       (['running', 'queued'].includes(j.status)
-        ? '<button type="button" class="btn" id="cancel-job">取消任务</button>'
+        ? `<button type="button" class="btn" id="cancel-job">${uiText("Cancel task")}</button>`
         : ''),
   );
   b.querySelector('#cancel-job')?.addEventListener('click', async (e) => {
@@ -839,7 +851,7 @@ function showJob(id) {
       await api('/api/jobs/' + encodeURIComponent(j.id) + '/cancel', {});
       closeDetail();
       await reload();
-      notify('已提交取消请求');
+      notify(uiText("Cancellation requested"));
     } catch (err) {
       notify(err.message);
       const btn = b.querySelector('#cancel-job');
@@ -850,17 +862,17 @@ function showJob(id) {
 function showHypothesisForm() {
   const name = 'Apple (AAPL)';
   const b = openDetail(
-    '新增研究假设',
-    '<p class="wb-small">此假设将加入 ' +
+    uiText("Add research hypothesis"),
+    `<p class="wb-small">${uiText("Add this hypothesis to")} ` +
       esc(name) +
-      ' 的研究记录。已保存的研究版本保留当时的内容。</p><form class="wb-form"><label class="form-field">假设标题<input name="title" maxlength="160" required></label><label class="form-field">可证伪的判断<textarea name="claim" required maxlength="1500"></textarea></label><label class="form-field">依据<textarea name="evidence" required maxlength="1800"></textarea></label><label class="form-field">反证或待寻找的反证<textarea name="counterevidence" required maxlength="1800"></textarea></label><label class="form-field">可观察指标<input name="indicator" required maxlength="1000"></label><label class="form-field">验证期限<input name="deadline" type="date" required></label><label class="form-field">失效条件<textarea name="invalidation" required maxlength="1000"></textarea></label><label class="form-field">原始来源网址<input name="source_url" type="url" placeholder="https://" required></label><p class="form-msg" role="alert"></p><button type="submit" class="btn btn-primary">保存假设</button></form>',
+      ` ${uiText("research. Saved versions keep their original content.")}</p><form class="wb-form"><label class="form-field">${uiText("Hypothesis title")}<input name="title" maxlength="160" required></label><label class="form-field">${uiText("Falsifiable claim")}<textarea name="claim" required maxlength="1500"></textarea></label><label class="form-field">${uiText("Evidence")}<textarea name="evidence" required maxlength="1800"></textarea></label><label class="form-field">${uiText("Counterevidence or what to look for")}<textarea name="counterevidence" required maxlength="1800"></textarea></label><label class="form-field">${uiText("Observable metric")}<input name="indicator" required maxlength="1000"></label><label class="form-field">${uiText("Review deadline")}<input name="deadline" type="date" required></label><label class="form-field">${uiText("Invalidation criteria")}<textarea name="invalidation" required maxlength="1000"></textarea></label><label class="form-field">${uiText("Original source URL")}<input name="source_url" type="url" placeholder="https://" required></label><p class="form-msg" role="alert"></p><button type="submit" class="btn btn-primary">${uiText("Save hypothesis")}</button></form>`,
   );
   bindForm(b.querySelector('form'), async (v) => {
-    if (!safeURL(v.source_url)) throw new Error('请填写有效的 HTTPS 原始来源。');
+    if (!safeURL(v.source_url)) throw new Error(uiText("Enter a valid HTTPS source URL."));
     await api('/api/hypotheses', v);
     closeDetail();
     await reload();
-    notify('已保存可验证假设');
+    notify(uiText("Testable hypothesis saved"));
   });
 }
 function schedulePoll() {
@@ -889,7 +901,7 @@ sessionChannel?.addEventListener('message', e => {
   synchronize({protect: signedIn});
 });
 window.addEventListener('pagehide', () => {
-  if (signedIn) {forgetPendingCheck();maskWorkspace('正在核实恢复后的会话。');}
+  if (signedIn) {forgetPendingCheck();maskWorkspace(uiText("Verifying the resumed session."));}
 });
 window.addEventListener('pageshow', e => { if (e.persisted) synchronize({protect: true}); });
 window.addEventListener('focus', () => { if (document.visibilityState === 'visible') synchronize(); });

@@ -57,6 +57,12 @@ def check(account, password, output, local=None):
             assert (
                 page.evaluate("async()=> (await fetch('/api/workspace')).status") == 401
             )
+            # A Chinese browser locale alone must not change the default.
+            page.wait_for_selector('html[lang="en-GB"]')
+            page.locator('[data-cookie-choice="necessary"]').click()
+            page.locator('[data-language]').first.click()
+            page.wait_for_selector('html[lang="zh-CN"]')
+            assert page.evaluate("localStorage.getItem('investment.language')") is None
             page.locator("#login-form [name=username]").fill(account)
             page.locator("#login-form [name=password]").fill(password)
             page.locator("#login-form button[type=submit]").click()
@@ -206,7 +212,7 @@ def check(account, password, output, local=None):
                 )
                 capture(path)
                 visited.append(path)
-            page.goto(address + "/#lab")
+            page.goto(address.rstrip("/") + "/?lang=zh#lab")
             page.get_by_role("heading", name="估值实验室", exact=True).wait_for()
             assert page.url.endswith("#decision/valuation") and fit()
             slider = page.locator("main input[type=range]").first
@@ -215,13 +221,13 @@ def check(account, password, output, local=None):
                 before = slider.input_value()
                 page.keyboard.press("ArrowRight")
                 assert slider.input_value() != before
-            page.goto(address + "/#company")
+            page.goto(address.rstrip("/") + "/?lang=zh#company")
             page.get_by_role("heading", name="公司研究", exact=True).wait_for()
             assert page.url.endswith("#cognition/company") and fit()
             if size == "mobile":
                 page.set_viewport_size({"width": 320, "height": 800})
                 for path, name in PAGES.items():
-                    page.goto(address + "/#" + path)
+                    page.goto(address.rstrip("/") + "/?lang=zh#" + path)
                     page.get_by_role("heading", name=name, exact=True).first.wait_for()
                     assert fit(), ("320px", path)
             assert not errors, errors

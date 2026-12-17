@@ -44,6 +44,9 @@ files = [
         "manage.py",
         "requirements.txt",
         "OPERATIONS.md",
+        "OPERATIONS.zh-CN.md",
+        "README.md",
+        "README.zh-CN.md",
         "verification/operations/independent.py",
         "verification/operations/method_experiment.py",
         "verification/operations/restore_drill.py",
@@ -99,20 +102,18 @@ files.extend(
     for f in (
         "install-primary",
         "install-tomcat",
-        "install-edge-backup",
-        "pull-backup",
         "investment-admin",
         "nginx.py",
         "health.py",
         "prune-db-link-runtime.py",
         "deploy.py",
-        "rollback",
         "prune-releases",
     )
 )
 files.extend(ROOT / "ops/tomcat" / name for name in ("InvestmentServlet.java", "bridge.py", "host.xml", "web.xml"))
 files.extend(
     f for f in sorted((ROOT / "ops/systemd").glob("investment-*")) if f.suffix in {".service", ".timer", ".socket"}
+    and not f.name.startswith(("investment-backup.", "investment-replica."))
 )
 files.extend(sorted((ROOT / "tests").glob("test_*.py")))
 digest = hashlib.sha256()
@@ -126,7 +127,7 @@ with tarfile.open(fileobj=archive, mode="w:gz") as tf:
         info.mode = (
             0o755
             if file.name
-            in ("install-primary", "install-tomcat", "pull-backup", "investment-admin", "install-edge-backup", "rollback", "prune-releases")
+            in ("install-primary", "install-tomcat", "investment-admin", "prune-releases")
             else 0o644
         )
         info.size = len(content)

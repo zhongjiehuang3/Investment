@@ -1,49 +1,45 @@
-# Investment 运维与研究口径
+# Investment operations and research methods
 
-生产域名为 [investment.zhongjiehuang.com](https://investment.zhongjiehuang.com)。登录账号为机主指定的邮箱，网站密码保存在机主 Mac 的登录钥匙串，对应服务名与域名一致、账户名与网站邮箱一致。网页关闭注册，账户重置从 AWS 的 SSH 管理通道完成。
+[English](OPERATIONS.md) · [简体中文](OPERATIONS.zh-CN.md)
+
+The owner signs in at [investment.zhongjiehuang.com](https://investment.zhongjiehuang.com) with a designated email address. Registration is closed. The Mac login keychain entry uses the domain as the service and the email address as the account. Reset the password over the administrative SSH connection to AWS.
 
 ```sh
 sudo investment-admin passwd
 ```
 
-命令保留当前账户名，隐藏密码输入并要求确认。若同时变更单一账户的名称，使用 `sudo investment-admin passwd --username 新邮箱`。重置成功会注销现有网页会话，再由机主更新自己的密码管理器。
+The command asks for the password twice without echoing it. It keeps the account name unless you specify `--username NEW_EMAIL` and invalidates existing sessions. Update the password manager after the change.
 
-## 生产拓扑
+## Production topology
 
-| 主机 | 职责 | 状态和端口 |
-|---|---|---|
-| 服务器 2 · AWS | 本地 Nginx、Tomcat、研究工作进程、自动调度、MySQL 业务库和备份 | 共享 Tomcat 的 HTTP 入口在 127.0.0.1:882。 |
-| 服务器 1 · 阿里云 | 本地 Nginx、Tomcat 和研究工作进程 | 共享 Tomcat 的 HTTP 入口在 127.0.0.1:881。业务库通过 SSH 隧道连接 AWS MySQL。 |
+| Node | Responsibilities | Local HTTP connector |
+| --- | --- | --- |
+| 2 · AWS | Nginx, Tomcat, research, scheduling and MySQL | 127.0.0.1:882 |
+| 1 · Alibaba Cloud | Nginx, Tomcat and research, with a dedicated SSH connection to MySQL on node 2 | 127.0.0.1:881 |
 
-两个 A 记录的 TTL 为 600 秒。检查时没有 AAAA 或 CNAME。两台服务器分别持有本域名证书。HTTP 跳转到 HTTPS，ACME 挑战可以在任一入口完成。浏览器 Cookie 绑定同一域名，认证、写入与任务共用 AWS 的主库。AWS 主机中断时，两个入口的应用都需要等待主机恢复或人工恢复备份。
+Both A records use a 600-second TTL. The last DNS check found no AAAA or CNAME record. Each host holds its own certificate. HTTP redirects to HTTPS and either endpoint can complete ACME validation. Cookies belong to the shared host. Both endpoints use one database for authentication, writes and jobs.
 
-每台只运行一个 `tomcat.service`。Nginx 在本机转发和跨机回退时都保留 `Host: investment.zhongjiehuang.com`，同一连接器按域名选择应用。Investment 的虚拟主机加载 `/opt/investment/current/tomcat/ROOT.war`，默认虚拟主机继续提供个人网站、Ternvane 等应用。新增节点时把 `ops/tomcat/host.xml` 中的 Host 放到现有 Catalina Engine 内一次，保留默认 Host、集群配置和连接器。
+Each machine runs one `tomcat.service`. Nginx preserves `Host: investment.zhongjiehuang.com` on local and peer requests. The virtual host loads `/opt/investment/current/tomcat/ROOT.war`. Other applications share the connector. The servlet forwards each request over `/run/investment-wsgi.sock` to `investment-wsgi.service`. Only root and the tomcat group can connect. One Python process runs two threads. Each reuses idle database connections only after a successful commit.
 
-Servlet 通过 `/run/investment-wsgi.sock` 将单次请求交给 `investment-wsgi.service`。systemd 管理本机套接字，只有 root 和 tomcat 组可连接。单个 Python 进程使用两个线程，各自只复用已成功提交的空闲数据库连接。数据库配置由 Investment 账户读取。Servlet 最多等待 25 秒，失败不自动重放，写入超时需先核对已提交记录。两台共用服务器 2 上的 `investment_app`。
+### Job placement
 
-### 按负载分配任务
+Both workers use `INV_DYNAMIC_TASKS=1`. An idle worker publishes a score about every eight seconds based on CPU, one-minute load, memory and pressure. Lower scores take priority. Scores expire after 25 seconds. Node 2 owns scheduling, settlement and final strategy transactions. Either node can research or discover opportunities. Node 1 commits collected evidence and the handoff to node 2 in one transaction. Node 2 checks the job identity and the 15-minute freshness window.
 
-两台 `investment-worker.service` 通过 `INV_DYNAMIC_TASKS=1` 启用分配。空闲时约每 8 秒发布本机 CPU、1 分钟负载、内存与压力合成的分数。分数越低越空闲，25 秒未续报的节点不再优先接单。控制消息保存在既有 meta 表，不另建库。进入写事务后再核对队列和租约，未过期的任务不迁移。运行中的进程继续续租，丢失租约的进程不得提交。
+Drain both queues before an upgrade. Update node 2, verify health and job state, then repeat on node 1. Finish outstanding handoffs before reverting. To suspend dynamic placement, configure both workers consistently and verify their job records.
 
-自动调度、行情结算和最终策略事务只由服务器 2 执行。研究和发现可以在空闲节点运行。策略资料若由服务器 1 采集，将资料和返回节点 2 的任务状态在同一事务内提交。节点 2 只接受同任务、15 分钟内的结果，成功后清除传递数据。若两端压力均过高，普通采集排队。检查 `journalctl -u investment-worker` 中的 claim 记录及最终任务状态，不能只看心跳。
+### Read routing
 
-滚动更新前先确认两个队列无排队或执行中的任务。先更新服务器 2 再更新服务器 1，每次都检查健康和任务记录。回退前等交接完成，再逐台切回上一版本。紧急停用动态分配时，在两台工作进程的 systemd 覆盖配置中设置 `INV_DYNAMIC_TASKS=0`，按同样顺序重新加载和重启 worker。
+The `zh-app-balance@NODE.service` instance checks both endpoints and host metrics about every ten seconds. Nginx can route allowlisted GET requests to the peer and fall back locally once. Login and approval requests stay on their receiving node and are never replayed.
 
-### 两个入口的只读请求
+Deploy `ops/cluster` separately under `/opt/zh-app-balance/releases`. Verify both HTTPS templates and backends and run `bash install.sh NODE` on one host at a time. The installer tests alternating routes and an unreachable peer on loopback under an unprivileged account before it checks and reloads Nginx.
 
-两台的 `zh-app-balance@节点号.service` 每 10 秒左右核验两个应用的实际访问状态和主机指标。Nginx 只对清单内的 GET 分流，一次跨机失败可回到本机。登录、审批等写请求不转发或重放。两台分别查看 `/run/zh-app-balance/state.json` 和 `/var/log/nginx/zh-investment-timing.log`。分流值 0 到 4 各对应约四分之一的增量。停用控制服务会移除临时标记，入口改回本地处理。任务调度开关与入口相互独立。
+## Source, updates and migrations
 
-控制服务与路由脚本在开发项目的 `ops/cluster`，单独发布到 `/opt/zh-app-balance/releases` 下的新目录。确认两台现有 HTTPS 模板与两个后端均可用，再逐台运行该目录的 `bash install.sh 节点号`。安装器以非特权账户在回环地址测试两个域名交替转发和目标断连，再检查配置并重载。不要同时重新生成两台的入口。
+The project root contains Python modules, `static/`, `data/`, `tests/` and `ops/`. Production uses `/opt/investment/releases/<digest>` with a `current` link. Each node reads its identity and client settings from `/etc/investment/mysql.env`. Node 2 uses a Unix socket. Node 1 verifies the MySQL CA and server identity through `investment-db-link.socket`. The remote key is restricted to the MySQL socket. Static assets use the same origin. Private pages and API responses disable caching.
 
-## 源码、更新与迁移
+Node 1 uses `/etc/investment-ssh/destination.env` and `ssh.conf`. Pin the host key, restrict the private key to the tunnel account and the client socket to the application. Before switching traffic, check each local probe and compare the MySQL instance identities. The `investment-db-link-cleanup.timer` checks each minute. At 1,000 connection directories it removes empty directories older than ten minutes from completed connections to protect the inode budget in `/run`.
 
-本机项目根目录包含后端模块、`static/`、`data/`、`tests/` 与 `ops/`。生产目录为 `/opt/investment/releases/<内容摘要>`，`current` 指向运行版本，`previous` 指向上个版本。每台服务器通过 `/etc/investment/mysql.env` 指定节点编号和私有客户端配置。服务器 2 直接使用 MySQL 的 Unix 套接字。服务器 1 通过 `investment-db-link.socket` 使用专用 SSH 通道，校验 MySQL 的 CA 和服务器身份。服务器 2 的通道公钥限定为连接 MySQL Unix 套接字的命令。网页静态资源使用本域名，私有页面和 API 禁止缓存。
-
-服务器 1 的 SSH 通道单元使用 `/etc/investment-ssh/destination.env` 和 `ssh.conf`。保持主机指纹固定、私钥仅通道账号可读、客户端套接字仅 Investment 服务可读写。发行包部署后，在切 HTTPS 入口前分别核对本机健康检查和两端看到的 MySQL 实例标识。
-
-两台服务器的 `investment-db-link-cleanup.timer` 每分钟检查一次运行目录。旧版 systemd 累积到 1,000 个数据库连接目录时，清理已结束、超过 10 分钟的空目录，防止 `/run` 的文件条目耗尽。
-
-从项目根目录执行测试后发布，SSH 必须通过本机已核对的主机密钥校验。
+Run these commands at the repository root using verified SSH host keys.
 
 ```sh
 python3 -m unittest discover -s tests -q
@@ -54,28 +50,28 @@ python3 ops/deploy.py "$INV_SERVER_2" --identity "$INV_SSH_IDENTITY"
 python3 ops/deploy.py "$INV_SERVER_1" --socket "$INV_SSH_SOCKET"
 ```
 
-发行包按白名单构建，不包含本机凭据、浏览器状态、截图、临时数据库或虚拟环境。安装器验证依赖散列和数据库版本，然后原子切换目录并重启 Python 请求处理和研究进程。WAR 改变时逐台重启共享 Tomcat，复核同机其他应用后再操作下一台。只使用包含共享 Tomcat 配置的版本回滚。它会检验回环健康接口，健康检查失败且有上一版时切回。发布和版本回滚沿用在用数据库。数据库备份通过独立命令按需执行。生产库结构版本记录在 `investment_schema`。未来若更改表结构，发布版本须增加迁移，并提前验证旧代码的读写兼容性。
+The release allowlist excludes credentials, browser state, screenshots, temporary databases and virtual environments. The installer verifies dependency hashes and schema compatibility, atomically changes the active link and restarts the request and research processes. A changed WAR also restarts shared Tomcat. Check other applications on that node before proceeding. Record schema changes in `investment_schema`, include migrations and verify compatibility with the previous code.
 
-## 健康检查与证书
+## Health and certificates
 
-分别在两台主机检查本机应用、后台工作进程及定时器。健康探针每五分钟核验数据库版本及工作进程心跳，外网无法读取管理探针。检查 `last_auto` 中的状态、进度、尝试次数和最近可用结果时间。任务失败写入错误日志，存在资料缺口的部分结果写入警告日志，均保留网页访问。证券目录直连不可用时会保留资料缺口标记。备用目录的来源时间见 `data/decision_universe.json`，不要用下载当天替代来源的更新日期。
+A private probe checks schema version and worker heartbeats every five minutes. Inspect progress, attempts and data availability in `last_auto`. Run the following on each host.
 
 ```sh
-# 服务器 1 用 881，服务器 2 用 882
-curl --fail -H 'Host: investment.zhongjiehuang.com' "http://127.0.0.1:${PORT:?选择本机端口}/healthz"
+# Use 881 on node 1 and 882 on node 2.
+curl --fail -H 'Host: investment.zhongjiehuang.com' "http://127.0.0.1:${PORT:?set the local connector port}/healthz"
 sudo systemctl start investment-health.service
 systemctl is-active tomcat investment-wsgi.socket investment-wsgi investment-worker
 systemctl list-timers 'investment-*'
 sudo journalctl -u investment-wsgi -u investment-worker -u investment-health --since today
 ```
 
-两端使用各自已有的 Certbot 账户和定时器。仅在修改本域名代理配置时，用 `ops/nginx.py primary --https` 或 `ops/nginx.py edge --https` 在对应主机以 root 运行。两个 HTTPS 虚拟主机均连接本机 Tomcat。业务配置位于 `/etc/nginx/investment/site.conf`，部署使用 `nginx -t` 和 graceful reload。项目初始化时在共享主配置的 http 块中增加了一条 Investment include，修改前的主配置保存在本机 root 专用目录 `/var/backups/investment-nginx/`。
+Each node uses its own Certbot account and timer. When changing this host's proxy configuration, use `ops/nginx.py primary --https` or `ops/nginx.py edge --https` as root on the corresponding host. Both sites connect to local Tomcat.
 
 ```sh
 sudo certbot renew --cert-name investment.zhongjiehuang.com --dry-run --no-random-sleep-on-renew
 ```
 
-从外部用各自 IP 固定解析检查两个入口，TLS 验证保持开启。匿名访问 `/` 返回登录界面，访问 `/api/state` 返回 401。
+Verify each HTTPS address with certificate checking enabled. The root should show the sign-in page and anonymous access to `/api/state` should return 401.
 
 ```sh
 for ip in 8.211.120.109 13.42.147.134; do
@@ -83,57 +79,29 @@ for ip in 8.211.120.109 13.42.147.134; do
 done
 ```
 
-## 备份、恢复与回滚
+## Recovery and retention
 
-备份和异机副本按需运行。AWS 从 MySQL 一致性快照导出 SQLite 格式副本，核验完整性、外键和记录计数后更新 `/var/backups/investment/latest.sqlite`。备份使用仅含表结构的模板 `/var/lib/investment/backup-schema.sqlite`。
+The owner manages recovery copies on a local device through OneDrive. Production nodes retain no database dumps, replica archives, superseded configurations or previous application releases. A schema template is part of the runtime. Keep it with the active database settings.
 
-在 AWS 手动备份并核验。需要异机副本时，在阿里云手动拉取。
+A failed release health check switches back while the previous application is still available. After a successful switch the installer retires the replaced version. To revert later, deploy the required compatible revision from source. Freeze pending approvals before reverting across a strategy change and review them again afterwards.
 
-```sh
-# AWS
-sudo systemctl start investment-backup.service
-sudo python3 /opt/investment/current/manage.py verify /var/backups/investment/latest.sqlite
+Restore data in an isolated environment. Check schema version, counts, foreign keys, research snapshots, tasks, simulated positions and access before switching over. Stop writers for the cutover. A restored database can include past sessions. Reset credentials to revoke them when necessary.
 
-# 阿里云
-sudo systemctl start investment-replica.service
-sudo sha256sum /var/backups/investment-replica/latest.sqlite
-```
+## Workspace and investment assumptions
 
-恢复演练使用新文件，工具会拒绝覆盖存在的目标。在取得备份的 AWS 主机或相同版本的恢复环境中运行，下面以本机最近一次备份为例。异机副本可作为同一条 restore 命令的第一个参数。
+Overview shows cash, risks, decisions, benchmarks, data timestamps and job heartbeats. Cognition connects disclosures, inventory turnover, research and development intensity and relative returns to hypotheses, counterevidence and the next check. Evidence distinguishes the reporting period, first publication and actual retrieval time. Decision supports candidate review, frozen assumptions, approval, Apple research and valuation snapshots. Learning tracks errors, counterexamples, withdrawals and isolated experiments. Validation compares historical holdouts with the prospective ledger and identifies gaps.
 
-```sh
-sudo -i
-drill_dir=$(mktemp -d /var/tmp/investment-restore-XXXXXXXX)
-python3 /opt/investment/current/manage.py restore /var/backups/investment/latest.sqlite "$drill_dir/restored.sqlite"
-python3 /opt/investment/current/manage.py verify "$drill_dir/restored.sqlite"
-```
+Only a valid, human-approved system proposal can submit simulated orders. Historical records remain traceable. Limits are 70% total exposure, 20% per name and 35% per two-digit SIC sector. Positions are unleveraged. USD cash earns no interest. Equity and SPY comparisons use split-adjusted price returns excluding dividends, tax and currency conversion. Simulated fills require the next common trading day's opening data. Each order costs USD 0.50 plus one basis point and five basis points of one-way slippage. Missing prices or risk limits can halt execution. Historical replay uses an isolated ledger.
 
-恢复生产时，将验证过的备份导入同一 MySQL 实例中的新数据库，核对数据、外键和结构版本。暂停网页与后台服务，保留切换前的备份及客户端配置，再更新两个服务共用的数据库配置并重新启动。用回环健康探针和两个 HTTPS 入口验证恢复结果。
+Valuation scenarios model long-term cash flow. Trading probability concerns outperformance of SPY by more than 13 basis points over the next 63 common trading days. Growth, profit, valuation score, probability and intended exposure remain separate. Use only information available at each calibration, validation and monitoring date. Inadequate coverage, drift or stale evidence can trigger withdrawal.
 
-恢复成功后检查私人登录、研究快照、任务和组合。旧备份包含当时的账户状态。如需撤销备份时的会话或重新初始化账户，使用 `investment-admin passwd`。运行中的任务会由新工作进程领取，已执行的持久化结果按事务提交。未完成委托重新检查下一可用交易日和资金。
+The shadow experiment uses eight completed periods. At least six errors in the same direction and a 25-basis-point threshold can support a proposed valuation adjustment capped at five percentage points either way. Freeze the reference method, flat-to-SPY baseline and strongest comparable fixed method, then compare over eight future periods. Abstain when training or controls are insufficient. Scheduled research runs after 16:40 Eastern on weekdays within daily UTC budgets. Inspect partial completion when sources fail. Frozen material remains readable. Prices cover completed sessions.
 
-只回滚应用版本时，在 AWS 执行以下命令。回滚使用当前安装器验证目标版本与在用数据库的兼容性。若将来数据库格式发生不兼容的变更，应先完成数据迁移。
+The optional language model drafts research only. On AWS use a restricted editor for root-only `/etc/investment/model.env` with `INV_MODEL_KEY` and `INV_MODEL_NAME`. Restart the web and worker services and set the daily limit in the workspace. Upstream requests use approved HTTPS sources. The interface reports session expiry and the HTTPS node.
 
-```sh
-sudo /bin/bash /opt/investment/current/ops/rollback
-readlink -f /opt/investment/current
-# 服务器 1 用 881，服务器 2 用 882
-curl --fail -H 'Host: investment.zhongjiehuang.com' "http://127.0.0.1:${PORT:?选择本机端口}/healthz"
-```
+## Independent verification and cleanup
 
-## 工作区和投资口径
-
-登录后的五个入口共用 AWS 的研究资料与模拟策略账本。总览显示现金、风险、决策、基准、资料时间和任务心跳。认知页将当前经营披露、年度存货周转、研发费用率及相对价格变化连接到假设、反证与下一次核验。证据详情区分原件期间、首次公开时间和实际取得时间，年度资料旁列出较新的已核验披露。决策页支持核对候选、冻结假设和审批，另可展开 Apple 研究、情景估值及快照。学习页记录到期误差、反例、撤回和隔离方法竞争。验证页可切换历史留出与生产前瞻账本，逐日读数和缺口随队列更新。
-
-只有人工批准的有效系统方案才能提交模拟委托。旧手动账户、历史委托、快照与结算可追溯。策略总仓位上限 70%，单名 20%，两位 SIC 行业 35%，无杠杆。组合现金零息、美元计价，证券与 SPY 均用拆股可比的价格回报，排除股息、税和换汇。模拟执行按下一共同交易日的开盘资料逐项核验，每单固定费用 0.50 美元、金额的 1 个基点及单向滑点 5 个基点。严格缺价或风险条件触发暂停。历史回放使用隔离账户及预定执行规则，生产成交另需人工审批。
-
-估值情景用于长期现金流。交易概率的对象是未来 63 个共同交易日相对 SPY 的价格超额超过 13 个基点。增长、利润、估值分数、概率和策划仓位分别保存。到期经营结果按原指标验证。校准训练、随后验证和上线后的持续监控分别使用截至当时可见的资料，覆盖不足、漂移或资料过期可撤回。候选方法在独立于资金账本的影子环境内比较。系统从最近八个完整期间的已到期误差学习方向和幅度。至少六期同向，达到 25 基点时，可提出一条有界的估值偏差修正式，最大调整为正负五个百分点。同时锁定参照方法、SPY 持平基线及训练时表现最好的可比固定方法。未来八期逐期比较，漂移后可撤回。训练和对照未达门槛时保留弃答。自动研究按工作日美东 16:40 后的计划和 UTC 每日预算运行。来源失败时查任务的部分完成原因，可读已冻结资料。行情为已完成的交易日，未订阅交易所实时报价。
-
-可选语言模型只整理研究草稿。在 AWS 通过受限编辑器设置仅 root 可读的 /etc/investment/model.env（INV_MODEL_KEY、INV_MODEL_NAME），重启本项目 web、worker 并在工作区配置每日调用限额。上游资料只从指定 HTTPS 来源读取。右上角显示数据库中的会话到期时间与实际 HTTPS 入口编号。
-
-## 独立复核与清理
-
-在项目根目录用下列命令复算原有留出、新增留出、正反例和完整的独立基准账本。登记时间、样本成员、历史公司行动和数据缺口见 [历史留出档案](archives/holdout_2025/README.md)。旧财务资料、审计及决策文本保留当时的内部规则标识。
+See the [historical holdout archive](archives/holdout_2025/README.md) for registration dates, membership, corporate actions and missing data. Historical financial, audit and decision text retains original rule identifiers. From the repository root, run the independent checks.
 
 ```sh
 python3 -B -m unittest discover -s tests -q
@@ -144,9 +112,7 @@ python3 -B verification/operations/independent.py
 python3 -B verification/operations/method_experiment.py
 ```
 
-回滚会冻结待复核的策略审批，恢复与其兼容的发行包时重新核对。恢复演练在独立的备份副本上检查旧版、新版以及审批保护。逐入口网页核验使用 [真实浏览器检查](verification/browser_workbench.py)，凭据通过隐藏输入读取。原始经营证据、预测、研究快照、审批、委托与学习记录保存在数据库和必要备份中。
-
-完成恢复演练后，在 AWS 上先执行下列首项预览待退役的本项目源代码目录，第二项将其归档至 /var/backups/investment-retired，逐文件验证并移除旧部署目录。current、previous 和数据库继续保留。
+Use the [browser checks](verification/browser_workbench.py) to verify each endpoint. Preview inactive releases first. Applying the command removes verified inactive code directories without archiving them. It preserves the active directory and database.
 
 ```sh
 sudo /opt/investment/current/ops/prune-releases

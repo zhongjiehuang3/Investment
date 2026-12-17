@@ -26,6 +26,8 @@ STATIC = st.ROOT / "static"
 ASSETS = {
     "style.css",
     "app.js",
+    "language.js",
+    "research-text.js",
     "research.js",
     "research.css",
     "workbench.js",
@@ -106,7 +108,7 @@ def login(env, data):
     name = st.text_field(data.get("username"), "账户", 254)
     secret = data.get("password")
     if not isinstance(secret, str) or not 1 <= len(secret) <= 512:
-        raise HttpError(401, "账户或密码有误")
+        raise HttpError(401, "Incorrect username or password")
     now = time.time()
     # Account-independent buckets limit guesses, including unknown usernames.
     bucket = hashlib.sha256(env.get("HTTP_X_REAL_IP", env.get("REMOTE_ADDR", "local")).encode()).hexdigest()
@@ -114,7 +116,7 @@ def login(env, data):
         for key, limit in ((bucket, 10), ("all", 40)):
             r = db.execute("SELECT * FROM failures WHERE bucket=?", (key,)).fetchone()
             if r and r["since"] + 900 > now and r["count"] >= limit:
-                raise HttpError(429, "登录尝试过多，请稍后重试")
+                raise HttpError(429, "Too many sign-in attempts. Please try again later.")
         u = db.execute("SELECT * FROM users WHERE username=?", (name,)).fetchone()
         good = secrets.compare_digest(
             derive(secret, u["salt"] if u else "00" * 18), u["hash"] if u else "00" * 32
@@ -134,7 +136,7 @@ def login(env, data):
                 "INSERT INTO failures VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET count=failures.count+1",
                 (key, now),
             )
-    raise HttpError(401, "账户或密码有误")
+    raise HttpError(401, "Incorrect username or password")
 
 
 def state(db):
@@ -300,7 +302,7 @@ def mutate(db, path, data, username=None):
         try:
             return workbench.public_record(strategy.review(db, approval[1], approval[2], data, username))
         except KeyError:
-            raise HttpError(404, "没有这份决策") from None
+            raise HttpError(404, "Decision not found") from None
         except strategy.Conflict as exc:
             raise HttpError(409, str(exc)) from None
     if path == "/api/valuation" or path == "/api/snapshots":
@@ -342,7 +344,7 @@ def mutate(db, path, data, username=None):
             else "jobs"
         )
         if not db.execute(f"SELECT 1 FROM {table} WHERE id=?", (cancel[1],)).fetchone():
-            raise HttpError(404, "找不到任务")
+            raise HttpError(404, "Task not found")
         db.execute(
             f"UPDATE {table} SET status='cancelled',message='用户已取消',lease=NULL,lease_until=NULL,updated_at=? WHERE id=? AND status IN ('queued','running')",
             (st.utc(), cancel[1]),
@@ -373,16 +375,16 @@ def mutate(db, path, data, username=None):
         raise HttpError(410, "人工账本已归档。新模拟委托须从系统决策提交审批。")
     if path == "/api/backtest":
         return portfolio.backtest(db, data)
-    raise HttpError(404, "没有这个接口")
+    raise HttpError(404, "API endpoint not found")
 
 
 def parse_body(env):
     if env.get("CONTENT_TYPE", "").split(";")[0].strip() != "application/json":
-        raise HttpError(415, "仅接受 JSON 请求")
+        raise HttpError(415, "Only JSON requests are supported")
     try:
         size = int(env.get("CONTENT_LENGTH") or 0)
         if not 0 <= size <= 73000:
-            raise HttpError(413, "请求超出大小限制")
+            raise HttpError(413, "Request too large")
 
         def invalid_float(x):
             raise ValueError(x)
@@ -392,18 +394,18 @@ def parse_body(env):
             raise ValueError("object")
         return value
     except (ValueError, UnicodeError, RecursionError):
-        raise HttpError(400, "JSON 格式无效")
+        raise HttpError(400, "Invalid JSON")
 
 
 def dispatch(env):
     path, method = env["PATH_INFO"], env["REQUEST_METHOD"]
     hdr = []
     if method not in ("GET", "HEAD", "POST"):
-        raise HttpError(405, "请求方法无效")
+        raise HttpError(405, "Invalid request method")
     if method in ("GET", "HEAD") and (path == "/" or path.startswith("/static/")):
         asset = "index.html" if path == "/" else path.removeprefix("/static/")
         if path != "/" and asset not in ASSETS or not (STATIC / asset).is_file():
-            raise HttpError(404, "找不到文件")
+            raise HttpError(404, "File not found")
         mime = {"js": "text/javascript", "css": "text/css", "html": "text/html", "svg": "image/svg+xml"}[
             asset.rsplit(".", 1)[-1]
         ]
@@ -421,7 +423,7 @@ def dispatch(env):
         return {"ok": version == 1, "schema": version, "worker_heartbeat": last,
                 "last_auto": dict(task) if task else None}, None, hdr
     if not path.startswith("/api/"):
-        raise HttpError(404, "找不到页面")
+        raise HttpError(404, "Page not found")
     if method == "POST":
         origin = env.get("HTTP_ORIGIN")
         if origin and (
@@ -429,7 +431,7 @@ def dispatch(env):
             or urlsplit(origin).scheme
             not in (("http", "https") if os.environ.get("INV_DEV") == "1" else ("https",))
         ):
-            raise HttpError(403, "请求来源无效")
+            raise HttpError(403, "Invalid request origin")
         data = parse_body(env)
         if path == "/api/login":
             response, hdr = login(env, data)
@@ -440,10 +442,10 @@ def dispatch(env):
             data = session_info(user["username"], user["csrf"], user["expires"]) if user else session_info()
             return data, None, hdr
         if not user:
-            raise HttpError(401, "请登录私人研究工作区")
+            raise HttpError(401, "Sign in to your private research workspace")
         if method == "POST":
             if not hmac.compare_digest(env.get("HTTP_X_CSRF_TOKEN", ""), user["csrf"]):
-                raise HttpError(403, "会话验证失效，请刷新页面")
+                raise HttpError(403, "Session verification expired. Reload the page.")
             if path == "/api/logout":
                 db.execute("DELETE FROM sessions WHERE token=?", (user["token"],))
                 return session_info(), None, [("Set-Cookie", cookie("", 0))]
@@ -455,7 +457,7 @@ def dispatch(env):
             try:
                 return workbench.curve(db, series[1]), None, hdr
             except KeyError:
-                raise HttpError(404, "没有这组净值记录") from None
+                raise HttpError(404, "Equity series not found") from None
         if path == "/api/opportunities":
             return strategy.opportunities(db), None, hdr
         if path == "/api/decisions":
@@ -465,14 +467,14 @@ def dispatch(env):
             try:
                 return workbench.public_record(strategy.view(db, archived[1])), None, hdr
             except KeyError:
-                raise HttpError(404, "没有这份决策") from None
+                raise HttpError(404, "Decision not found") from None
         if path == "/api/state":
             return state(db), None, hdr
         view = re.fullmatch(r"/api/snapshots/([0-9a-f]{24})/observations", path)
         if view:
             r = db.execute("SELECT title,payload,created_at FROM snapshots WHERE id=?", (view[1],)).fetchone()
             if not r:
-                raise HttpError(404, "快照不存在")
+                raise HttpError(404, "Snapshot not found")
             current = st.company(db)
             rows = portfolio.observations(st.load(r["payload"]), current, r["created_at"])
             return {"snapshot_title": r["title"], "as_of": current["retrieved_at"], "rows": rows}, None, hdr
@@ -480,13 +482,13 @@ def dispatch(env):
         if match:
             r = db.execute("SELECT * FROM snapshots WHERE id=?", (match[1],)).fetchone()
             if not r:
-                raise HttpError(404, "快照不存在")
+                raise HttpError(404, "Snapshot not found")
             return (
                 {**st.load(r["payload"]), **{k: r[k] for k in ("id", "title", "created_at", "price")}},
                 None,
                 hdr,
             )
-        raise HttpError(404, "没有这个接口")
+        raise HttpError(404, "API endpoint not found")
 
 
 def application(env, respond):
@@ -498,7 +500,7 @@ def application(env, respond):
         value, mime, hdr = {"error": str(e.message if isinstance(e, HttpError) else e)}, None, []
     except Exception as e:
         print("Investment request failure:", type(e).__name__, file=sys.stderr, flush=True)
-        status, value, mime, hdr = 500, {"error": "请求暂时失败，现有研究记录已保留"}, None, []
+        status, value, mime, hdr = 500, {"error": "The request failed. Your research records are safe."}, None, []
     body = value if mime else st.dump(value).encode()
     headers = [
         ("Content-Type", mime or "application/json; charset=utf-8"),
