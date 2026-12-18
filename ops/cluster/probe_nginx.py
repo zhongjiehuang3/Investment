@@ -1,4 +1,5 @@
 """Exercise both proxy paths in an isolated, loopback-only Nginx process."""
+
 import http.client
 import json
 import os
@@ -21,7 +22,7 @@ def run(node, down, folder):
     base = Path(folder)
     slot, port = loopback()
     dead, closed = loopback()  # reserved, never listening
-    peer = routes.HOSTS[3-node]
+    peer = routes.HOSTS[3 - node]
     listeners = []
     for app in ("investment", "ternvane"):
         generated = routes.build(app, node)
@@ -29,11 +30,13 @@ def run(node, down, folder):
         server = server.replace("include /opt/ternvane-index/current/*.inc;", "")
         if down:
             server = server.replace("https://" + peer + ";", f"https://127.0.0.1:{closed};")
-        choose = generated["choose"].replace("/run/zh-app-balance/",str(base) + "/")
-        for bucket in range(1,5):
+        choose = generated["choose"].replace("/run/zh-app-balance/", str(base) + "/")
+        for bucket in range(1, 5):
             (base / f"{app}-{bucket}").touch()
             (base / f"overview-{bucket}").touch()
-        listeners.append(generated["http"] + f"""
+        listeners.append(
+            generated["http"]
+            + f"""
 server {{
     listen 127.0.0.1:{port};
     server_name {app}.zhongjiehuang.com;
@@ -43,8 +46,10 @@ server {{
         return 204;
     }}
 }}
-""")
-    config = """
+"""
+        )
+    config = (
+        """
 daemon off;
 master_process off;
 pid nginx.pid;
@@ -57,40 +62,46 @@ http {
     fastcgi_temp_path fast;
     scgi_temp_path scgi;
     uwsgi_temp_path uwsgi;
-""" + "".join(listeners) + "}\n"
+"""
+        + "".join(listeners)
+        + "}\n"
+    )
     (base / "nginx.conf").write_text(config)
     slot.close()
-    p = subprocess.Popen(["/usr/sbin/nginx", "-p", str(base)+"/", "-c", "nginx.conf"],cwd=base)
+    p = subprocess.Popen(["/usr/sbin/nginx", "-p", str(base) + "/", "-c", "nginx.conf"], cwd=base)
     try:
         for _ in range(60):
             if p.poll() is not None:
                 raise RuntimeError("Test Nginx could not start")
-            if (base / "nginx.pid").exists(): break
-            time.sleep(.04)
+            if (base / "nginx.pid").exists():
+                break
+            time.sleep(0.04)
         results = []
         for j in range(2 if down else 4):
-            for app, path in (("investment","/api/session"),("ternvane","/api/overview")):
-                def request(method,headers):
-                    c = http.client.HTTPConnection("127.0.0.1",port,timeout=15)
+            for app, path in (("investment", "/api/session"), ("ternvane", "/api/overview")):
+
+                def request(method, headers):
+                    c = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
                     try:
-                        c.request(method,path,headers={"Host":app+".zhongjiehuang.com",**headers})
+                        c.request(method, path, headers={"Host": app + ".zhongjiehuang.com", **headers})
                         response = c.getresponse()
                         return response.status, response.getheader("X-Investment-App-Node"), response.read()
                     finally:
                         c.close()
-                status, served, raw = request("GET",{})
-                results.append((app[0],status,served))
-                if status==200:
+
+                status, served, raw = request("GET", {})
+                results.append((app[0], status, served))
+                if status == 200:
                     data = json.loads(raw)
-                    if app=="investment":
-                        assert data["authenticated"] is False and served==str(node if down else 3-node)
+                    if app == "investment":
+                        assert data["authenticated"] is False and served == str(node if down else 3 - node)
                     else:
                         assert "available" in data
-                if j==0:
-                    assert request("GET",{"X-ZH-Hop":"1"})[0] == 204
-                    assert request("POST",{})[0] == 204
+                if j == 0:
+                    assert request("GET", {"X-ZH-Hop": "1"})[0] == 204
+                    assert request("POST", {})[0] == 204
         print("simulated outage" if down else "two live upstreams", results, flush=True)
-        assert all(r[1]==200 for r in results)
+        assert all(r[1] == 200 for r in results)
     finally:
         if p.poll() is None:
             p.terminate()
@@ -101,15 +112,15 @@ http {
                 print(line.split(", client:")[0])
 
 
-if __name__=="__main__":
-    if os.geteuid()==0:
+if __name__ == "__main__":
+    if os.geteuid() == 0:
         raise SystemExit("Run as an unprivileged user")
-    failed=False
-    for down in (False,True):
+    failed = False
+    for down in (False, True):
         with tempfile.TemporaryDirectory() as folder:
             try:
-                run(int(sys.argv[1]),down,folder)
+                run(int(sys.argv[1]), down, folder)
             except AssertionError:
-                failed=True
+                failed = True
     if failed:
         raise SystemExit(1)

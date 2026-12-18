@@ -48,9 +48,7 @@ def manifest(path):
             records = Counter()
             for row in db.execute("SELECT * FROM " + table):
                 digest = hashlib.sha256(
-                    json.dumps(
-                        row, default=blob, ensure_ascii=False, separators=(",", ":")
-                    ).encode()
+                    json.dumps(row, default=blob, ensure_ascii=False, separators=(",", ":")).encode()
                 ).hexdigest()
                 records[digest] += 1
             groups[table] = dict(records)

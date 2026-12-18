@@ -31,8 +31,7 @@ class Routing(unittest.TestCase):
                 for i in range(10, 90, 5):
                     for j in range(10, 90, 5):
                         self.assertFalse(
-                            balance.buckets(app, 1, i, j, True, True)
-                            and balance.buckets(app, 2, j, i, True, True)
+                            balance.buckets(app, 1, i, j, True, True) and balance.buckets(app, 2, j, i, True, True)
                         )
 
     def test_marker_changes(self):

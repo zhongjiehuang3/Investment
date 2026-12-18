@@ -4,6 +4,20 @@
 
 2 December 2026, London. The production simulation held USD 100,000 in cash with trading paused. Prospective results were incomplete. This dated record describes the original deployment. See [current operations](../OPERATIONS.md) for the live MySQL architecture and retention policy.
 
+## Local verification
+
+Follow the [development instructions](../README.md#development) to isolate the test database. Run these commands from the repository root to check the simulated workflows, routing, interface language and frozen replay.
+
+```sh
+python3 -m pip install --require-hashes -r requirements.txt
+python3 -B -m unittest discover -s tests -q
+python3 -B -m unittest discover -s ops/cluster
+node --test tests/language.test.mjs
+python3 -B -m strategy_replay --verify
+```
+
+The historical results below apply to the recorded deployment and sample. See the [operations guide](../OPERATIONS.md) for the current setup.
+
 ## From sources to the next decision
 
 | Stage | Action | Verification boundary |

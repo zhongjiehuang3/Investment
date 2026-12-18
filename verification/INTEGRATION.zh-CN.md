@@ -4,6 +4,20 @@
 
 2026 年 12 月 2 日，伦敦时间。生产账户暂缓交易，持有 100,000 美元模拟现金。生产还没有完整的前瞻交易日、已到期的影子案例或经过校准的交易概率。长期风险调整后超额收益有待验证。[双入口认证读数](production.json)
 
+## 本地复核
+
+在隔离环境中按 [开发说明](../README.zh-CN.md#开发) 准备依赖和测试库。在仓库根目录运行以下命令，分别检查模拟业务流程、路由、界面语言和冻结数据回放。
+
+```sh
+python3 -m pip install --require-hashes -r requirements.txt
+python3 -B -m unittest discover -s tests -q
+python3 -B -m unittest discover -s ops/cluster
+node --test tests/language.test.mjs
+python3 -B -m strategy_replay --verify
+```
+
+下文保留原核验日期、部署方式和样本范围。当前运行要求见 [运维手册](../OPERATIONS.zh-CN.md)。
+
 ## 从资料到下一次决策
 
 | 环节 | 现在实际执行的动作 | 可检查的边界 |

@@ -27,11 +27,7 @@ def assess(data, node, now):
         raise ValueError("bad metrics")
     load = min(100, 100 * cpu["load1"] / max(cpu["cores"], 1))
     pressure = float(svc.get("pressure", {}).get("some") or 0)
-    if (
-        available < 180
-        or pressure >= 10
-        or svc.get("assessment", {}).get("state") == "critical"
-    ):
+    if available < 180 or pressure >= 10 or svc.get("assessment", {}).get("state") == "critical":
         return 100
     return round(0.4 * usage + 0.2 * load + 0.4 * memory + min(25, 2 * pressure), 2)
 
@@ -47,9 +43,7 @@ def fetch(host, address, path):
         with socket.create_connection((address, 443), timeout=2) as plain:
             client.sock = TLS.wrap_socket(plain, server_hostname=host)
             client.sock.settimeout(3)
-            client.request(
-                "GET", path, headers={"X-ZH-Hop": "probe", "Connection": "close"}
-            )
+            client.request("GET", path, headers={"X-ZH-Hop": "probe", "Connection": "close"})
             with client.getresponse() as response:
                 if response.status != 200:
                     raise ValueError("health response failed")
@@ -64,11 +58,7 @@ def healthy(app, n, local):
         data = fetch("investment.zhongjiehuang.com", address, "/api/session")
         return data.get("authenticated") is False and "server_time" in data
     data = fetch("ternvane.zhongjiehuang.com", address, "/api/health")
-    return (
-        data.get("status") == "ok"
-        and str(data.get("node")) == str(n)
-        and data.get("database") == "MySQL"
-    )
+    return data.get("status") == "ok" and str(data.get("node")) == str(n) and data.get("database") == "MySQL"
 
 
 def buckets(app, node, here, peer, local_ok, other_ok):
@@ -127,23 +117,13 @@ def main(node):
                 HOSTS[peer],
                 f"/api/portfolio-metrics/{peer}",
             )
-            checks = {
-                k: executor.submit(healthy, k[0], k[1], k[1] == node) for k in streak
-            }
+            checks = {k: executor.submit(healthy, k[0], k[1], k[1] == node) for k in streak}
             for n in HOSTS:
                 try:
-                    data = (
-                        json.loads(local_file.read_bytes())
-                        if n == node
-                        else remote.result()
-                    )
+                    data = json.loads(local_file.read_bytes()) if n == node else remote.result()
                     current = assess(data, n, time.time())
                     old = scores[n]
-                    scores[n] = (
-                        current
-                        if old is None or current == 100
-                        else round(0.55 * old + 0.45 * current, 2)
-                    )
+                    scores[n] = current if old is None or current == 100 else round(0.55 * old + 0.45 * current, 2)
                 except (
                     ValueError,
                     KeyError,
@@ -166,22 +146,20 @@ def main(node):
                 ):
                     ok = False
                 previous = streak[key]
-                streak[key] = (
-                    min(3, max(previous, 0) + 1)
-                    if ok
-                    else max(-3, min(0, previous) - 1)
-                )
+                streak[key] = min(3, max(previous, 0) + 1) if ok else max(-3, min(0, previous) - 1)
             flags = {}
             for app in APPS:
                 local_ok = streak[app, node] > -2
                 other_ok = streak[app, peer] >= 2
-                flags[app] = buckets(
-                    app, node, scores[node], scores[peer], local_ok, other_ok
-                )
+                flags[app] = buckets(app, node, scores[node], scores[peer], local_ok, other_ok)
                 flags[app + "-static"] = 4 if not local_ok and flags[app] == 4 else 0
             flags["overview"] = buckets(
-                "overview", node, scores[node], scores[peer],
-                streak["ternvane", node] > -2, streak["ternvane", peer] >= 2,
+                "overview",
+                node,
+                scores[node],
+                scores[peer],
+                streak["ternvane", node] > -2,
+                streak["ternvane", peer] >= 2,
             )
             # Only server 2 runs the Ternvane scheduler. This flag allows
             # external publication indexing on 1 if it has the capacity.

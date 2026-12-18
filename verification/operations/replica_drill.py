@@ -24,17 +24,9 @@ def inspect(db):
     )
     return {
         "schema": db.execute("PRAGMA user_version").fetchone()[0],
-        "policy": json.loads(
-            db.execute(
-                "SELECT value FROM meta WHERE key='deployed_paper_policy'"
-            ).fetchone()[0]
-        ),
-        "cash": json.loads(
-            db.execute("SELECT value FROM meta WHERE key='strategy_cash'").fetchone()[0]
-        ),
-        "counts": {
-            t: db.execute("SELECT COUNT(*) FROM " + t).fetchone()[0] for t in tables
-        },
+        "policy": json.loads(db.execute("SELECT value FROM meta WHERE key='deployed_paper_policy'").fetchone()[0]),
+        "cash": json.loads(db.execute("SELECT value FROM meta WHERE key='strategy_cash'").fetchone()[0]),
+        "counts": {t: db.execute("SELECT COUNT(*) FROM " + t).fetchone()[0] for t in tables},
     }
 
 
@@ -44,19 +36,13 @@ if __name__ == "__main__":
         digest = hashlib.sha256()
         for chunk in iter(lambda: stream.read(1 << 20), b""):
             digest.update(chunk)
-    with tempfile.TemporaryDirectory(
-        prefix=".investment-restore-", dir=source.parent
-    ) as scratch:
+    with tempfile.TemporaryDirectory(prefix=".investment-restore-", dir=source.parent) as scratch:
         target = Path(scratch) / "restored.sqlite"
-        with closing(
-            sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)
-        ) as original:
+        with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as original:
             expected = inspect(original)
             with closing(sqlite3.connect(target)) as restored:
                 original.backup(restored)
-        with closing(
-            sqlite3.connect(target.as_uri() + "?mode=ro", uri=True)
-        ) as restored:
+        with closing(sqlite3.connect(target.as_uri() + "?mode=ro", uri=True)) as restored:
             result = inspect(restored)
         assert expected == result
     print(

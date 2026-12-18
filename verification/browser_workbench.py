@@ -54,9 +54,7 @@ def check(account, password, output, local=None):
             assert response.status == 200
             if not local:
                 assert response.header_value("x-investment-entry") == entry
-            assert (
-                page.evaluate("async()=> (await fetch('/api/workspace')).status") == 401
-            )
+            assert page.evaluate("async()=> (await fetch('/api/workspace')).status") == 401
             # A Chinese browser locale alone must not change the default.
             page.wait_for_selector('html[lang="en-GB"]')
             page.locator('[data-cookie-choice="necessary"]').click()
@@ -81,9 +79,7 @@ def check(account, password, output, local=None):
                 }""")
 
             def fit():
-                return page.evaluate(
-                    "document.documentElement.scrollWidth <= innerWidth"
-                )
+                return page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
             def capture(label, anchor=None):
                 if anchor:
@@ -102,10 +98,7 @@ def check(account, password, output, local=None):
                 )
 
             if not local:
-                assert (
-                    page.locator("[data-entry]:visible").inner_text()
-                    == "服务器 " + entry
-                )
+                assert page.locator("[data-entry]:visible").inner_text() == "服务器 " + entry
             assert page.evaluate(
                 "async()=>document.querySelector('[data-expiry]').dateTime===(await (await fetch('/api/session')).json()).expires_at"
             )
@@ -113,18 +106,11 @@ def check(account, password, output, local=None):
             for path, name in PAGES.items():
                 page.locator(".top-nav [data-route=" + path + "]").click()
                 page.get_by_role("heading", name=name, exact=True).first.wait_for()
-                assert (
-                    page.locator(".top-nav [aria-current=page]").inner_text().strip()
-                    == name
-                )
+                assert page.locator(".top-nav [aria-current=page]").inner_text().strip() == name
                 if path == "cognition":
                     page.locator("[data-node]").first.wait_for()
                     page.locator("[data-edge]").first.click()
-                    assert (
-                        page.locator("#detail-body")
-                        .get_by_text("反证", exact=True)
-                        .count()
-                    )
+                    assert page.locator("#detail-body").get_by_text("反证", exact=True).count()
                     assert page.locator("#detail-body a[href^='https://']").count()
                     page.locator("#close-detail").click()
                     page.locator("[data-node]").last.click()
@@ -161,25 +147,14 @@ def check(account, password, output, local=None):
                     assert page.get_by_text("没有符合筛选条件的企业").count()
                     page.locator("[data-find]").fill("NVDA")
                     page.locator("button[data-act=candidate][data-id=NVDA]").click()
-                    assert (
-                        page.get_by_role("dialog")
-                        .get_by_text("失效条件", exact=True)
-                        .count()
-                    )
-                    assert (
-                        page.get_by_role("dialog").locator("a[href*='sec.gov']").count()
-                    )
+                    assert page.get_by_role("dialog").get_by_text("失效条件", exact=True).count()
+                    assert page.get_by_role("dialog").locator("a[href*='sec.gov']").count()
                     capture("evidence")
                     page.locator("#close-detail").click()
                     page.locator("[data-find]").fill("")
                 if path == "learning":
                     page.locator("button[data-act=world-example]").first.click()
-                    assert (
-                        page.get_by_role("dialog")
-                        .get_by_text("实际", exact=True)
-                        .count()
-                        >= 2
-                    )
+                    assert page.get_by_role("dialog").get_by_text("实际", exact=True).count() >= 2
                     page.locator("#close-detail").click()
                     page.get_by_text("查看已冻结的影子判断", exact=False).first.click()
                     assert page.locator("details[open]").count() >= 1
@@ -191,9 +166,7 @@ def check(account, password, output, local=None):
                     contest.click()
                 if path == "validation":
                     page.locator("[data-series] .iw-chart").wait_for()
-                    assert page.get_by_text(
-                        "这一组策略绩效无法完整核验", exact=True
-                    ).count()
+                    assert page.get_by_text("这一组策略绩效无法完整核验", exact=True).count()
                     page.locator("[data-cohort]").select_option("nov_2024")
                     page.locator("[data-series] .iw-chart").wait_for()
                     page.locator("[data-series] input[type=range]").focus()
@@ -205,11 +178,7 @@ def check(account, password, output, local=None):
                     page.locator("[data-series] input[type=range]").focus()
                     page.keyboard.press("End")
                 assert fit(), path
-                assert (
-                    not page.locator("main")
-                    .get_by_text("paper-us-", exact=False)
-                    .count()
-                )
+                assert not page.locator("main").get_by_text("paper-us-", exact=False).count()
                 capture(path)
                 visited.append(path)
             page.goto(address.rstrip("/") + "/?lang=zh#lab")
@@ -233,9 +202,7 @@ def check(account, password, output, local=None):
             assert not errors, errors
             page.locator("[data-action=logout]").click()
             page.locator("#login-form [name=username]").wait_for()
-            assert (
-                page.evaluate("async()=> (await fetch('/api/workspace')).status") == 401
-            )
+            assert page.evaluate("async()=> (await fetch('/api/workspace')).status") == 401
             result[size] = {
                 "width": width,
                 "tested_widths": [width, 320] if size == "mobile" else [width],
@@ -244,9 +211,15 @@ def check(account, password, output, local=None):
                 "session_expiry_matches_server": True,
                 "workspace_status_before_login_and_after_logout": [401, 401],
                 "checked_interactions": [
-                    "source_and_counterevidence", "unobserved_next_period", "newer_filing_sources",
-                    "company_filter", "frozen_shadow_cases", "method_generation_and_approval_boundary", "opposing_historical_examples",
-                    "cohort_switch_and_daily_values", "valuation_slider_and_old_links",
+                    "source_and_counterevidence",
+                    "unobserved_next_period",
+                    "newer_filing_sources",
+                    "company_filter",
+                    "frozen_shadow_cases",
+                    "method_generation_and_approval_boundary",
+                    "opposing_historical_examples",
+                    "cohort_switch_and_daily_values",
+                    "valuation_slider_and_old_links",
                 ],
                 "overflow": False,
                 "js_errors": errors,

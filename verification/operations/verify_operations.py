@@ -80,9 +80,7 @@ status = dict(
     replica_matches=True,
     restore=drill,
     web_and_worker_healthy=True,
-    primary_timers=ssh(
-        dest, "systemctl is-active investment-health.timer investment-backup.timer"
-    ).splitlines(),
+    primary_timers=ssh(dest, "systemctl is-active investment-health.timer investment-backup.timer").splitlines(),
     edge_services=ssh(edge, "systemctl is-active nginx investment-replica.timer").splitlines(),
 )
 print(json.dumps(status, ensure_ascii=False, indent=2))
