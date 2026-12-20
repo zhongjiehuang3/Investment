@@ -75,7 +75,11 @@ public final class InvestmentServlet extends HttpServlet {
                 writeString(output, request.getMethod());
                 writeString(output, request.getRequestURI());
                 writeString(output, request.getQueryString());
-                writeString(output, request.getRemoteAddr());
+                // The private peer field accepts an optional, non-address suffix.
+                // Deploy the compatible reader first. Never forward user-provided content.
+                String id = request.getHeader("X-Obs-Id");
+                String peer = request.getRemoteAddr();
+                writeString(output, id != null && id.matches("[a-f0-9]{32}") ? peer + "|" + id : peer);
                 writeString(output, request.getHeader("Host"));
                 writeString(output, request.getHeader("Cookie"));
                 writeString(output, request.getHeader("Origin"));

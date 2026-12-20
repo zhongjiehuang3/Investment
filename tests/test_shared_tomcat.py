@@ -40,14 +40,14 @@ os.execv(sys.executable, [sys.executable, "-I", "-B", *sys.argv[2:]])"""
                         pass_fds=(fd,), stderr=subprocess.PIPE,
                     )
                 try:
-                    def request(uri):
+                    def request(uri, peer="127.0.0.1"):
                         with socket.socket(socket.AF_UNIX) as client:
                             client.settimeout(8)
                             client.connect(path)
                             if uri is None:
                                 client.sendall(struct.pack(">I", 1000000000))
                                 return client.recv(1)
-                            fields = ["GET", uri, "", "127.0.0.1", "investment.zhongjiehuang.com",
+                            fields = ["GET", uri, "", peer, "investment.zhongjiehuang.com",
                                       "inv_session=invalid", "", "", "", "", ""]
                             client.sendall(b"".join(struct.pack(">I", len(x)) + x.encode() for x in fields))
                             with client.makefile("rb") as stream:
@@ -65,6 +65,7 @@ os.execv(sys.executable, [sys.executable, "-I", "-B", *sys.argv[2:]])"""
                                 return status, payload
 
                     self.assertEqual(request("/api/session")[0], 200)
+                    self.assertEqual(request("/api/session", "127.0.0.1|" + "a" * 32)[0], 200)
                     self.assertEqual(request(None), b"")
                     with concurrent.futures.ThreadPoolExecutor(2) as pool:
                         responses = list(pool.map(request, ["/api/session", "/api/state", "/healthz"] * 5))

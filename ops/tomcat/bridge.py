@@ -1,6 +1,9 @@
 """One Investment process, two request threads and a thread-local idle DB connection."""
 
 import io
+import json
+import re
+import time
 import os
 from pathlib import Path
 import socket
@@ -8,6 +11,47 @@ import struct
 import sys
 import threading
 from urllib.parse import unquote
+
+
+_timing = threading.local()
+
+
+def _finish(stage, start, status=0, error=""):
+    """Send only the entry ID and numeric timing over loopback, with no retry."""
+    request_id = getattr(_timing, "request_id", "")
+    if not request_id:
+        return
+    elapsed = (time.monotonic_ns() - start) / 1_000_000
+    try:
+        packet = json.dumps({"id": request_id, "span": stage, "ms": elapsed,
+                             "at": int(time.time() * 1000 - elapsed), "status": status, "error": error})
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as out:
+            out.setblocking(False)
+            out.sendto(packet.encode("ascii"), ("127.0.0.1", 19429))
+    except OSError:
+        pass
+
+
+def _time_db_queries():
+    try:
+        from pymysql.connections import Connection
+    except ImportError:
+        return
+    query = Connection.query
+
+    def timed(self, *args, **kwargs):
+        if not getattr(_timing, "request_id", ""):
+            return query(self, *args, **kwargs)
+        start = time.monotonic_ns()
+        try:
+            result = query(self, *args, **kwargs)
+        except Exception:
+            _finish("mysql", start, error="database")
+            raise
+        _finish("mysql", start)
+        return result
+
+    Connection.query = timed
 
 
 def read_bytes(source, limit=16_384):
@@ -42,7 +86,16 @@ def run(source, output, application):
     def respond(status, headers):
         response.extend((int(status.split()[0]), headers))
 
-    payload = b"".join(application(environ, respond))
+    address, _, entry = environ["REMOTE_ADDR"].partition("|")
+    environ["REMOTE_ADDR"] = address
+    _timing.request_id = entry if re.fullmatch("[a-f0-9]{32}", entry) else ""
+    start = time.monotonic_ns()
+    try:
+        payload = b"".join(application(environ, respond))
+    finally:
+        status = response[0] if response else 0
+        _finish("python", start, status, "exception" if not status else "http" if status >= 400 else "")
+        _timing.request_id = ""
     status, headers = response
     output.write(struct.pack(">II", status, len(headers)))
     for name, value in headers:
@@ -76,6 +129,7 @@ if __name__ == "__main__":
     import mysql_store
 
     mysql_store.REUSE_WEB_CONNECTION = True
+    _time_db_queries()
     if sys.argv[2:] == ["--socket"]:
         if os.getenv("LISTEN_PID") != str(os.getpid()) or os.getenv("LISTEN_FDS") != "1":
             raise SystemExit("Expected the Investment systemd socket")

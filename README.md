@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
+The [observability dashboard](https://www.zhongjiehuang.com/observability/) measures entry, Tomcat, WSGI and MySQL durations. Deploy the compatible bridge.py reader before the servlet. Only a validated gateway ID is appended to the internal peer field. The reader strips it before invoking WSGI. Timing packets contain no SQL or parameters.
+
 [Open Investment](https://investment.zhongjiehuang.com/) · [Operations](OPERATIONS.md) · [Integration checks](verification/INTEGRATION.md) · [Holdout evidence](archives/holdout_2025/README.md)
 
 Investment is a private workspace for company research, cash-flow valuation and simulated investment decisions. Review source disclosures, record assumptions and compare forecasts with subsequent results. Trading is simulated and orders require approval.

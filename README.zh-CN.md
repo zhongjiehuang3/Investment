@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
+[实时监控面板](https://www.zhongjiehuang.com/zh/observability/)记录入口、Tomcat、WSGI 和 MySQL 耗时。先部署兼容旧协议的 bridge.py 读取端，再部署 Servlet。仅在内部对端字段附加经过验证的网关标识，读取端在调用 WSGI 前将其移除。计时数据不含 SQL 及参数。
+
 [打开 Investment](https://investment.zhongjiehuang.com/) · [运维手册](OPERATIONS.zh-CN.md) · [集成核验](verification/INTEGRATION.zh-CN.md) · [历史留出档案](archives/holdout_2025/README.zh-CN.md)
 
 Investment 是私人企业研究、现金流估值和模拟投资决策工作区。可核查原始披露、记录假设，并将预测与后续实际结果比较。交易为模拟交易，提交委托前需要审批。
