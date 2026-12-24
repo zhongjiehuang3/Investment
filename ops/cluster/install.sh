@@ -11,6 +11,18 @@ exec 8>/run/lock/zh-app-balance.lock
 flock -n 8
 cd "$stage"
 test ! -e investment.before
+# Never switch to a route whose logs the running admission unit cannot open.
+cmp zh-timing.tmpfiles /etc/tmpfiles.d/zh-timing.conf
+cmp zh-timing.logrotate /etc/logrotate.d/zh-timing
+cmp zh-read-timing.conf /etc/systemd/system/application-admission.service.d/zh-read-timing.conf
+admission_pid=$(systemctl show application-admission.service -p MainPID --value)
+[[ "$admission_pid" =~ ^[1-9][0-9]*$ ]]
+timing=/var/log/nginx/zh-timing
+test -d "$timing" && test ! -L "$timing" || exit 1
+test -w "/proc/$admission_pid/root$timing" || {
+ echo "Apply the timing directory policy to application-admission.service first" >&2
+ exit 1
+}
 python3 -B -m unittest -q test_balance
 runuser -u www-data -- /usr/bin/python3 -B probe_nginx.py "$node"
 python3 -I -B routes.py "$node" "$stage"

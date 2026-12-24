@@ -33,6 +33,22 @@ The `zh-app-balance@NODE.service` instance checks both endpoints and host metric
 
 Deploy `ops/cluster` separately under `/opt/zh-app-balance/releases`. Verify both HTTPS templates and backends and run `bash install.sh NODE` on one host at a time. The installer tests alternating routes and an unreachable peer on loopback under an unprivileged account before it checks and reloads Nginx.
 
+### Timing logs and application admission
+
+Investment and Ternvane write their timing logs in `/var/log/nginx/zh-timing/`. Keep the directory itself stable. With `ProtectSystem=strict`, a writable mount on an individual file follows the old inode during rotation. The next admission check then fails to open the new log, clears its health results and returns HTTP 503.
+
+Provision the following files from `ops/cluster` as root, mode 0644, before the first installation. Keep the directory grant limited to these timing logs.
+
+| Source | Destination |
+| --- | --- |
+| `zh-timing.tmpfiles` | `/etc/tmpfiles.d/zh-timing.conf` |
+| `zh-timing.logrotate` | `/etc/logrotate.d/zh-timing` |
+| `zh-read-timing.conf` | `/etc/systemd/system/application-admission.service.d/zh-read-timing.conf` |
+
+Run `systemd-tmpfiles --create /etc/tmpfiles.d/zh-timing.conf` and `systemctl daemon-reload`. On an existing node, switch the two timing log paths in the active server includes together with the directory grant. Preserve local tracing headers. Check the candidate under admission's filesystem restrictions, then restart admission and its dependent Nginx together, one node at a time. Keep previous logs under their original rotation policy.
+
+Use `bash test_timing_rotation.sh` as root to compare both policies with disposable logs and a transient systemd unit. Verify two consecutive successful checks, fresh admission with all four local applications, working HTTPS endpoints and new timing entries before proceeding to the other node. A configuration check from an unrestricted root shell alone misses the mount restriction.
+
 ## Source, updates and migrations
 
 The project root contains Python modules, `static/`, `data/`, `tests/` and `ops/`. Production uses `/opt/investment/releases/<digest>` with a `current` link. Each node reads its identity and client settings from `/etc/investment/mysql.env`. Node 2 uses a Unix socket. Node 1 verifies the MySQL CA and server identity through `investment-db-link.socket`. The remote key is restricted to the MySQL socket. Static assets use the same origin. Private pages and API responses disable caching.

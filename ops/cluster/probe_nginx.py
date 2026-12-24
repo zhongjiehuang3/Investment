@@ -26,7 +26,7 @@ def run(node, down, folder):
     listeners = []
     for app in ("investment", "ternvane"):
         generated = routes.build(app, node)
-        server = generated["server"].replace("/var/log/nginx/", str(base) + "/")
+        server = generated["server"].replace(routes.TIMING_DIR + "/", str(base) + "/")
         server = server.replace("include /opt/ternvane-index/current/*.inc;", "")
         if down:
             server = server.replace("https://" + peer + ";", f"https://127.0.0.1:{closed};")

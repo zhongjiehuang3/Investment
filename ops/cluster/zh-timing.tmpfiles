@@ -1,0 +1,3 @@
+d /var/log/nginx/zh-timing 0750 root adm -
+f /var/log/nginx/zh-timing/zh-investment-timing.log 0640 root adm -
+f /var/log/nginx/zh-timing/zh-ternvane-timing.log 0640 root adm -

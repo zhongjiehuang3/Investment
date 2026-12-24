@@ -33,9 +33,25 @@ Servlet 通过 `/run/investment-wsgi.sock` 将单次请求交给 `investment-wsg
 
 ### 两个入口的只读请求
 
-两台的 `zh-app-balance@节点号.service` 每 10 秒左右核验两个应用的实际访问状态和主机指标。Nginx 只对清单内的 GET 分流，一次跨机失败可回到本机。登录、审批等写请求不转发或重放。两台分别查看 `/run/zh-app-balance/state.json` 和 `/var/log/nginx/zh-investment-timing.log`。分流值 0 到 4 各对应约四分之一的增量。停用控制服务会移除临时标记，入口改回本地处理。任务调度开关与入口相互独立。
+两台的 `zh-app-balance@节点号.service` 每 10 秒左右核验两个应用的实际访问状态和主机指标。Nginx 只对清单内的 GET 分流，一次跨机失败可回到本机。登录、审批等写请求不转发或重放。两台分别查看 `/run/zh-app-balance/state.json` 和 `/var/log/nginx/zh-timing/zh-investment-timing.log`。分流值 0 到 4 各对应约四分之一的增量。停用控制服务会移除临时标记，入口改回本地处理。任务调度开关与入口相互独立。
 
 控制服务与路由脚本在开发项目的 `ops/cluster`，单独发布到 `/opt/zh-app-balance/releases` 下的新目录。确认两台现有 HTTPS 模板与两个后端均可用，再逐台运行该目录的 `bash install.sh 节点号`。安装器以非特权账户在回环地址测试两个域名交替转发和目标断连，再检查配置并重载。不要同时重新生成两台的入口。
+
+### 计时日志与应用准入
+
+Investment 和 Ternvane 的计时日志放在 `/var/log/nginx/zh-timing/`。轮转时保留目录，只替换文件。启用 `ProtectSystem=strict` 后，单文件可写挂载会跟随旧文件。轮转后，准入服务校验配置时无法打开新日志，随后清空健康结果并返回 HTTP 503。
+
+首次安装前，将 `ops/cluster` 下的文件以 root 身份、0644 权限部署到以下位置。准入服务只需要这个计时日志子目录的写权限。
+
+| 源文件 | 目标路径 |
+| --- | --- |
+| `zh-timing.tmpfiles` | `/etc/tmpfiles.d/zh-timing.conf` |
+| `zh-timing.logrotate` | `/etc/logrotate.d/zh-timing` |
+| `zh-read-timing.conf` | `/etc/systemd/system/application-admission.service.d/zh-read-timing.conf` |
+
+执行 `systemd-tmpfiles --create /etc/tmpfiles.d/zh-timing.conf` 和 `systemctl daemon-reload`。升级现有节点时，同步更新两份生效的 server 配置片段中的日志路径，保留现网追踪请求头。在准入服务的文件系统限制下校验候选配置，逐台重启准入服务与依赖它的 Nginx。旧日志继续按原有规则轮转。
+
+用 root 执行 `bash test_timing_rotation.sh`，通过临时日志和临时 systemd 单元对比两种规则。检查连续两次探测成功、准入结果新鲜、本机四个应用全部通过、HTTPS 可用且新日志有写入，再操作下一台。仅在普通 root 终端校验会漏掉挂载限制。
 
 ## 源码、更新与迁移
 

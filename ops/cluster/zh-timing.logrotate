@@ -1,0 +1,16 @@
+/var/log/nginx/zh-timing/zh-investment-timing.log /var/log/nginx/zh-timing/zh-ternvane-timing.log {
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0640 root adm
+    sharedscripts
+    postrotate
+        # Reload like the main Nginx rule. USR1 can change audit log ownership.
+        if /usr/bin/systemctl is-active --quiet nginx.service; then
+            /usr/bin/systemctl reload nginx.service
+        fi
+    endscript
+}

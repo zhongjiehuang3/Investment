@@ -13,6 +13,28 @@ class Routing(unittest.TestCase):
                 self.assertIn(f"proxy_set_header Host {app}.zhongjiehuang.com;", block)
                 self.assertNotIn("19473", block)
 
+    def test_timing_logs_share_only_the_dedicated_directory(self):
+        here = pathlib.Path(__file__).resolve().parent
+        directory = "/var/log/nginx/zh-timing"
+        self.assertEqual(routes.TIMING_DIR, directory)
+        grant = (here / "zh-read-timing.conf").read_text().splitlines()
+        self.assertEqual([s for s in grant if s.startswith("ReadWritePaths=")], ["ReadWritePaths=" + directory])
+        tmpfiles = (here / "zh-timing.tmpfiles").read_text().splitlines()
+        self.assertIn(f"d {directory} 0750 root adm -", tmpfiles)
+        rule = (here / "zh-timing.logrotate").read_text()
+        files = set(rule.split("{", 1)[0].split())
+        self.assertIn("create 0640 root adm", rule)
+        self.assertIn("systemctl reload nginx.service", rule)
+        for app in routes.APPS:
+            path = f"{directory}/zh-{app}-timing.log"
+            self.assertIn(f"f {path} 0640 root adm -", tmpfiles)
+            files.remove(path)
+            for node in (1, 2):
+                server = routes.build(app, node)["server"]
+                self.assertIn(f"access_log {path} zb_{app} if=$zb_{app}_count;", server)
+                self.assertNotIn("/var/log/nginx/zh-", server.replace(directory + "/", ""))
+        self.assertFalse(files)
+
     def test_overview_prefers_its_hot_cache(self):
         self.assertEqual(balance.buckets("overview", 1, 36, 33, True, True), 0)
         self.assertGreater(balance.buckets("overview", 1, 79, 38, True, True), 0)

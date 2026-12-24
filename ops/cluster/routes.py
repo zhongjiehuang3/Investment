@@ -5,6 +5,7 @@ import sys
 
 HOSTS = {1: "8.211.120.109", 2: "13.42.147.134"}
 BASE = "/opt/zh-app-balance/current"
+TIMING_DIR = "/var/log/nginx/zh-timing"
 APPS = {
     "investment": "/etc/nginx/investment/site.conf",
     "ternvane": "/etc/portfolio-apex/ternvane-domain-https.conf",
@@ -68,7 +69,7 @@ map $uri ${p}_class {{
 log_format {p} '$msec $status $request_time ${p}_caller ${p}_route ${p}_class';
 """
     block = f"""
-    access_log /var/log/nginx/zh-{app}-timing.log {p} if=${p}_count;
+    access_log {TIMING_DIR}/zh-{app}-timing.log {p} if=${p}_count;
     location @{p}_send {{
         internal;
         recursive_error_pages on;
