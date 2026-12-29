@@ -6,10 +6,10 @@ import os
 from urllib.request import Request, build_opener, ProxyHandler
 
 node = os.environ["INV_NODE_ID"]
-if node not in ("1", "2"):
+if node not in ("1", "2", "4"):
     raise SystemExit("Unknown Investment host")
 request = Request(f"http://127.0.0.1:88{node}/healthz", headers={"Host": "investment.zhongjiehuang.com"})
-with build_opener(ProxyHandler({})).open(request, timeout=5) as response:
+with build_opener(ProxyHandler({})).open(request, timeout=20 if node == "4" else 5) as response:
     if response.headers.get("X-Investment-App-Node") != node:
         raise SystemExit("Investment health check reached the wrong host")
     health = json.load(response)

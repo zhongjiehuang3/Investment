@@ -1,4 +1,4 @@
-"""Single-writer work placement for the two Investment workers."""
+"""Single-writer work placement for Investment workers."""
 
 import datetime as dt
 import json
@@ -7,6 +7,7 @@ from pathlib import Path
 
 import storage as st
 
+WORKERS = (1, 2, 4)
 SAMPLE_TTL = 25
 HANDOFF = "dispatch:strategy:payload"
 READY = "dispatch:strategy:ready"
@@ -67,15 +68,15 @@ def placement(job, nodes, busy, at, prepared=None):
     if job["kind"] == "research" and any(m and m.get("model") for m in nodes.values()):
         candidates = {i: m for i, m in candidates.items() if m.get("model")}
         if not candidates:
-            return 2 if (nodes[2] or {}).get("model") else 1
+            return None  # Wait for a fresh, free model worker.
     scored = {i: m["score"] for i, m in candidates.items() if m["score"] is not None}
     if not scored:
-        return 2 if 2 in candidates or not candidates else 1
+        return 2 if 2 in candidates or not candidates else min(candidates)
     if min(scored.values()) >= 100:
         return None
     # Prefer the database host on a tie to avoid remote SQL. Use the idle
     # host for collection when its measured load is materially lower.
-    best = min(scored, key=lambda i: (scored[i] + (2 if i == 1 else 0), -i))
+    best = min(scored, key=lambda i: (scored[i] + (0 if i == 2 else 2), i))
     return best
 
 
@@ -90,8 +91,16 @@ def pending(db, now):
     return False
 
 
+def samples(db):
+    # Read the three heartbeats in one round trip inside the same transaction.
+    keys = tuple(f"dispatch:node:{n}" for n in WORKERS)
+    rows = db.execute("SELECT `key`, value FROM meta WHERE `key` IN (?,?,?)", keys)
+    values = {row[0]: st.load(row[1]) for row in rows}
+    return {n: values.get(key) for n, key in zip(WORKERS, keys)}
+
+
 def choose(db, now):
-    nodes = {n: st.meta(db, f"dispatch:node:{n}") for n in (1, 2)}
+    nodes = samples(db)
     prepared = st.meta(db, READY)
     rows = db.execute("""SELECT id,kind,dkey,status,available,created_at,'jobs' AS queue
                          FROM jobs WHERE status IN ('running','queued')
@@ -111,7 +120,7 @@ def choose(db, now):
                 "node",
                 target,
                 "scores",
-                [(nodes[n] or {}).get("score") for n in (1, 2)],
+                [(nodes[n] or {}).get("score") for n in WORKERS],
                 flush=True,
             )
             return r

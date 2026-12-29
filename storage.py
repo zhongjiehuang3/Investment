@@ -26,13 +26,13 @@ def path():
 
 def node_id():
     node = os.environ.get("INV_NODE_ID", "2")
-    if node not in ("1", "2"):
+    if node not in ("1", "2", "4"):
         raise RuntimeError("Invalid Investment node ID")
     return int(node)
 
 
 def heartbeat_key():
-    return "worker_heartbeat:1" if node_id() == 1 else "worker_heartbeat"
+    return f"worker_heartbeat:{node_id()}" if node_id() in (1, 4) else "worker_heartbeat"
 
 
 def utc():
@@ -246,8 +246,8 @@ def normalize_query(q):
 def assign_job(db, ident, automatic):
     # Initial affinity for legacy workers. Dynamic workers replace this in
     # the same guarded transaction that grants their lease.
-    if not automatic and node_id() == 1:
-        put(db, ident, 1)
+    if not automatic and node_id() in (1, 4):
+        put(db, ident, node_id())
 
 
 def enqueue(db, query, kind=None, auto=False):

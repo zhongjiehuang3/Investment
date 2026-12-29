@@ -112,11 +112,13 @@ def schedule(db, now):
 
 
 def owned_jobs(table):
-    return f"EXISTS (SELECT 1 FROM meta WHERE meta.`key`={table}.id AND meta.value=?) = ?"
+    # Older, unassigned rows belong to the database host. Never reset another
+    # worker's lease just because it is not owned by Server 1.
+    return f"COALESCE((SELECT meta.value FROM meta WHERE meta.`key`={table}.id), ?) = ?"
 
 
 def ownership():
-    return (st.dump(1), int(st.node_id() == 1))
+    return (st.dump(2), st.dump(st.node_id()))
 
 
 def recover_owned_jobs():
@@ -234,7 +236,7 @@ def run(j):
                         bundle = item["result"]
         if bundle is None:
             bundle = collect(j)
-        if balance.enabled() and st.node_id() == 1:
+        if balance.enabled() and st.node_id() in (1, 4):
             # Atomically pass the checked collection to the only ledger writer.
             # The second phase shares the attempt budget with the first.
             with st.session(True) as db:

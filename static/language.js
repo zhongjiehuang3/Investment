@@ -33,6 +33,7 @@ const chinese = {
   "Official XBRL package": "官方 XBRL 数据包",
   "Investment overview": "Investment 总览",
   "This response came through Alibaba Cloud": "本次响应来自阿里云入口",
+  "This response came through WeaselCloud": "本次响应来自 WeaselCloud 入口",
   "This response came through AWS": "本次响应来自 AWS 入口",
   "Server identity unconfirmed": "尚未收到有效的服务器入口标识",
   "Signed in": "已验证登录",

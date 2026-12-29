@@ -253,7 +253,7 @@ function updateConnectionDisplay() {
     const text = entry ? `${uiText("Connected to server")} ${entry}` : uiText("Connection unconfirmed");
     if (label.textContent !== text) label.textContent = text;
     label.toggleAttribute('data-connected', Boolean(entry));
-    label.title = entry === '1' ? uiText("This response came through Alibaba Cloud") : entry === '2' ? uiText("This response came through AWS") : uiText("Server identity unconfirmed");
+    label.title = entry === '1' ? uiText("This response came through Alibaba Cloud") : entry === '2' ? uiText("This response came through AWS") : entry === '4' ? uiText("This response came through WeaselCloud") : uiText("Server identity unconfirmed");
   }
   for (const label of app.querySelectorAll('[data-session-phase]')) {
     label.textContent = signedIn ? uiText("Signed in") : verified ? uiText("Signed out") : uiText("Checking session");
@@ -361,7 +361,7 @@ async function readJson(path, body) {
       throw new Error(uiText("Connection failed. Check your network and try again."));
     }
     const declaredEntry = response.headers.get('X-Investment-Entry');
-    entry = response.status < 500 && (declaredEntry === '1' || declaredEntry === '2') ? declaredEntry : '';
+    entry = response.status < 500 && (['1', '2', '4'].includes(declaredEntry)) ? declaredEntry : '';
     updateConnectionDisplay();
     let data;
     try { data = await response.json(); } catch {
