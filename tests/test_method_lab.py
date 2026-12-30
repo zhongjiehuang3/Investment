@@ -106,12 +106,8 @@ class MethodLab(unittest.TestCase):
         no.update(chain={"state": "awaiting_filing"})
         first = lab.freeze(self.db, "A", [a, no, row("MISS", None)], b, t)
         self.assertEqual(first, {"cases": 3, "predictions": 4, "missing": 8})
-        self.assertEqual(
-            lab.freeze(self.db, "repeat", [dict(a, forecast63=99)], b, t)["cases"], 0
-        )
-        self.assertEqual(
-            lab.freeze(self.db, "A", [row("OTHER", ref)], b, t)["cases"], 0
-        )
+        self.assertEqual(lab.freeze(self.db, "repeat", [dict(a, forecast63=99)], b, t)["cases"], 0)
+        self.assertEqual(lab.freeze(self.db, "A", [row("OTHER", ref)], b, t)["cases"], 0)
         rep = lab.report(self.db, t)
         self.assertEqual(rep["counts"]["cases"], 3)
         self.assertEqual(rep["counts"]["matured"], 0)
@@ -125,24 +121,17 @@ class MethodLab(unittest.TestCase):
         )
         self.assertEqual(len(rep["pending_forecasts"]), 12)
         self.assertIsNone(rep["competition"]["champion"])
-        self.assertEqual(
-            lab.report(self.db, t - dt.timedelta(seconds=1))["counts"]["cases"], 0
-        )
+        self.assertEqual(lab.report(self.db, t - dt.timedelta(seconds=1))["counts"]["cases"], 0)
         b["collected_at"] = iso(t + dt.timedelta(days=1))
         lab.freeze(self.db, "future", [row("X", day)], b, t)
         self.assertEqual(
-            self.db.execute("SELECT ref FROM method_cases WHERE symbol='X'").fetchone()[
-                0
-            ],
+            self.db.execute("SELECT ref FROM method_cases WHERE symbol='X'").fetchone()[0],
             None,
         )
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE method_views SET gross=0")
         existing = {
-            r[0]
-            for r in self.db.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
+            r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
         self.assertTrue(all(x.startswith("method_") for x in existing))
 
@@ -166,9 +155,7 @@ class MethodLab(unittest.TestCase):
         b["benchmark"] = bars(ds[1:], 108, 100)
         lab.observe(self.db, b, end)
         obs = next(
-            x
-            for x in lab.report(self.db, end)["attributions"]
-            if x["method_id"] == lab.BASE
+            x for x in lab.report(self.db, end)["attributions"] if x["method_id"] == lab.BASE
         )
         self.assertEqual((obs["entry"], obs["exit"]), (ds[2], ds[65]))
         self.assertAlmostEqual(obs["actual_excess"], 0.12)
@@ -201,9 +188,7 @@ class MethodLab(unittest.TestCase):
                 ),
             ),
         )
-        self.assertEqual(
-            lab.report(self.db, end)["attributions"][0]["operating_status"], "pending"
-        )
+        self.assertEqual(lab.report(self.db, end)["attributions"][0]["operating_status"], "pending")
         r = lab.report(self.db, later)["attributions"][0]
         self.assertEqual(r["operating_status"], "contradicted")
         self.assertAlmostEqual(r["actual_net"], 0.1187)
@@ -240,9 +225,7 @@ class MethodLab(unittest.TestCase):
         comp = rep["competition"]
         self.assertIsNotNone(comp["champion"])
         self.assertEqual(comp["validation"]["period_ids"], list(range(9, 17)))
-        self.assertEqual(
-            (comp["validation"]["wins"], comp["validation"]["parity_wins"]), (8, 8)
-        )
+        self.assertEqual((comp["validation"]["wins"], comp["validation"]["parity_wins"]), (8, 8))
         self.assertEqual(rep["counts"]["independent_periods"], 16)
         self.assertGreater(rep["counts"]["matured"], 16 * 2)
         self.assertFalse(comp["applies_to_orders"])
@@ -317,9 +300,7 @@ class MethodLab(unittest.TestCase):
         self.assertFalse(rep["competition"]["applies_to_orders"])
         frozen = [
             r[0]
-            for r in self.db.execute(
-                "SELECT gross FROM method_views WHERE method=?", (derived,)
-            )
+            for r in self.db.execute("SELECT gross FROM method_views WHERE method=?", (derived,))
         ]
         self.assertEqual(len(frozen), 16)
         self.assertTrue(all(abs(float(realized) - score) < 1e-12 for score in frozen))
@@ -374,9 +355,7 @@ class MethodLab(unittest.TestCase):
         goal = Decimal(str(nb[last][2])) / Decimal(str(no[first])) - Decimal(
             str(sb[last][2])
         ) / Decimal(str(so[first]))
-        stored = self.db.execute(
-            "SELECT entry,exit,excess,net,label FROM method_actual"
-        ).fetchone()
+        stored = self.db.execute("SELECT entry,exit,excess,net,label FROM method_actual").fetchone()
         self.assertEqual(stored[:2], (first, last))
         self.assertAlmostEqual(stored[2], float(goal), places=6)
         self.assertAlmostEqual(stored[3], float(goal) - 0.0013, places=6)
@@ -414,9 +393,7 @@ class MethodLab(unittest.TestCase):
             b["assets"]["ONE"]["bars"][i][2] = 1_000_000
         lab.freeze(self.db, "trend", [row("ONE", ref)], b, when)
         r = next(
-            x
-            for x in lab.report(self.db, when)["pending_forecasts"]
-            if x["method_id"] == "trend"
+            x for x in lab.report(self.db, when)["pending_forecasts"] if x["method_id"] == "trend"
         )
         self.assertAlmostEqual(r["predicted_excess"], (105 / 80) ** (63 / 105) - 1)
         self.assertEqual(

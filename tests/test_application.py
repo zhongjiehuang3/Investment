@@ -20,7 +20,9 @@ import worker
 class AppTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.env = patch.dict(os.environ, {"INV_DB": str(Path(self.tmp.name) / "main.sqlite"), "INV_DEV": "1"})
+        self.env = patch.dict(
+            os.environ, {"INV_DB": str(Path(self.tmp.name) / "main.sqlite"), "INV_DEV": "1"}
+        )
         self.env.start()
         st.initialize()
         self.password = secrets.token_urlsafe(28)
@@ -34,7 +36,10 @@ class AppTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def call(self, path, payload=None, auth=True, origin=None):
-        body = json.dumps(payload).encode() if payload is not None else b""
+        if payload is not None:
+            body = json.dumps(payload).encode()
+        else:
+            body = b""
         env = dict(
             PATH_INFO=path,
             REQUEST_METHOD="POST" if payload is not None else "GET",
@@ -73,7 +78,8 @@ class AppTests(unittest.TestCase):
 
     def save(self):
         n, v, _ = self.call(
-            "/api/snapshots", {"title": "资料基线", "reason": "核验财年", "judgment": "待验证", "inputs": {}}
+            "/api/snapshots",
+            {"title": "资料基线", "reason": "核验财年", "judgment": "待验证", "inputs": {}},
         )
         self.assertEqual(n, 200)
         return v["id"]
@@ -82,7 +88,9 @@ class AppTests(unittest.TestCase):
         _, anonymous, _ = self.call("/api/session")
         self.assertIsNone(anonymous["expires_at"])
         self.assertIsNotNone(anonymous["server_time"])
-        _, login, headers = self.call("/api/login", {"username": "owner", "password": self.password})
+        _, login, headers = self.call(
+            "/api/login", {"username": "owner", "password": self.password}
+        )
         self.cookie = headers["Set-Cookie"].split(";")[0]
         stamp = lambda text: dt.datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp()
         self.assertAlmostEqual(
@@ -111,17 +119,27 @@ class AppTests(unittest.TestCase):
             self.assertEqual(job_ids, {host_one, strategy_one})
             worker.recover_owned_jobs()
         with st.session() as db:
-            self.assertGreater(db.execute("SELECT lease_until FROM jobs WHERE id=?", (host_two,)).fetchone()[0], 0)
-            self.assertEqual(db.execute("SELECT lease_until FROM jobs WHERE id=?", (host_one,)).fetchone()[0], 0)
+            self.assertGreater(
+                db.execute("SELECT lease_until FROM jobs WHERE id=?", (host_two,)).fetchone()[0], 0
+            )
             self.assertEqual(
-                db.execute("SELECT lease_until FROM strategy_jobs WHERE id=?", (strategy_one,)).fetchone()[0], 0,
+                db.execute("SELECT lease_until FROM jobs WHERE id=?", (host_one,)).fetchone()[0], 0
+            )
+            self.assertEqual(
+                db.execute(
+                    "SELECT lease_until FROM strategy_jobs WHERE id=?", (strategy_one,)
+                ).fetchone()[0],
+                0,
             )
 
     def test_permissions_csrf_rate_and_session_reset(self):
         self.assertEqual(self.call("/api/state")[0], 401)
         self.login()
         self.assertEqual(
-            self.call("/api/notes", {"query": "A", "text": "B"}, origin="https://different.example")[0], 403
+            self.call(
+                "/api/notes", {"query": "A", "text": "B"}, origin="https://different.example"
+            )[0],
+            403,
         )
         self.csrf = "bad"
         self.assertEqual(self.call("/api/notes", {"query": "A", "text": "B"})[0], 403)
@@ -129,8 +147,12 @@ class AppTests(unittest.TestCase):
             server.password(db, secrets.token_urlsafe(25))
         self.assertEqual(self.call("/api/state")[0], 401)
         for i in range(10):
-            self.assertEqual(self.call("/api/login", {"username": "owner", "password": "incorrect"})[0], 401)
-        self.assertEqual(self.call("/api/login", {"username": "owner", "password": "incorrect"})[0], 429)
+            self.assertEqual(
+                self.call("/api/login", {"username": "owner", "password": "incorrect"})[0], 401
+            )
+        self.assertEqual(
+            self.call("/api/login", {"username": "owner", "password": "incorrect"})[0], 429
+        )
 
     def test_private_decision_review_and_single_account_rename(self):
         self.assertEqual(self.call("/api/decisions")[0], 401)
@@ -150,8 +172,12 @@ class AppTests(unittest.TestCase):
             server.password(db, new_secret, account)
             self.assertEqual([r[0] for r in db.execute("SELECT username FROM users")], [account])
         self.assertFalse(self.call("/api/session")[1]["authenticated"])
-        self.assertEqual(self.call("/api/login", {"username": "owner", "password": self.password})[0], 401)
-        self.assertEqual(self.call("/api/login", {"username": account, "password": new_secret})[0], 200)
+        self.assertEqual(
+            self.call("/api/login", {"username": "owner", "password": self.password})[0], 401
+        )
+        self.assertEqual(
+            self.call("/api/login", {"username": account, "password": new_secret})[0], 200
+        )
         with st.session(True) as db:
             server.password(db, self.password)
             self.assertEqual(db.execute("SELECT username FROM users").fetchone()[0], account)
@@ -171,7 +197,12 @@ class AppTests(unittest.TestCase):
         self.assertEqual(view["methods"]["counts"]["matured"], 0)
         self.assertIsNone(view["forward"]["portfolio"]["sharpe"])
         self.assertEqual(self.call("/api/trades", {})[0], 410)
-        self.assertEqual(self.call("/api/decisions/model/rollback", {"expected": "obsolete", "reason": "test"})[0], 409)
+        self.assertEqual(
+            self.call("/api/decisions/model/rollback", {"expected": "obsolete", "reason": "test"})[
+                0
+            ],
+            409,
+        )
         st.initialize()
         after = self.call("/api/workspace")[1]
         for field in ("latest", "book"):
@@ -199,7 +230,9 @@ class AppTests(unittest.TestCase):
         self.assertAlmostEqual(c["history_cagr"], 0.049740, places=5)
         v = self.call("/api/valuation", {"inputs": {"reference_price": 351.19}})[1]
         self.assertAlmostEqual(v["base"]["price"], 128.2312240814, places=7)
-        self.assertAlmostEqual(v["challenge"]["implied_by_discount"][0]["growth"], 0.274878, places=5)
+        self.assertAlmostEqual(
+            v["challenge"]["implied_by_discount"][0]["growth"], 0.274878, places=5
+        )
         self.assertAlmostEqual(v["challenge"]["implied_discount_at_growth"], 0.048528, places=5)
         self.assertEqual(len(v["challenge"]["implied_by_margin"]), 3)
         custom = self.call("/api/valuation", {"inputs": {"reference_price": 70}})[1]
@@ -212,13 +245,19 @@ class AppTests(unittest.TestCase):
         b, r = v["basis"], v["base"]
         self.assertAlmostEqual(
             r["price"] * b["shares"],
-            r["pv_explicit"] + r["pv_terminal"] + b["cash"] + b["marketable_securities"] - b["debt"],
+            r["pv_explicit"]
+            + r["pv_terminal"]
+            + b["cash"]
+            + b["marketable_securities"]
+            - b["debt"],
         )
         self.assertAlmostEqual(r["pv_explicit"], sum(f["pv"] for f in r["flows"]))
         self.assertAlmostEqual(v["heatmap"]["values"][2][2], r["price"])
         v2 = finance.valuation(c, dict(v["inputs"], reference_price=r["price"]))
         self.assertAlmostEqual(v2["reverse"]["growth"], v["inputs"]["growth"], places=10)
-        self.assertGreater(v["scenarios"][2]["result"]["price"], v["scenarios"][0]["result"]["price"])
+        self.assertGreater(
+            v["scenarios"][2]["result"]["price"], v["scenarios"][0]["result"]["price"]
+        )
         with self.assertRaises(finance.Invalid):
             finance.valuation(c, {"wacc": 0.03, "terminal": 0.03})
         c["years"][-1]["values"]["debt"] = None
@@ -283,12 +322,23 @@ class AppTests(unittest.TestCase):
             # Reconstruct a pending record written before the manual book became read-only.
             statement = "INSERT INTO trades VALUES(?,?,?,?,?,?,'pending',?,NULL,NULL,?,?)"
             ident = st.uid()
-            values = (ident, "buy", 3, 1, sid, q["id"], "2025-12-02T15:00:00Z", "归档前已提交", ident)
+            values = (
+                ident,
+                "buy",
+                3,
+                1,
+                sid,
+                q["id"],
+                "2025-12-02T15:00:00Z",
+                "归档前已提交",
+                ident,
+            )
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute(statement, values)
             db.execute("DROP TRIGGER archive_manual_orders")
             db.execute(statement, values)
             import strategy
+
             strategy.initialize(db)
             portfolio.settle(db)
             fill = db.execute("SELECT * FROM trades WHERE id=?", (ident,)).fetchone()
@@ -321,20 +371,27 @@ class AppTests(unittest.TestCase):
         sid = self.save()
         n, view, _ = self.call("/api/snapshots/" + sid + "/observations")
         self.assertEqual(n, 200)
-        self.assertTrue(any(r["status"] == "pending" and r["target_value"] is None for r in view["rows"]))
+        self.assertTrue(
+            any(r["status"] == "pending" and r["target_value"] is None for r in view["rows"])
+        )
         archive = self.call("/api/snapshots/" + sid)[1]
         current = copy.deepcopy(archive["company"])
         row = copy.deepcopy(current["years"][-1])
         row["year"] = 2027
         row["source_id"] = "future-test-report"
         row["values"]["services_gross_profit"] = 123456
-        current["sources"][row["source_id"]] = {"url": "https://example.org/test", "filed_at": "2027-11-20"}
+        current["sources"][row["source_id"]] = {
+            "url": "https://example.org/test",
+            "filed_at": "2027-11-20",
+        }
         current["years"].append(row)
         out = portfolio.observations(archive, current, "2026-12-02T10:00:00Z")
         self.assertEqual(out[0]["status"], "observed")
         self.assertEqual(out[0]["target_value"], 123456)
         self.assertEqual(out[0]["base_value"], 93943)
-        self.assertEqual(portfolio.observations(archive, current, "2027-12-02T10:00:00Z")[0]["status"], "known")
+        self.assertEqual(
+            portfolio.observations(archive, current, "2027-12-02T10:00:00Z")[0]["status"], "known"
+        )
 
     def test_changed_sources_rejected_before_snapshot(self):
         self.login()
@@ -347,13 +404,15 @@ class AppTests(unittest.TestCase):
         )
         self.assertEqual(
             self.call(
-                "/api/snapshots", {**base, "expected_dataset": c["dataset_id"], "expected_hypotheses": []}
+                "/api/snapshots",
+                {**base, "expected_dataset": c["dataset_id"], "expected_hypotheses": []},
             )[0],
             409,
         )
         self.assertEqual(
             self.call(
-                "/api/snapshots", {**base, "expected_dataset": c["dataset_id"], "expected_quote_id": "old"}
+                "/api/snapshots",
+                {**base, "expected_dataset": c["dataset_id"], "expected_quote_id": "old"},
             )[0],
             409,
         )

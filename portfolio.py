@@ -55,10 +55,14 @@ def holding(db, closing_day):
         day = t["executed_at"][:10]
         if last is not None:
             for row in db.execute(
-                "SELECT split FROM bars WHERE symbol='AAPL' AND date>? AND date<=? AND split!=1", (last, day)
+                "SELECT split FROM bars WHERE symbol='AAPL' AND date>? AND date<=? AND split!=1",
+                (last, day),
             ):
                 shares *= row[0]
-        qty = t["quantity"] if t["side"] == "buy" else -t["quantity"]
+        if t["side"] == "buy":
+            qty = t["quantity"]
+        else:
+            qty = -t["quantity"]
         cash -= qty * t["price"] + t["fee"]
         shares += qty
         last = day
@@ -72,7 +76,9 @@ def holding(db, closing_day):
 
 
 def settle(db):
-    orders = db.execute("SELECT * FROM trades WHERE status='pending' ORDER BY requested_at,rowid").fetchall()
+    orders = db.execute(
+        "SELECT * FROM trades WHERE status='pending' ORDER BY requested_at,rowid"
+    ).fetchall()
     for order in orders:
         for row in common(db, order["requested_at"][:10]):
             day = row["date"]
@@ -83,15 +89,24 @@ def settle(db):
             reason = ""
             if order["side"] == "buy" and notional + order["fee"] > cash + 1e-8:
                 reason = "成交日可用现金不足"
-            if order["side"] == "sell" and (order["quantity"] > qty + 1e-8 or cash + notional < order["fee"]):
+            if order["side"] == "sell" and (
+                order["quantity"] > qty + 1e-8 or cash + notional < order["fee"]
+            ):
                 reason = "成交日持仓或可用现金不足"
             if reason:
-                db.execute("UPDATE trades SET status='rejected',reason=? WHERE id=?", (reason, order["id"]))
+                db.execute(
+                    "UPDATE trades SET status='rejected',reason=? WHERE id=?", (reason, order["id"])
+                )
             else:
                 # 16:20 is the conservative accounting timestamp, including early closes.
                 db.execute(
                     "UPDATE trades SET status='filled',price=?,executed_at=?,reason=? WHERE id=?",
-                    (row["price"], moment(day, 16, 20), "采用下一完整共同交易日的已披露收盘价", order["id"]),
+                    (
+                        row["price"],
+                        moment(day, 16, 20),
+                        "采用下一完整共同交易日的已披露收盘价",
+                        order["id"],
+                    ),
                 )
             break
 
@@ -112,7 +127,10 @@ def portfolio(db):
             continue
         shares *= r["split"]
         for t in filled.get(r["date"], []):
-            qty = t["quantity"] if t["side"] == "buy" else -t["quantity"]
+            if t["side"] == "buy":
+                qty = t["quantity"]
+            else:
+                qty = -t["quantity"]
             shares += qty
             cash -= t["price"] * qty + t["fee"]
         equity = cash + shares * r["price"]
@@ -130,7 +148,12 @@ def portfolio(db):
                 benchmark_return=r["benchmark"] / starting_spy - 1,
             )
         )
-    equity = cash if shares == 0 else (cash + shares * a["price"] if a else None)
+    if shares == 0:
+        equity = cash
+    elif a:
+        equity = cash + shares * a["price"]
+    else:
+        equity = None
     positions = []
     if shares:
         positions.append(
@@ -182,7 +205,9 @@ def backtest(db, data):
         "SELECT min(a.date) FROM bars a JOIN bars b ON b.symbol='SPY' AND b.date=a.date WHERE a.symbol='AAPL'"
     ).fetchone()[0]
     if not last or not first or start < first or end > last["date"] or start >= end:
-        raise Invalid(f"可用共同交易日为 {first or '—'} 至 {last['date'] if last else '—'}，请在范围内选择")
+        raise Invalid(
+            f"可用共同交易日为 {first or '—'} 至 {last['date'] if last else '—'}，请在范围内选择"
+        )
     rows = common(db, start, end)
     if len(rows) < 2:
         raise Invalid("所选期间至少需要两个共同交易日")
@@ -227,7 +252,10 @@ def observations(archived, current, created_at):
         rule = h.get("forecast") or {}
         key = rule.get("metric")
         definition = old["definitions"].get(key, {})
-        base_year = rule.get("base_year", old["years"][-1]["year"]) if key else None
+        if key:
+            base_year = rule.get("base_year", old["years"][-1]["year"])
+        else:
+            base_year = None
         base = original.get(base_year, {})
         base_value = base.get("values", {}).get(key)
         base_source = old["sources"].get(base.get("source_id"), {})
@@ -250,15 +278,24 @@ def observations(archived, current, created_at):
             status = "qualitative"
             signal = "依据后续经营资料人工核对"
         elif not actual:
-            status = "pending" if year > max(observed) else "missing"
-            signal = "等待目标财年披露" if status == "pending" else "当前已核验资料缺少目标财年"
+            if year > max(observed):
+                status = "pending"
+            else:
+                status = "missing"
+            if status == "pending":
+                signal = "等待目标财年披露"
+            else:
+                signal = "当前已核验资料缺少目标财年"
         elif value is None or threshold is None:
             status, signal = "missing", "缺少同口径数值"
         elif not source.get("filed_at") or source["filed_at"] <= created_at[:10]:
             status, signal = "known", "无法确认是快照保存后首次披露"
         else:
             status = "observed"
-            signal = "披露数值高于约定阈值" if value > threshold else "披露数值未高于约定阈值"
+            if value > threshold:
+                signal = "披露数值高于约定阈值"
+            else:
+                signal = "披露数值未高于约定阈值"
         rows.append(
             dict(
                 hypothesis_id=h["id"],

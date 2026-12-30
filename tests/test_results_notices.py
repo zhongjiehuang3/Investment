@@ -84,7 +84,10 @@ class SecResultsNoticeTests(TestCase):
         self.add()
         original = self.base_notices()[0]
         normalized = dict(
-            self.norm, period_end="2026-10-31", available_at="2026-11-21T00:10:00Z", observed_at=self.now
+            self.norm,
+            period_end="2026-10-31",
+            available_at="2026-11-21T00:10:00Z",
+            observed_at=self.now,
         )
         self.assertIsNone(op.pending_results_notice([original], normalized, self.now))
         known = dict(original, period_end="2026-10-31", available_at="2026-11-21T00:11:00Z")
@@ -101,7 +104,9 @@ class SecResultsNoticeTests(TestCase):
         )
         self.assertEqual(
             op.pending_results_notice(
-                [dict(original, period_end="2026-10-31")], dict(normalized, period_end="2026-07-31"), self.now
+                [dict(original, period_end="2026-10-31")],
+                dict(normalized, period_end="2026-07-31"),
+                self.now,
             )["comparison"],
             "newer_fiscal_period",
         )
@@ -124,7 +129,9 @@ class SecResultsNoticeTests(TestCase):
         self.assertFalse(idx["notices"])
         self.assertEqual(op.results_notice_coverage(idx, self.norm), "partial")
         self.meta["cik"] = 400
-        self.assertEqual(op.results_notice_index(self.company, self.meta, self.now)["status"], "unavailable")
+        self.assertEqual(
+            op.results_notice_index(self.company, self.meta, self.now)["status"], "unavailable"
+        )
 
     def test_missing_items_and_truncated_history_remain_unknown(self):
         self.add(items="")

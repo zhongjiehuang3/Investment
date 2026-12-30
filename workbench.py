@@ -60,15 +60,12 @@ def historical(name):
 
 @lru_cache(maxsize=1)
 def prior_curves():
-    with gzip.open(
-        ROOT / "archives/replay_v2/results.json.gz", "rt", encoding="utf-8"
-    ) as f:
+    with gzip.open(ROOT / "archives/replay_v2/results.json.gz", "rt", encoding="utf-8") as f:
         period = next(row for row in json.load(f) if row["phase"] == "test")
     books = period["books"]
     days = books["full"]["dates"]
     return [
-        {"date": day, **{k: b["equity"][i] for k, b in books.items()}}
-        for i, day in enumerate(days)
+        {"date": day, **{k: b["equity"][i] for k, b in books.items()}} for i, day in enumerate(days)
     ]
 
 
@@ -143,7 +140,9 @@ def view(db, model_configured):
         ORDER BY created_at DESC,id DESC LIMIT 30""")
     ]
     history = []
-    for r in db.execute("""SELECT d.id,d.created,d.as_of,d.payload,r.status FROM strategy_decisions d
+    for (
+        r
+    ) in db.execute("""SELECT d.id,d.created,d.as_of,d.payload,r.status FROM strategy_decisions d
         LEFT JOIN strategy_reviews r ON r.decision_id=d.id ORDER BY d.rowid DESC LIMIT 40"""):
         stored = st.load(r["payload"])
         history.append(
@@ -159,7 +158,10 @@ def view(db, model_configured):
         )
     heartbeat = st.meta(db, st.heartbeat_key())
     heartbeat_time = strategy_engine.date_utc(heartbeat)
-    beat_age = (now - heartbeat_time).total_seconds() if heartbeat_time else None
+    if heartbeat_time:
+        beat_age = (now - heartbeat_time).total_seconds()
+    else:
+        beat_age = None
     old = strategy_replay.report()
     fresh = historical("holdout")
     latest_finance = st.meta(db, "financial_checked")
@@ -187,9 +189,7 @@ def view(db, model_configured):
             },
             snapshots=st.snapshot_list(db),
             archive={
-                "manual_trades": db.execute("SELECT count(*) FROM trades").fetchone()[
-                    0
-                ],
+                "manual_trades": db.execute("SELECT count(*) FROM trades").fetchone()[0],
                 "strategy_snapshots": db.execute(
                     "SELECT count(*) FROM strategy_decisions"
                 ).fetchone()[0],

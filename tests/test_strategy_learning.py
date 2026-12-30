@@ -19,9 +19,9 @@ def trading_days(number):
 
 
 def at(day, hour, minute=0):
-    return dt.datetime.combine(
-        dt.date.fromisoformat(day), dt.time(hour, minute), NY
-    ).astimezone(UTC)
+    return dt.datetime.combine(dt.date.fromisoformat(day), dt.time(hour, minute), NY).astimezone(
+        UTC
+    )
 
 
 def candidate(symbol="ONE", raw=0.04, beta=0.0, status="below_hurdle"):
@@ -64,9 +64,7 @@ class ForwardReview(unittest.TestCase):
             {"symbol": "MISSING", "raw_return": None},
         ]
         self.assertEqual(learning.freeze(self.db, "first", items, when), 3)
-        self.assertEqual(
-            learning.freeze(self.db, "first", [candidate("FOUR")], when), 3
-        )
+        self.assertEqual(learning.freeze(self.db, "first", [candidate("FOUR")], when), 3)
         self.assertEqual(learning.freeze(self.db, "empty", [], when), 0)
         self.assertEqual(learning.freeze(self.db, "empty", items, when), 0)
         self.assertEqual(learning.summary(self.db, when)["count"], 3)
@@ -80,9 +78,7 @@ class ForwardReview(unittest.TestCase):
         with self.assertRaises(ValueError):
             learning.freeze(self.db, "bad", [candidate(), future], when)
         self.assertEqual(learning.freeze(self.db, "bad", [], when), 0)
-        self.assertEqual(
-            learning.summary(self.db, when - dt.timedelta(seconds=1))["count"], 0
-        )
+        self.assertEqual(learning.summary(self.db, when - dt.timedelta(seconds=1))["count"], 0)
 
     def test_strict_open_market_sessions_close_availability_and_split_consistency(self):
         days = trading_days(66)
@@ -137,9 +133,7 @@ class ForwardReview(unittest.TestCase):
                 self.bars(day, "ONE", 80 if i < 63 else 93)
             if i >= 1:
                 self.bars(day, "HALT", 110 if i >= 64 else 100)
-        learning.freeze(
-            self.db, "batch", [candidate(), candidate("HALT")], at(days[0], 8)
-        )
+        learning.freeze(self.db, "batch", [candidate(), candidate("HALT")], at(days[0], 8))
         self.assertEqual(learning.observe(self.db, at(days[65], 17)), 1)
         halt = self.db.execute(
             "SELECT entry_day,exit_day FROM strategy_outcomes WHERE symbol='HALT'"
@@ -153,9 +147,7 @@ class ForwardReview(unittest.TestCase):
         self.assertEqual(learning.observe(self.db, at(days[66], 17)), 1)
         self.assertEqual(learning.summary(self.db, at(days[65], 17))["matured"], 1)
         self.assertEqual(learning.summary(self.db, at(days[66], 17))["matured"], 2)
-        self.assertIn(
-            "训练 0/8", learning.summary(self.db, at(days[66], 17))["rows"][2]["value"]
-        )
+        self.assertIn("训练 0/8", learning.summary(self.db, at(days[66], 17))["rows"][2]["value"])
 
     def test_both_endpoints_rebase_after_stock_split(self):
         days = trading_days(64)
@@ -190,9 +182,7 @@ class ForwardReview(unittest.TestCase):
             self.bars(day, "SPY", 100)
             self.bars(day, "READY", 100)
         self.bars(days[0], "HALTED", 100)
-        learning.freeze(
-            self.db, "older", [candidate("HALTED"), candidate("READY")], at(days[0], 8)
-        )
+        learning.freeze(self.db, "older", [candidate("HALTED"), candidate("READY")], at(days[0], 8))
         learning.freeze(
             self.db, "newer", [candidate("HALTED"), candidate("ABSENT")], at(days[0], 9)
         )
@@ -207,14 +197,10 @@ class ForwardReview(unittest.TestCase):
         later = when + dt.timedelta(days=1)
         self.assertEqual(learning.due_symbols(self.db, later), ["ABSENT", "HALTED"])
         learning.mark_due_attempts(self.db, ["HALTED"], later)
-        self.assertEqual(
-            learning.due_symbols(self.db, later + dt.timedelta(days=1)), ["ABSENT"]
-        )
+        self.assertEqual(learning.due_symbols(self.db, later + dt.timedelta(days=1)), ["ABSENT"])
         self.bars(days[63], "HALTED", 99)
         self.assertEqual(learning.observe(self.db, later + dt.timedelta(days=2)), 3)
-        self.assertEqual(
-            learning.due_symbols(self.db, later + dt.timedelta(days=3)), ["ABSENT"]
-        )
+        self.assertEqual(learning.due_symbols(self.db, later + dt.timedelta(days=3)), ["ABSENT"])
         self.assertEqual(learning.observe(self.db, when), 0)
 
     def test_source_slots_remain_bounded_and_never_price_a_future_end(self):
@@ -229,16 +215,17 @@ class ForwardReview(unittest.TestCase):
         self.assertEqual(len(selected), 10)
         learning.mark_due_attempts(self.db, selected, when)
         self.assertEqual(len(learning.due_symbols(self.db, when)), 5)
-        self.assertEqual(
-            set(selected).intersection(learning.due_symbols(self.db, when)), set()
-        )
+        self.assertEqual(set(selected).intersection(learning.due_symbols(self.db, when)), set())
 
     def cohorts(self, count, reverse=False, late=False, missing_beta=False):
         days = trading_days(64 * count)
         expected = 1.04**0.25 - 1
         for p in range(count):
             first = 64 * p
-            excess = 0.025 if not reverse or p < 8 else -0.025
+            if not reverse or p < 8:
+                excess = 0.025
+            else:
+                excess = -0.025
             for j, day in enumerate(days[first : first + 64]):
                 self.bars(day, "SPY", 100)
                 self.bars(day, "ONE", 100 * (1 + (expected + excess) * j / 63))
@@ -279,9 +266,7 @@ class ForwardReview(unittest.TestCase):
     def test_historical_backfill_after_test_start_cannot_activate_calibration(self):
         report = self.cohorts(16, late=True)
         self.assertEqual(report["correction"], 0)
-        self.assertTrue(
-            any(row["value"] == "样本外开始后才齐备" for row in report["rows"])
-        )
+        self.assertTrue(any(row["value"] == "样本外开始后才齐备" for row in report["rows"]))
 
     def test_missing_beta_cannot_be_dropped_to_cherry_pick_training_cohorts(self):
         report = self.cohorts(17, missing_beta=True)

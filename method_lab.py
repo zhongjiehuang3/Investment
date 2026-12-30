@@ -42,9 +42,7 @@ GRAMMAR = [
 
 
 def _dump(x):
-    return json.dumps(
-        x, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
-    )
+    return json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def _method(expr):
@@ -59,13 +57,7 @@ def _expression(key):
         return EXPRESSIONS[key]
     prefix, separator, raw = key.partition("/")
     digits = raw.removeprefix("-")
-    if (
-        prefix == "bias"
-        and separator
-        and len(raw) <= 4
-        and digits.isascii()
-        and digits.isdigit()
-    ):
+    if prefix == "bias" and separator and len(raw) <= 4 and digits.isascii() and digits.isdigit():
         bp = int(raw)
         if 0 < abs(bp) <= MAX_BIAS_BP and raw == str(bp):
             return ("offset", BASE, bp)
@@ -98,10 +90,14 @@ def _score(key, features):
     expr = _expression(key)
     if expr[0] == "offset":
         value = features.get(BASE)
-        return value + expr[2] / 10000 if valid(value) else None
+        if valid(value):
+            return value + expr[2] / 10000
+        return None
     if expr[0] == "shrink":
         _, a, w = expr
-        return features[a] * w if valid(features.get(a)) else None
+        if valid(features.get(a)):
+            return features[a] * w
+        return None
     _, a, b, w = expr
     return (
         features[a] * w + features[b] * (1 - w)
@@ -157,9 +153,7 @@ def _positive(x):
 
 def _rows_known(asset, day):
     return {
-        v[0]: v[2]
-        for v in asset.get("bars", [])
-        if len(v) >= 5 and v[0] <= day and _positive(v[2])
+        v[0]: v[2] for v in asset.get("bars", []) if len(v) >= 5 and v[0] <= day and _positive(v[2])
     }
 
 
@@ -184,12 +178,7 @@ def _features(candidate, asset, bench, bundle, when):
         "benchmark_prior": SPY_PRIOR,
     }
     collected = date_utc(bundle.get("collected_at"))
-    if (
-        not day
-        or not collected
-        or collected > when
-        or session_at(day, 16, 20) > collected
-    ):
+    if not day or not collected or collected > when or session_at(day, 16, 20) > collected:
         return None, f, source, {k: "参考收盘或采集可用时间未核验" for k in BASES}
     if (
         (when.astimezone(NY).date() - dt.date.fromisoformat(day)).days > 5
@@ -222,18 +211,14 @@ def _features(candidate, asset, bench, bundle, when):
         if temporal and not gated and valid(candidate.get(field)):
             f[k] = candidate[field]
         else:
-            why[k] = (
-                f"披露或证据状态 {state} 限制发布"
-                if gated
-                else "缺少当时可用的估值输入"
-            )
+            why[k] = f"披露或证据状态 {state} 限制发布" if gated else "缺少当时可用的估值输入"
     sessions = sorted(spy)
     if len(sessions) >= 127:
         start, finish = sessions[-127], sessions[-22]
         if start in prices and finish in prices:
-            trend = (prices[finish] / prices[start]) ** (63 / 105) - (
-                spy[finish] / spy[start]
-            ) ** (63 / 105)
+            trend = (prices[finish] / prices[start]) ** (63 / 105) - (spy[finish] / spy[start]) ** (
+                63 / 105
+            )
             if valid(trend):
                 f["trend"] = max(-0.30, min(0.30, trend))
                 source["trend"] = {
@@ -251,9 +236,7 @@ def _operating_key(c):
     h = c.get("chain") or {}
     p = h.get("proof") or {}
     if h.get("rule") and h.get("target") and p.get("accession") and p.get("frequency"):
-        return stamp_id(
-            [h["rule"], c["symbol"], p["accession"], p["frequency"], h["target"]]
-        )
+        return stamp_id([h["rule"], c["symbol"], p["accession"], p["frequency"], h["target"]])
     return None
 
 
@@ -266,9 +249,7 @@ def _state(db, stamp):
             (stamp,),
         )
     }
-    events = list(
-        _rows(db, "SELECT * FROM method_events WHERE at<=? ORDER BY at,id", (stamp,))
-    )
+    events = list(_rows(db, "SELECT * FROM method_events WHERE at<=? ORDER BY at,id", (stamp,)))
     champion = challenger = None
     for e in events:
         trial = trials.get(e["trial"])
@@ -301,29 +282,19 @@ def freeze(db, decision_id, candidates, bundle, when):
         keys = list(BASES)
         for trial in (champ, chall):
             if trial:
-                control = (
-                    json.loads(trial["fit"]).get("synthesis", {}).get("fixed_control")
-                )
+                control = json.loads(trial["fit"]).get("synthesis", {}).get("fixed_control")
                 for key in (trial["method"], control):
                     if key and key not in keys:
                         keys.append(key)
-        prev = db.execute(
-            "SELECT closed FROM method_cohorts ORDER BY id DESC LIMIT 1"
-        ).fetchone()
+        prev = db.execute("SELECT closed FROM method_cohorts ORDER BY id DESC LIMIT 1").fetchone()
         take = prev is None or prev[0] is not None and prev[0] <= stamp
         cohort = None
         for c in candidates:
             symbol = c.get("symbol")
-            if (
-                not isinstance(symbol, str)
-                or not SYMBOL.fullmatch(symbol)
-                or symbol == "SPY"
-            ):
+            if not isinstance(symbol, str) or not SYMBOL.fullmatch(symbol) or symbol == "SPY":
                 continue
             a = bundle.get("assets", {}).get(symbol, {})
-            day, feats, source, reasons = _features(
-                c, a, bundle.get("benchmark", {}), bundle, when
-            )
+            day, feats, source, reasons = _features(c, a, bundle.get("benchmark", {}), bundle, when)
             ref = day or ("unavailable-" + when.astimezone(NY).date().isoformat())
             ident = stamp_id([VERSION, symbol, ref])
             if db.execute(
@@ -358,11 +329,7 @@ def freeze(db, decision_id, candidates, bundle, when):
             added += 1
             for k in keys:
                 score = _score(k, feats)
-                reason = (
-                    reasons.get(k, "组合方法缺少一个或多个必需输入")
-                    if score is None
-                    else None
-                )
+                reason = reasons.get(k, "组合方法缺少一个或多个必需输入") if score is None else None
                 db.execute(
                     "INSERT INTO method_views VALUES(?,?,?,?)",
                     (ident, k, score, reason),
@@ -393,8 +360,7 @@ def _collect(db, bundle, when):
         (stamp,),
     ).fetchone()[0]
     floor = (
-        (date_utc(first) if first else when).astimezone(NY).date()
-        - dt.timedelta(days=7)
+        (date_utc(first) if first else when).astimezone(NY).date() - dt.timedelta(days=7)
     ).isoformat()
     for symbol, a in {
         **bundle.get("assets", {}),
@@ -402,12 +368,11 @@ def _collect(db, bundle, when):
     }.items():
         if a.get("stale") or a.get("price_stale"):
             continue
-        bars = a.get("bars", [])
-        opens = {
-            x[0]: x[1]
-            for x in (a.get("opens") or [])
-            if len(x) >= 2 and _positive(x[1])
-        }
+        if "bars" in a:
+            bars = a["bars"]
+        else:
+            bars = []
+        opens = {x[0]: x[1] for x in (a.get("opens") or []) if len(x) >= 2 and _positive(x[1])}
         prior = _prices(db, symbol, stamp, floor, end)
         change = []
         for v in bars:
@@ -419,13 +384,14 @@ def _collect(db, bundle, when):
                 continue
             day = v[0]
             # Convert to the share basis traded on the day using the SAME edition's raw and adjusted close.
-            opening = opens[day] * (v[1] / v[2]) if day in opens else None
+            if day in opens:
+                opening = opens[day] * (v[1] / v[2])
+            else:
+                opening = None
             levels = (opening, v[1], v[4])
             if levels != prior.get(day):
                 change.append((symbol, day, stamp, *levels))
-        db.executemany(
-            "INSERT OR IGNORE INTO method_prices VALUES(?,?,?,?,?,?)", change
-        )
+        db.executemany("INSERT OR IGNORE INTO method_prices VALUES(?,?,?,?,?,?)", change)
 
 
 def _after_open(days, stamp):
@@ -433,8 +399,7 @@ def _after_open(days, stamp):
     return [
         d
         for d in days
-        if d >= origin.astimezone(NY).date().isoformat()
-        and session_at(d, 9, 30) > origin
+        if d >= origin.astimezone(NY).date().isoformat() and session_at(d, 9, 30) > origin
     ]
 
 
@@ -454,9 +419,7 @@ def _basis(q, entry, end):
     op = q[entry][0]
     if not _positive(op):
         return None
-    factor = math.prod(
-        Decimal(str(v[2])) for d, v in q.items() if entry < d <= end and v[2] != 1
-    )
+    factor = math.prod(Decimal(str(v[2])) for d, v in q.items() if entry < d <= end and v[2] != 1)
     return Decimal(str(op)) / factor, Decimal(str(q[end][1]))
 
 
@@ -465,9 +428,7 @@ def _observe_prices(db, when):
     pending = _pending(db, stamp)
     if not pending:
         return 0
-    floor = min(
-        date_utc(r["issued"]).astimezone(NY).date().isoformat() for r in pending
-    )
+    floor = min(date_utc(r["issued"]).astimezone(NY).date().isoformat() for r in pending)
     spy = _prices(db, "SPY", stamp, floor, end)
     assets = {}
     added = 0
@@ -479,10 +440,7 @@ def _observe_prices(db, when):
         market = _after_open(spy, c["issued"])
         if (
             not market
-            or (
-                dt.date.fromisoformat(market[0])
-                - date_utc(c["issued"]).astimezone(NY).date()
-            ).days
+            or (dt.date.fromisoformat(market[0]) - date_utc(c["issued"]).astimezone(NY).date()).days
             > 7
         ):
             continue
@@ -619,9 +577,7 @@ def _pair(db, g, stamp, method, reference, *, training=False, require=None):
         "period": g["id"],
         "covered": n,
         "total": len(rows),
-        "usable": g["status"] == "complete"
-        and n >= 2
-        and n >= MIN_COVERAGE * len(rows),
+        "usable": g["status"] == "complete" and n >= 2 and n >= MIN_COVERAGE * len(rows),
     }
     if n:
         a, b, ca, cb, parity, parity_hit = (mean(v) for v in zip(*comparable))
@@ -654,9 +610,7 @@ def _summary_periods(rows):
         "parity_gain": mean(r["parity_gain"] for r in ok) if ok else None,
         "parity_wins": sum(r["parity_gain"] > 1e-12 for r in ok),
         "direction_rate": mean(r["accuracy"] for r in ok) if ok else None,
-        "reference_direction_rate": mean(r["reference_accuracy"] for r in ok)
-        if ok
-        else None,
+        "reference_direction_rate": mean(r["reference_accuracy"] for r in ok) if ok else None,
         "parity_direction_rate": mean(r["parity_accuracy"] for r in ok) if ok else None,
     }
 
@@ -667,11 +621,7 @@ def _bias_proposal(db, groups, stamp):
         return None
     history = []
     for group in groups:
-        if (
-            group["status"] != "complete"
-            or not group["closed"]
-            or group["closed"] > stamp
-        ):
+        if group["status"] != "complete" or not group["closed"] or group["closed"] > stamp:
             return None
         members = _members(db, group, stamp)
         errors = []
@@ -704,8 +654,14 @@ def _bias_proposal(db, groups, stamp):
 
 
 def _round_groups(db, stamp, trial, role):
-    column = "contest" if role == "challenger" else "champion"
-    identifier = trial["id"] if role == "challenger" else trial["method"]
+    if role == "challenger":
+        column = "contest"
+    else:
+        column = "champion"
+    if role == "challenger":
+        identifier = trial["id"]
+    else:
+        identifier = trial["method"]
     return list(
         _rows(
             db,
@@ -742,8 +698,7 @@ def _passed(metrics):
         and min(metrics["wins"], metrics["parity_wins"]) == VALIDATE
         and min(metrics["gain"], metrics["parity_gain"]) >= MIN_IMPROVEMENT
         and metrics["direction_rate"]
-        >= max(metrics["reference_direction_rate"], metrics["parity_direction_rate"])
-        - 0.02
+        >= max(metrics["reference_direction_rate"], metrics["parity_direction_rate"]) - 0.02
     )
 
 
@@ -755,10 +710,7 @@ def _monitor(db, groups, stamp, champ):
     failed = False
     summaries = []
     for reference, required in comparisons:
-        rows = [
-            _pair(db, g, stamp, champ["method"], reference, require=required)
-            for g in groups
-        ]
+        rows = [_pair(db, g, stamp, champ["method"], reference, require=required) for g in groups]
         score = _summary_periods(rows)
         failed |= (
             score["usable_periods"] < 3
@@ -844,9 +796,15 @@ def _compete(db, when):
     )[::-1]
     if len(cohort) < TRAIN or any(g["status"] != "complete" for g in cohort):
         return False
-    reference = champ["method"] if champ else BASE
+    if champ:
+        reference = champ["method"]
+    else:
+        reference = BASE
     used = {t["method"] for t in trials.values()}
-    last = events[-1]["at"] if events else None
+    if events:
+        last = events[-1]["at"]
+    else:
+        last = None
     if last and sum(g["closed"] > last for g in cohort) < 2:
         return False
     choices = []
@@ -858,9 +816,7 @@ def _compete(db, when):
     for key in candidates:
         if key == reference:
             continue
-        fit = _summary_periods(
-            [_pair(db, g, stamp, key, reference, training=True) for g in cohort]
-        )
+        fit = _summary_periods([_pair(db, g, stamp, key, reference, training=True) for g in cohort])
         if key in EXPRESSIONS and fit["usable_periods"] == TRAIN and fit["gain"] > 0:
             comparators.append((key, fit["gain"]))
         if key in used:
@@ -874,14 +830,10 @@ def _compete(db, when):
             choices.append((key, fit))
     if not choices:
         return False
-    key, fit = min(
-        choices, key=lambda v: (-round(v[1]["gain"], 10), v[0] not in EXPRESSIONS, v[0])
-    )
+    key, fit = min(choices, key=lambda v: (-round(v[1]["gain"], 10), v[0] not in EXPRESSIONS, v[0]))
     if "synthesis" in fit:
         fit["synthesis"]["fixed_control"] = (
-            min(comparators, key=lambda v: (-round(v[1], 10), v[0]))[0]
-            if comparators
-            else BASE
+            min(comparators, key=lambda v: (-round(v[1], 10), v[0]))[0] if comparators else BASE
         )
     ident = stamp_id([VERSION, key, reference, fit["period_ids"]])
     db.execute(
@@ -926,7 +878,10 @@ def _operating(db, case, when, available):
     check = json.loads(row[1])
     proof = check.get("proof") or {}
     published = date_utc(proof.get("available_at"))
-    result = check.get("result", "unresolved")
+    if "result" in check:
+        result = check["result"]
+    else:
+        result = "unresolved"
     status = result
     if result in ("confirmed", "contradicted"):
         if (
@@ -972,7 +927,10 @@ def _attributions(db, when, stamp, matured):
         pred = r["gross"]
         observed = r["known"] is not None
         comparable = observed and pred is not None
-        pred_net = pred - COST if pred is not None else None
+        if pred is not None:
+            pred_net = pred - COST
+        else:
+            pred_net = None
         operating, proof = _operating(db, r, when, available)
         out.append(
             {
@@ -1004,14 +962,10 @@ def _attributions(db, when, stamp, matured):
                 if comparable
                 else None,
                 "absolute_error": abs(r["excess"] - pred) if comparable else None,
-                "magnitude_error": abs(abs(r["net"]) - abs(pred_net))
-                if comparable
-                else None,
+                "magnitude_error": abs(abs(r["net"]) - abs(pred_net)) if comparable else None,
                 "relative_error": r["excess"] - pred if comparable else None,
                 "benchmark_surprise": r["spy_return"] - SPY_PRIOR if observed else None,
-                "stock_error": r["stock_return"] - (SPY_PRIOR + pred)
-                if comparable
-                else None,
+                "stock_error": r["stock_return"] - (SPY_PRIOR + pred) if comparable else None,
                 "operating_status": operating,
                 "operating_proof": proof,
                 "missing_reason": r["reason"],
@@ -1101,8 +1055,14 @@ def report(db, when):
     if trial:
         selected = _round_groups(db, stamp, trial, "challenger")[:VALIDATE]
         validation = _heldout(db, selected, stamp, trial)
-    reference = trial["reference"] if trial else BASE
-    training = json.loads(trial["fit"]) if trial else None
+    if trial:
+        reference = trial["reference"]
+    else:
+        reference = BASE
+    if trial:
+        training = json.loads(trial["fit"])
+    else:
+        training = None
     control = (training or {}).get("synthesis", {}).get("fixed_control")
     monitor = None
     if champ:
@@ -1124,9 +1084,7 @@ def report(db, when):
         "training": training,
         "fixed_control_name": _describe(control)[0] if control else None,
         "monitor": monitor,
-        "training_periods": json.loads(trial["fit"])["periods"]
-        if trial
-        else min(TRAIN, complete),
+        "training_periods": json.loads(trial["fit"])["periods"] if trial else min(TRAIN, complete),
         "validation_periods": validation["periods"] if validation else 0,
         "validation": validation,
         "train_required": TRAIN,
@@ -1136,7 +1094,12 @@ def report(db, when):
         "cost": COST,
         "applies_to_orders": False,
     }
-    status = "champion" if champ else "validation" if chall else "collecting"
+    if champ:
+        status = "champion"
+    elif chall:
+        status = "validation"
+    else:
+        status = "collecting"
     headline = {
         "champion": "已选出通过前瞻对照的影子方法，继续检验后续误差。",
         "validation": "挑战方法正在等待后续冻结预测的独立检验。",
@@ -1180,8 +1143,7 @@ def report(db, when):
                 "enters_portfolio": False,
             },
             "grammar": [
-                {"id": k, "name": _describe(k)[0], "formula": _describe(k)[1]}
-                for k in EXPRESSIONS
+                {"id": k, "name": _describe(k)[0], "formula": _describe(k)[1]} for k in EXPRESSIONS
             ],
         },
         "rows": [
@@ -1219,9 +1181,7 @@ def observations_due(db, when, limit=10):
     pending = _pending(db, stamp)
     if not pending or not limit:
         return []
-    floor = min(
-        date_utc(r["issued"]).astimezone(NY).date().isoformat() for r in pending
-    )
+    floor = min(date_utc(r["issued"]).astimezone(NY).date().isoformat() for r in pending)
     end = _closed_through(when)
     spy = _prices(db, "SPY", stamp, floor, end)
     stocks, due = {}, {}
@@ -1238,11 +1198,7 @@ def observations_due(db, when, limit=10):
         stock = stocks[s]
         common = [d for d in days if d in stock]
         entry = c["entry"] or (common[0] if common else None)
-        if (
-            len(common) < HORIZON
-            or entry not in stock
-            or not _positive(stock[entry][0])
-        ):
+        if len(common) < HORIZON or entry not in stock or not _positive(stock[entry][0]):
             due[s] = c["issued"]
     recent = _time(when - dt.timedelta(days=30))
     attempts = {
@@ -1255,10 +1211,7 @@ def observations_due(db, when, limit=10):
     ready = []
     for s, t in due.items():
         last, n = attempts.get(s, ("", 0))
-        if (
-            not last
-            or date_utc(last) + dt.timedelta(days=(0, 1, 2, 4, 7)[min(n, 4)]) <= when
-        ):
+        if not last or date_utc(last) + dt.timedelta(days=(0, 1, 2, 4, 7)[min(n, 4)]) <= when:
             ready.append((last, t, s))
     return [r[2] for r in sorted(ready)[: max(0, min(int(limit), 10))]]
 
@@ -1266,9 +1219,7 @@ def observations_due(db, when, limit=10):
 def mark_attempts(db, symbols, when):
     stamp = _time(when)
     names = list(dict.fromkeys(symbols))
-    if len(names) > 10 or any(
-        not isinstance(s, str) or not SYMBOL.fullmatch(s) for s in names
-    ):
+    if len(names) > 10 or any(not isinstance(s, str) or not SYMBOL.fullmatch(s) for s in names):
         raise ValueError("单次影子方法到期补采最多十个证券代码")
     with _atomic(db):
         db.executemany(

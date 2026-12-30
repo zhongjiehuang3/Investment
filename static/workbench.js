@@ -106,7 +106,10 @@ const word = (k) => labels[k] || k || uiText("Unverified");
 const safe = (raw) => {
   try {
     const u = new URL(raw);
-    return u.protocol === 'https:' && !u.username && !u.password ? u.href : '';
+    if (u.protocol === 'https:' && !u.username && !u.password) {
+      return u.href;
+    }
+    return '';
   } catch {
     return '';
   }

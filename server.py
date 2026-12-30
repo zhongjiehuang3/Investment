@@ -53,7 +53,10 @@ def password(db, value, username=None):
     accounts = [row[0] for row in db.execute("SELECT username FROM users LIMIT 2")]
     if len(accounts) > 1:
         raise Invalid("账户数量与私人工作区的单账户配置不一致")
-    existing = accounts[0] if accounts else None
+    if accounts:
+        existing = accounts[0]
+    else:
+        existing = None
     name = st.text_field(username if username is not None else existing or "owner", "账户", 254)
     if any(c.isspace() or not c.isprintable() for c in name):
         raise Invalid("账户名不能包含空格或控制字符")
@@ -62,7 +65,8 @@ def password(db, value, username=None):
     if existing:
         db.execute("DELETE FROM sessions WHERE username=?", (existing,))
         db.execute(
-            "UPDATE users SET username=?,salt=?,hash=? WHERE username=?", (name, salt, digest, existing)
+            "UPDATE users SET username=?,salt=?,hash=? WHERE username=?",
+            (name, salt, digest, existing),
         )
     else:
         db.execute("INSERT INTO users VALUES(?,?,?)", (name, salt, digest))
@@ -74,7 +78,9 @@ def cookie_id(env):
     try:
         c.load(env.get("HTTP_COOKIE", ""))
         value = c["inv_session"].value
-        return hashlib.sha256(value.encode()).hexdigest() if re.fullmatch(r"[a-f0-9]{64}", value) else ""
+        if re.fullmatch(r"[a-f0-9]{64}", value):
+            return hashlib.sha256(value.encode()).hexdigest()
+        return ""
     except Exception:
         return ""
 
@@ -92,12 +98,17 @@ def principal(db, env):
 
 
 def session_info(username=None, csrf=None, expires=None):
-    until = dt.datetime.fromtimestamp(expires, dt.timezone.utc) if expires is not None else None
+    if expires is not None:
+        until = dt.datetime.fromtimestamp(expires, dt.timezone.utc)
+    else:
+        until = None
     return {
         "authenticated": username is not None,
         "username": username,
         "csrf": csrf,
-        "expires_at": until.isoformat(timespec="milliseconds").replace("+00:00", "Z") if until else None,
+        "expires_at": until.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        if until
+        else None,
         "server_time": dt.datetime.now(dt.timezone.utc)
         .isoformat(timespec="milliseconds")
         .replace("+00:00", "Z"),
@@ -111,7 +122,9 @@ def login(env, data):
         raise HttpError(401, "Incorrect username or password")
     now = time.time()
     # Account-independent buckets limit guesses, including unknown usernames.
-    bucket = hashlib.sha256(env.get("HTTP_X_REAL_IP", env.get("REMOTE_ADDR", "local")).encode()).hexdigest()
+    bucket = hashlib.sha256(
+        env.get("HTTP_X_REAL_IP", env.get("REMOTE_ADDR", "local")).encode()
+    ).hexdigest()
     with st.session(True) as db:
         for key, limit in ((bucket, 10), ("all", 40)):
             r = db.execute("SELECT * FROM failures WHERE bucket=?", (key,)).fetchone()
@@ -129,7 +142,9 @@ def login(env, data):
                 (hashlib.sha256(token.encode()).hexdigest(), name, csrf, now + SESSION_TTL),
             )
             db.execute("DELETE FROM failures WHERE bucket=?", (bucket,))
-            return session_info(name, csrf, now + SESSION_TTL), [("Set-Cookie", cookie(token, SESSION_TTL))]
+            return session_info(name, csrf, now + SESSION_TTL), [
+                ("Set-Cookie", cookie(token, SESSION_TTL))
+            ]
         db.execute("DELETE FROM failures WHERE since<?", (now - 900,))
         for key in (bucket, "all"):
             db.execute(
@@ -151,14 +166,27 @@ def state(db):
     )
     warnings = st.meta(db, "financial_warnings", [])
     age = (dt.date.today() - dt.date.fromisoformat(c["as_of"])).days
-    financial = "partial" if warnings else "stale" if age > 460 else "ready"
-    financial_detail = "；".join(warnings) if warnings else "五份原始年度披露，来源与报表项目逐项绑定。"
+    if warnings:
+        financial = "partial"
+    elif age > 460:
+        financial = "stale"
+    else:
+        financial = "ready"
+    if warnings:
+        financial_detail = "；".join(warnings)
+    else:
+        financial_detail = "五份原始年度披露，来源与报表项目逐项绑定。"
     last_fin = db.execute(
         "SELECT status,message FROM jobs WHERE kind='research' ORDER BY rowid DESC LIMIT 1"
     ).fetchone()
     if last_fin and last_fin["status"] == "failed":
         financial, financial_detail = "failed", "最近刷新失败，继续展示上次核验的版本。"
-    market_status = "missing" if not q else ("stale" if q["stale"] else "ready")
+    if not q:
+        market_status = "missing"
+    elif q["stale"]:
+        market_status = "stale"
+    else:
+        market_status = "ready"
     last_market = db.execute(
         "SELECT status FROM jobs WHERE kind='market' ORDER BY rowid DESC LIMIT 1"
     ).fetchone()
@@ -177,7 +205,10 @@ def state(db):
         if recent:
             note = st.load(recent["output"]).get("model_status", "")
             if "失败" in note or "已生成" in note:
-                model_status = "failed" if "失败" in note else "ready"
+                if "失败" in note:
+                    model_status = "failed"
+                else:
+                    model_status = "ready"
                 model_detail = note + " · " + recent["updated_at"]
     return dict(
         company=c,
@@ -259,7 +290,9 @@ def review(db, data):
         raise Invalid("未知验证状态")
     actual = st.text_field(data.get("actual"), "可观察事实", 4500)
     url = st.link(data.get("source_url"), outcome != "inconclusive")
-    db.execute("INSERT INTO reviews VALUES(?,?,?,?,?,?,?)", (ident, sid, h, actual, outcome, url, st.utc()))
+    db.execute(
+        "INSERT INTO reviews VALUES(?,?,?,?,?,?,?)", (ident, sid, h, actual, outcome, url, st.utc())
+    )
     st.change(db, "新增复盘观察", actual[:100])
     return {"id": ident}
 
@@ -272,7 +305,11 @@ def settings(db, data):
     if not 1 <= len(scope) <= 8 or any(len(x) > 80 for x in scope):
         raise Invalid("研究范围限 1 至 8 个对象，以逗号分隔")
     new = dict(enabled=data["enabled"], scope=",".join(scope))
-    for key, high, low in [("interval_hours", 8760, 1), ("daily_limit", 24, 0), ("model_daily_limit", 12, 0)]:
+    for key, high, low in [
+        ("interval_hours", 8760, 1),
+        ("daily_limit", 24, 0),
+        ("model_daily_limit", 12, 0),
+    ]:
         n = finance.number(data.get(key), key, low, high)
         if not n.is_integer():
             raise Invalid("频率与预算须为整数")
@@ -285,9 +322,13 @@ def mutate(db, path, data, username=None):
     if path == "/api/decisions/model/rollback":
         try:
             current = strategy.adaptive.context(db, strategy.now())["version"]
-            if not hmac.compare_digest(str(data.get("expected", "")), workbench.approval_token(current)):
+            if not hmac.compare_digest(
+                str(data.get("expected", "")), workbench.approval_token(current)
+            ):
                 raise strategy.Conflict("模型状态已有变化，请重新核对。")
-            return workbench.public_record(strategy.rollback_model(db, data.get("reason"), username, current))
+            return workbench.public_record(
+                strategy.rollback_model(db, data.get("reason"), username, current)
+            )
         except strategy.Conflict as exc:
             raise HttpError(409, str(exc)) from None
     if path == "/api/decisions/generate":
@@ -300,7 +341,9 @@ def mutate(db, path, data, username=None):
     approval = re.fullmatch(r"/api/decisions/([0-9a-f]{24})/(approve|reject)", path)
     if approval:
         try:
-            return workbench.public_record(strategy.review(db, approval[1], approval[2], data, username))
+            return workbench.public_record(
+                strategy.review(db, approval[1], approval[2], data, username)
+            )
         except KeyError:
             raise HttpError(404, "Decision not found") from None
         except strategy.Conflict as exc:
@@ -318,7 +361,10 @@ def mutate(db, path, data, username=None):
             not quote or quote["id"] != data["expected_quote_id"] or quote["stale"]
         ):
             raise HttpError(409, "参考行情已变化或过期，请重新核对")
-        price = quote["price"] if quote and not quote["stale"] else None
+        if quote and not quote["stale"]:
+            price = quote["price"]
+        else:
+            price = None
         v = finance.valuation(
             c,
             data.get("inputs"),
@@ -403,12 +449,18 @@ def dispatch(env):
     if method not in ("GET", "HEAD", "POST"):
         raise HttpError(405, "Invalid request method")
     if method in ("GET", "HEAD") and (path == "/" or path.startswith("/static/")):
-        asset = "index.html" if path == "/" else path.removeprefix("/static/")
+        if path == "/":
+            asset = "index.html"
+        else:
+            asset = path.removeprefix("/static/")
         if path != "/" and asset not in ASSETS or not (STATIC / asset).is_file():
             raise HttpError(404, "File not found")
-        mime = {"js": "text/javascript", "css": "text/css", "html": "text/html", "svg": "image/svg+xml"}[
-            asset.rsplit(".", 1)[-1]
-        ]
+        mime = {
+            "js": "text/javascript",
+            "css": "text/css",
+            "html": "text/html",
+            "svg": "image/svg+xml",
+        }[asset.rsplit(".", 1)[-1]]
         return (STATIC / asset).read_bytes(), mime + "; charset=utf-8", hdr
     if path == "/healthz" and method in ("GET", "HEAD"):
         with st.session() as db:
@@ -420,8 +472,16 @@ def dispatch(env):
                    FROM strategy_jobs WHERE automatic=1 ORDER BY created_at DESC LIMIT 1"""
             ).fetchone()
         # A task issue must be visible without taking down the read-only UI.
-        return {"ok": version == 1, "schema": version, "worker_heartbeat": last,
-                "last_auto": dict(task) if task else None}, None, hdr
+        return (
+            {
+                "ok": version == 1,
+                "schema": version,
+                "worker_heartbeat": last,
+                "last_auto": dict(task) if task else None,
+            },
+            None,
+            hdr,
+        )
     if not path.startswith("/api/"):
         raise HttpError(404, "Page not found")
     if method == "POST":
@@ -439,7 +499,10 @@ def dispatch(env):
     with st.session(method == "POST" and path not in ("/api/valuation", "/api/backtest")) as db:
         user = principal(db, env)
         if path == "/api/session" and method in ("GET", "HEAD"):
-            data = session_info(user["username"], user["csrf"], user["expires"]) if user else session_info()
+            if user:
+                data = session_info(user["username"], user["csrf"], user["expires"])
+            else:
+                data = session_info()
             return data, None, hdr
         if not user:
             raise HttpError(401, "Sign in to your private research workspace")
@@ -472,19 +535,28 @@ def dispatch(env):
             return state(db), None, hdr
         view = re.fullmatch(r"/api/snapshots/([0-9a-f]{24})/observations", path)
         if view:
-            r = db.execute("SELECT title,payload,created_at FROM snapshots WHERE id=?", (view[1],)).fetchone()
+            r = db.execute(
+                "SELECT title,payload,created_at FROM snapshots WHERE id=?", (view[1],)
+            ).fetchone()
             if not r:
                 raise HttpError(404, "Snapshot not found")
             current = st.company(db)
             rows = portfolio.observations(st.load(r["payload"]), current, r["created_at"])
-            return {"snapshot_title": r["title"], "as_of": current["retrieved_at"], "rows": rows}, None, hdr
+            return (
+                {"snapshot_title": r["title"], "as_of": current["retrieved_at"], "rows": rows},
+                None,
+                hdr,
+            )
         match = re.fullmatch(r"/api/snapshots/([0-9a-f]{24})", path)
         if match:
             r = db.execute("SELECT * FROM snapshots WHERE id=?", (match[1],)).fetchone()
             if not r:
                 raise HttpError(404, "Snapshot not found")
             return (
-                {**st.load(r["payload"]), **{k: r[k] for k in ("id", "title", "created_at", "price")}},
+                {
+                    **st.load(r["payload"]),
+                    **{k: r[k] for k in ("id", "title", "created_at", "price")},
+                },
                 None,
                 hdr,
             )
@@ -496,12 +568,23 @@ def application(env, respond):
     try:
         value, mime, hdr = dispatch(env)
     except (Invalid, HttpError) as e:
-        status = e.status if isinstance(e, HttpError) else 422
+        if isinstance(e, HttpError):
+            status = e.status
+        else:
+            status = 422
         value, mime, hdr = {"error": str(e.message if isinstance(e, HttpError) else e)}, None, []
     except Exception as e:
         print("Investment request failure:", type(e).__name__, file=sys.stderr, flush=True)
-        status, value, mime, hdr = 500, {"error": "The request failed. Your research records are safe."}, None, []
-    body = value if mime else st.dump(value).encode()
+        status, value, mime, hdr = (
+            500,
+            {"error": "The request failed. Your research records are safe."},
+            None,
+            [],
+        )
+    if mime:
+        body = value
+    else:
+        body = st.dump(value).encode()
     headers = [
         ("Content-Type", mime or "application/json; charset=utf-8"),
         ("Content-Length", str(len(body))),
@@ -517,7 +600,9 @@ def application(env, respond):
         ),
     ]
     respond(f"{status} {HTTPStatus(status).phrase}", headers + hdr)
-    return [body] if env["REQUEST_METHOD"] != "HEAD" else []
+    if env["REQUEST_METHOD"] != "HEAD":
+        return [body]
+    return []
 
 
 if __name__ == "__main__":

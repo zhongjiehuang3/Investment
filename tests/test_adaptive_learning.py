@@ -65,27 +65,25 @@ class Adaptive(unittest.TestCase):
         candidates = []
         assets = {}
         for s in self.names + (["MID1", "MID2"] if neutral else []):
-            desired = (
-                0.08 if s.startswith("UP") else -0.06 if s.startswith("DOWN") else 0.025
-            )
-            f = (
-                desired + model.COST
-                if accurate_score
-                else (0.04 if s.startswith("UP") else -0.04)
-            )
+            desired = 0.08 if s.startswith("UP") else -0.06 if s.startswith("DOWN") else 0.025
+            f = desired + model.COST if accurate_score else (0.04 if s.startswith("UP") else -0.04)
             if s.startswith("MID"):
                 f = 0.0
             candidates.append({"symbol": s, "as_of": prior(days[0]), "forecast63": f})
-            move = (0.005 if desired > 0 else -0.005) if mild else desired
+            if mild:
+                if desired > 0:
+                    move = 0.005
+                else:
+                    move = -0.005
+            else:
+                move = desired
             if bad_neutral and s.startswith("MID"):
                 move = -move
             realized = (-move if reverse else move) + model.COST
             assets[s] = asset(days, round(100 * (1 + realized), 8))
         model.freeze(self.db, f"D{idx}", candidates, when)
         stamp = at(days[-1], 17)
-        model.import_prices(
-            self.db, {"assets": assets, "benchmark": asset(days)}, stamp
-        )
+        model.import_prices(self.db, {"assets": assets, "benchmark": asset(days)}, stamp)
         return model.advance(self.db, stamp)
 
     def test_initialization_deduplication_and_no_cold_probability(self):
@@ -119,14 +117,10 @@ class Adaptive(unittest.TestCase):
         stock["bars"][0][2] = 999
         spy = asset(days, 200, 200)
         stamp = at(days[64], 16, 19)
-        model.import_prices(
-            self.db, {"assets": {"ONE": stock}, "benchmark": spy}, stamp
-        )
+        model.import_prices(self.db, {"assets": {"ONE": stock}, "benchmark": spy}, stamp)
         self.assertEqual(model.advance(self.db, stamp)["matured"], 0)
         stamp = at(days[64], 16, 20)
-        model.import_prices(
-            self.db, {"assets": {"ONE": stock}, "benchmark": spy}, stamp
-        )
+        model.import_prices(self.db, {"assets": {"ONE": stock}, "benchmark": spy}, stamp)
         self.assertEqual(model.advance(self.db, stamp)["matured"], 1)
         val = self.db.execute(
             "SELECT entry,exit,stock_open,stock_close,net,label FROM adaptive_outcomes"
@@ -163,13 +157,9 @@ class Adaptive(unittest.TestCase):
             {"assets": {"ONE": new}, "benchmark": spy},
             later + dt.timedelta(days=1),
         )
+        self.assertEqual(model.advance(self.db, later + dt.timedelta(days=1))["new_outcomes"], 0)
         self.assertEqual(
-            model.advance(self.db, later + dt.timedelta(days=1))["new_outcomes"], 0
-        )
-        self.assertEqual(
-            self.db.execute(
-                "SELECT stock_open,stock_close FROM adaptive_outcomes"
-            ).fetchone(),
+            self.db.execute("SELECT stock_open,stock_close FROM adaptive_outcomes").fetchone(),
             (100, 110),
         )
 
@@ -184,9 +174,7 @@ class Adaptive(unittest.TestCase):
         self.assertEqual((state["cohorts"].get("censored"), state["matured"]), (1, 0))
         next_day = self.days[73]
         self.freeze(next_day, "next")
-        self.assertEqual(
-            self.db.execute("SELECT COUNT(*) FROM adaptive_cohorts").fetchone()[0], 2
-        )
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM adaptive_cohorts").fetchone()[0], 2)
 
     def test_rolling_prospective_promotion_positive_drift_withdrawal_and_blocklist(
         self,
@@ -216,9 +204,7 @@ class Adaptive(unittest.TestCase):
         self.assertIsNone(drift["model_version"])
         self.assertIsNone(model.predict(drift, 0.04)["probability"])
         self.assertTrue(
-            any(
-                e["kind"] == "withdrawn" and e["model"] == first for e in drift["audit"]
-            )
+            any(e["kind"] == "withdrawn" and e["model"] == first for e in drift["audit"])
         )
         for i in range(20, 45):
             ctx = self.window(i)
@@ -245,9 +231,9 @@ class Adaptive(unittest.TestCase):
         self.assertEqual(failed[0]["detail"]["brier"], 1)
         self.assertIsNone(model.predict(ctx, -0.04)["probability"])
         self.assertEqual(
-            self.db.execute(
-                "SELECT COUNT(*) FROM adaptive_guesses WHERE role='shadow'"
-            ).fetchone()[0],
+            self.db.execute("SELECT COUNT(*) FROM adaptive_guesses WHERE role='shadow'").fetchone()[
+                0
+            ],
             32,
         )
 
@@ -263,13 +249,9 @@ class Adaptive(unittest.TestCase):
         self.assertIsNone(stopped["model_version"])
         self.assertNotEqual(before["version"], stopped["version"])
         self.assertEqual(stopped["audit"][-1]["actor"], "reader")
-        repeat = model.rollback(
-            self.db, later + dt.timedelta(seconds=1), "reader", "撤回本版本"
-        )
+        repeat = model.rollback(self.db, later + dt.timedelta(seconds=1), "reader", "撤回本版本")
         self.assertEqual(stopped["version"], repeat["version"])
-        self.assertEqual(
-            model.context(self.db, later - dt.timedelta(days=1))["model_version"], old
-        )
+        self.assertEqual(model.context(self.db, later - dt.timedelta(days=1))["model_version"], old)
         with self.assertRaises(ValueError):
             model.rollback(self.db, later, "", "")
 
@@ -282,9 +264,7 @@ class Adaptive(unittest.TestCase):
         withdrawal = [e for e in ctx["audit"] if e["kind"] == "withdrawn"][-1]
         self.assertEqual(withdrawal["detail"]["brier"], 0)
         self.assertEqual(withdrawal["detail"]["interval_coverage"], 0)
-        self.assertGreater(
-            withdrawal["detail"]["mae"], withdrawal["detail"]["score_mae"]
-        )
+        self.assertGreater(withdrawal["detail"]["mae"], withdrawal["detail"]["score_mae"])
         self.assertIsNone(model.predict(ctx, 0.04)["expected_net63"])
         self.assertIn("收益幅度", withdrawal["reason"])
 
@@ -309,9 +289,7 @@ class Adaptive(unittest.TestCase):
         live = at(self.days[63 * 16 - 1], 17)
         deadline = live.astimezone(UTC) + dt.timedelta(days=150)
         self.assertEqual(
-            model.context(self.db, deadline - dt.timedelta(microseconds=1))[
-                "model_version"
-            ],
+            model.context(self.db, deadline - dt.timedelta(microseconds=1))["model_version"],
             original,
         )
         expired = model.context(self.db, deadline)
@@ -332,9 +310,7 @@ class Adaptive(unittest.TestCase):
         )
         withdrawn = model.advance(self.db, deadline)
         self.assertIn("150", withdrawn["audit"][-1]["reason"])
-        self.assertEqual(
-            withdrawn["version"], model.advance(self.db, deadline)["version"]
-        )
+        self.assertEqual(withdrawn["version"], model.advance(self.db, deadline)["version"])
 
     def test_a_losing_bin_is_withheld_even_when_the_global_model_passes(self):
         self.names = ["UP1", "UP2", "UP3", "UP4", "DOWN1", "DOWN2", "DOWN3", "DOWN4"]
@@ -358,9 +334,7 @@ class Adaptive(unittest.TestCase):
         # A later chart reports only new days on post-split basis. The original opening stays as then traded.
         later["bars"][0][4] = 2
         end = at(days[-1], 17)
-        model.import_prices(
-            self.db, {"assets": {"ONE": later}, "benchmark": asset(days[1:])}, end
-        )
+        model.import_prices(self.db, {"assets": {"ONE": later}, "benchmark": asset(days[1:])}, end)
         self.assertEqual(model.advance(self.db, end)["matured"], 1)
         levels = self.db.execute(
             "SELECT stock_open,stock_close,stock_return,label FROM adaptive_outcomes"
@@ -370,9 +344,7 @@ class Adaptive(unittest.TestCase):
     def test_v21_open_cohort_and_first_publication_survive_v22_cutover(self):
         days = self.days[:64]
         names = ["ONE", "TWO", "THREE", "FOUR", "FIVE"]
-        data = [
-            {"symbol": s, "as_of": prior(days[0]), "forecast63": 0.03} for s in names
-        ]
+        data = [{"symbol": s, "as_of": prior(days[0]), "forecast63": 0.03} for s in names]
         with patch.object(model, "RULE", "adaptive-price63-v2.1"):
             self.assertEqual(model.freeze(self.db, "old-five", data, at(days[0], 8)), 5)
         first_publications = list(
@@ -392,9 +364,7 @@ class Adaptive(unittest.TestCase):
         self.assertEqual(model.freeze(self.db, "same-clock", data, at(days[0], 9)), 0)
         self.assertEqual(
             first_publications,
-            list(
-                self.db.execute("SELECT * FROM adaptive_publications ORDER BY symbol")
-            ),
+            list(self.db.execute("SELECT * FROM adaptive_publications ORDER BY symbol")),
         )
         updated = [
             {
@@ -469,9 +439,7 @@ class Adaptive(unittest.TestCase):
         self.assertEqual(current["activation_metrics"]["ids"], list(range(25, 33)))
         self.assertEqual(current["archived_count"], 64)
         self.assertEqual(current["matured"], 64)
-        self.assertFalse(
-            any(e["model"] == old["model_version"] for e in current["audit"])
-        )
+        self.assertFalse(any(e["model"] == old["model_version"] for e in current["audit"]))
 
 
 if __name__ == "__main__":

@@ -38,7 +38,8 @@ def model_draft(query, c, db_day):
         if (used[0] if used else 0) >= limit:
             return "", "模型日调用预算已达到"
         db.execute(
-            "INSERT INTO model_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET calls=model_usage.calls+1", (db_day,)
+            "INSERT INTO model_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET calls=model_usage.calls+1",
+            (db_day,),
         )
     row = c["years"][-1]
     context = {
@@ -49,7 +50,11 @@ def model_draft(query, c, db_day):
         "revenue": row["values"].get("revenue"),
         "operating_profit": row["values"].get("operating_income"),
         "evidence": [
-            {"claim": h["claim"], "evidence": h["evidence"][:2], "counter": h["counterevidence"][:2]}
+            {
+                "claim": h["claim"],
+                "evidence": h["evidence"][:2],
+                "counter": h["counterevidence"][:2],
+            }
             for h in c["hypotheses"][:5]
         ],
     }
@@ -87,7 +92,10 @@ def schedule(db, now):
     at = dt.datetime.fromtimestamp(now, market.UTC)
     strategy.schedule(db, at)
     settings = st.meta(db, "settings", st.DEFAULTS)
-    if settings["enabled"] and now - st.meta(db, "last_auto", 0) >= settings["interval_hours"] * 3600:
+    if (
+        settings["enabled"]
+        and now - st.meta(db, "last_auto", 0) >= settings["interval_hours"] * 3600
+    ):
         count = db.execute(
             "SELECT count(*) FROM jobs WHERE automatic=1 AND kind!='market' AND substr(created_at,1,10)=?",
             (at.date().isoformat(),),
@@ -99,7 +107,9 @@ def schedule(db, now):
             st.put(db, "scope_index", idx + 1)
             st.put(db, "last_auto", now)
     # Price updates for existing positions and orders continue with one attempt batch per market day.
-    last_trade = db.execute("SELECT 1 FROM trades WHERE status IN ('pending','filled') LIMIT 1").fetchone()
+    last_trade = db.execute(
+        "SELECT 1 FROM trades WHERE status IN ('pending','filled') LIMIT 1"
+    ).fetchone()
     ny = at.astimezone(market.NY)
     if (
         last_trade
@@ -141,21 +151,28 @@ def claim():
                 return None
     with st.session(True) as db:
         for table in ("jobs", "strategy_jobs"):
-            restriction = "" if dynamic else " AND " + owned_jobs(table)
+            if dynamic:
+                restriction = ""
+            else:
+                restriction = " AND " + owned_jobs(table)
             db.execute(
                 f"""UPDATE {table} SET status=CASE WHEN attempts>=? THEN 'failed' ELSE 'queued' END,
                 message='前次任务租约到期，等待恢复或重新提交',stage=0,lease=NULL,lease_until=NULL,updated_at=?
                 WHERE status='running' AND lease_until<?{restriction}""",
                 (MAX_ATTEMPTS, st.utc(), t, *(() if dynamic else owner)),
             )
-        row = balance.choose(db, t) if dynamic else db.execute(
-            f"""SELECT * FROM (SELECT id,created_at,'jobs' AS queue FROM jobs
+        row = (
+            balance.choose(db, t)
+            if dynamic
+            else db.execute(
+                f"""SELECT * FROM (SELECT id,created_at,'jobs' AS queue FROM jobs
                  WHERE status='queued' AND available<=? AND {owned_jobs('jobs')}
                  UNION ALL SELECT id,created_at,'strategy_jobs' AS queue FROM strategy_jobs
                  WHERE status='queued' AND available<=? AND {owned_jobs('strategy_jobs')}) AS combined_jobs
                  ORDER BY created_at,id LIMIT 1""",
-            (t, *owner, t, *owner),
-        ).fetchone()
+                (t, *owner, t, *owner),
+            ).fetchone()
+        )
         if not row:
             return None
         table = row["queue"]
@@ -169,7 +186,9 @@ def claim():
 
 
 def queue(j):
-    return "strategy_jobs" if j["kind"] == "strategy" else "jobs"
+    if j["kind"] == "strategy":
+        return "strategy_jobs"
+    return "jobs"
 
 
 def check(db, j):
@@ -209,10 +228,13 @@ def collect(j):
                 else []
             )
             shadows = strategy.method_lab.observations_due(db, strategy.now(), limit=10)
-            natural = strategy.world_signals.due_symbols(db, strategy.now(), limit=3) if j["dkey"] != "strategy:observe" else []
+            if j["dkey"] != "strategy:observe":
+                natural = strategy.world_signals.due_symbols(db, strategy.now(), limit=3)
+            else:
+                natural = []
             queues = zip_longest(operating_due, natural, shadows, due_v2, due)
             following = (s for period in queues for s in period if s)
-            tracked = list(dict.fromkeys([*pins, *following]))[:decision_sources.PIN_LIMIT]
+            tracked = list(dict.fromkeys([*pins, *following]))[: decision_sources.PIN_LIMIT]
         progress(j, 1, "核对发行人、SPY 与已到期预测的日线")
         observe_only = j["dkey"] == "strategy:observe"
         report = lambda done, total, msg: progress(j, 1, f"{msg}（{done}/{total}）")
@@ -220,8 +242,15 @@ def collect(j):
             data = decision_sources.observe_prices(prior, tracked, report)
         else:
             data = decision_sources.refresh(prior, progress=report, pinned_symbols=tracked)
-        return dict(data=data, tracked=tracked, operating_due=operating_due, natural=natural,
-                    shadows=shadows, due_v2=due_v2, due=due)
+        return dict(
+            data=data,
+            tracked=tracked,
+            operating_due=operating_due,
+            natural=natural,
+            shadows=shadows,
+            due_v2=due_v2,
+            due=due,
+        )
 
 
 def run(j):
@@ -244,9 +273,12 @@ def run(j):
                 st.put(db, balance.HANDOFF, {"id": j["id"], "at": time.time(), "result": bundle})
                 st.put(db, balance.READY, j["id"])
                 st.put(db, j["id"], 2)
-                db.execute("""UPDATE strategy_jobs SET status='queued',stage=2,available=0,
+                db.execute(
+                    """UPDATE strategy_jobs SET status='queued',stage=2,available=0,
                             message='资料已采集，等待服务器 2 校验',attempts=attempts-1,
-                            lease=NULL,lease_until=NULL,updated_at=? WHERE id=?""", (st.utc(), j["id"]))
+                            lease=NULL,lease_until=NULL,updated_at=? WHERE id=?""",
+                    (st.utc(), j["id"]),
+                )
             print("strategy collection handed to node 2", flush=True)
             return
         data, tracked = bundle["data"], bundle["tracked"]
@@ -258,10 +290,18 @@ def run(j):
             strategy.evidence_policy.mark_attempts(
                 db, [s for s in tracked if s in operating_due], strategy.now()
             )
-            strategy.learning.mark_due_attempts(db, [s for s in tracked if s in due], strategy.now())
-            strategy.adaptive.mark_due_attempts(db, [s for s in tracked if s in due_v2], strategy.now())
-            strategy.method_lab.mark_attempts(db, [s for s in tracked if s in shadows], strategy.now())
-            strategy.world_signals.mark_attempts(db, [s for s in tracked if s in natural], strategy.now())
+            strategy.learning.mark_due_attempts(
+                db, [s for s in tracked if s in due], strategy.now()
+            )
+            strategy.adaptive.mark_due_attempts(
+                db, [s for s in tracked if s in due_v2], strategy.now()
+            )
+            strategy.method_lab.mark_attempts(
+                db, [s for s in tracked if s in shadows], strategy.now()
+            )
+            strategy.world_signals.mark_attempts(
+                db, [s for s in tracked if s in natural], strategy.now()
+            )
             if observe_only:
                 strategy.mark_observations(db, data, strategy.now())
                 ident = None
@@ -269,9 +309,9 @@ def run(j):
                 ident = strategy.store(db, data, strategy.now())
             warnings = data.get("warnings", [])
             partial = bool(warnings)
-            message = ("已更新已跟踪日线与到期观察" if observe_only else "已更新覆盖资料并冻结系统方案") + (
-                "，部分来源待核验。" if partial else "。"
-            )
+            message = (
+                "已更新已跟踪日线与到期观察" if observe_only else "已更新覆盖资料并冻结系统方案"
+            ) + ("，部分来源待核验。" if partial else "。")
             finish(
                 db,
                 j,
@@ -300,7 +340,9 @@ def run(j):
         d = discover(j["query"])
         progress(j, 3, "核对公开线索的资料日期")
         with st.session(True) as db:
-            finish(db, j, "done" if d["items"] else "partial", 4 if d["items"] else 2, d["message"], d)
+            finish(
+                db, j, "done" if d["items"] else "partial", 4 if d["items"] else 2, d["message"], d
+            )
         return
     with st.session() as db:
         prior = st.company(db, custom=False)
@@ -310,7 +352,11 @@ def run(j):
     if not c["graph"]["edges"]:
         raise ValueError("缺少商业机制")
     for hypothesis in c["hypotheses"]:
-        if not hypothesis["indicator"] or not hypothesis["invalidation"] or not hypothesis["counterevidence"]:
+        if (
+            not hypothesis["indicator"]
+            or not hypothesis["invalidation"]
+            or not hypothesis["counterevidence"]
+        ):
             raise ValueError("缺少验证条件")
     progress(j, 3, "检验反证并读取模型配置")
     draft, note = model_draft(j["query"], c, st.utc()[:10])
@@ -363,7 +409,10 @@ def run_once():
                 check(db, j)
             except LostLease:
                 return True
-            status = "queued" if j["attempts"] < MAX_ATTEMPTS else "failed"
+            if j["attempts"] < MAX_ATTEMPTS:
+                status = "queued"
+            else:
+                status = "failed"
             msg = "资料来源暂不可用或格式未通过核验。" + (
                 "等待有限重试。" if status == "queued" else "已达重试上限，保留上次资料。"
             )
@@ -395,7 +444,9 @@ def main():
                 if (
                     st.node_id() == 2
                     and last - scheduled >= 25
-                    and db.execute("SELECT count(*) FROM jobs WHERE status IN ('queued','running')").fetchone()[0]
+                    and db.execute(
+                        "SELECT count(*) FROM jobs WHERE status IN ('queued','running')"
+                    ).fetchone()[0]
                     < 24
                 ):
                     schedule(db, last)

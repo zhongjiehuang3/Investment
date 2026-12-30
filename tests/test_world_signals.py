@@ -62,15 +62,17 @@ class WorldSignalsTest(TestCase):
         self.assertEqual(p["raw"]["inventory_open"]["end"], "2024-12-31")
         self.assertEqual(p["available_at"], self.stamp)
         self.assertFalse(
-            w.extract_facts(self.company, self.meta, self.payload, "2026-02-02T21:59:59Z")["periods"]
+            w.extract_facts(self.company, self.meta, self.payload, "2026-02-02T21:59:59Z")[
+                "periods"
+            ]
         )
         tag = self.payload["facts"]["us-gaap"]["InventoryNet"]["units"]["USD"]
         tag.append(dict(tag[-1], form="10-Q", val=400))
         tag.append(dict(tag[-2], accn="not-this-filing", val=100))
         self.assertEqual(
-            w.measures(w.extract_facts(self.company, self.meta, self.payload, self.stamp)["periods"][0])[
-                "inventory_days"
-            ],
+            w.measures(
+                w.extract_facts(self.company, self.meta, self.payload, self.stamp)["periods"][0]
+            )["inventory_days"],
             91.25,
         )
         tag.append(dict(tag[1], val=150e6))
@@ -79,7 +81,8 @@ class WorldSignalsTest(TestCase):
         self.assertIsNone(w.measures(r)["inventory_days"])
         self.payload["cik"] = 7
         self.assertEqual(
-            w.extract_facts(self.company, self.meta, self.payload, self.stamp)["status"], "insufficient"
+            w.extract_facts(self.company, self.meta, self.payload, self.stamp)["status"],
+            "insufficient",
         )
 
     def test_no_zero_manufactured_and_amendment_known_date(self):
@@ -100,7 +103,9 @@ class WorldSignalsTest(TestCase):
         self.assertIsNone(w.measures(dict(p, raw={}))["inventory_days"])
         self.assertEqual(w.annual_rows(f, w._time("2026-03-11T20:00:00Z"))[0]["status"], "conflict")
         self.assertFalse(
-            w.extract_facts(self.company, dict(self.meta, cik=6), self.payload, self.stamp)["periods"]
+            w.extract_facts(self.company, dict(self.meta, cik=6), self.payload, self.stamp)[
+                "periods"
+            ]
         )
 
     def test_real_inventory_metadata_and_incremental_counterexample(self):
@@ -111,13 +116,16 @@ class WorldSignalsTest(TestCase):
         nv = next(p for p in s["members"]["NVDA"]["periods"] if p["end"] == "2023-01-29")
         a = nv["raw"]
         self.assertEqual(
-            [a[k]["value"] for k in ("inventory_open", "inventory_close", "cost")], [2605, 5159, 11618]
+            [a[k]["value"] for k in ("inventory_open", "inventory_close", "cost")],
+            [2605, 5159, 11618],
         )
         self.assertAlmostEqual((2605 + 5159) / 2 * 364 / 11618, w.measures(nv)["inventory_days"])
         self.assertEqual(nv["accession"], "0001045810-23-000017")
         for k in g:
             self.assertEqual(g[k]["confirmed"] + g[k]["refuted"], g[k]["matured"])
-            self.assertTrue(g[k]["examples"]["refuted"]["check"]["source_url"].startswith("https://"))
+            self.assertTrue(
+                g[k]["examples"]["refuted"]["check"]["source_url"].startswith("https://")
+            )
         c = g["inventory_days"]["examples"]["refuted"]
         self.assertEqual(c["symbol"], "NVDA")
         self.assertLess(c["hypothesis"]["target"], c["hypothesis"]["baseline"])
@@ -149,11 +157,14 @@ class WorldSignalsTest(TestCase):
         self.assertEqual(checked["entry_day"], days[64])
         self.assertEqual(checked["period_end"], days[85])
         self.assertAlmostEqual(
-            checked["actual"], (prices[days[85]] / prices[days[64]]) / (bench[days[85]] / bench[days[64]]) - 1
+            checked["actual"],
+            (prices[days[85]] / prices[days[64]]) / (bench[days[85]] / bench[days[64]]) - 1,
         )
         bad = dict(prices)
         del bad[days[18]]
-        self.assertEqual(w.price_row(sym, (bad, bench, ref, bref), end, formed)["status"], "insufficient")
+        self.assertEqual(
+            w.price_row(sym, (bad, bench, ref, bref), end, formed)["status"], "insufficient"
+        )
         del bad[days[74]]
         self.assertIsNone(w.price_check(h, (bad, bench, ref, bref), w._time(s["observed_at"])))
 
@@ -186,7 +197,8 @@ class WorldSignalsTest(TestCase):
         w.mark_attempts(db, due, later)
         self.assertNotIn(due[0], w.due_symbols(db, later, 3))
         self.assertEqual(
-            w.record(db, dict(b, observation_mode="historical_reconstruction"), when)["state"], "insufficient"
+            w.record(db, dict(b, observation_mode="historical_reconstruction"), when)["state"],
+            "insufficient",
         )
         self.assertIsNone(w.detail(db, "bad/id"))
 
@@ -194,7 +206,9 @@ class WorldSignalsTest(TestCase):
         seed = w.load_seed()
         f = seed["members"]["NVDA"]
         rows = w.annual_rows(f, w._time("2023-03-09T20:00:00Z"))
-        row = next(x for x in rows if x["kind"] == "inventory_days" and x["period_end"] == "2023-01-29")
+        row = next(
+            x for x in rows if x["kind"] == "inventory_days" and x["period_end"] == "2023-01-29"
+        )
         self.assertIsNone(w.hypothesis(row, w._time("2023-03-09T20:00:00Z")))
         row = dict(row, observed_at="2023-03-09T20:00:00Z")
         h = w.hypothesis(row, w._time("2023-03-09T20:00:00Z"))
@@ -233,16 +247,21 @@ class WorldSignalsTest(TestCase):
         newer = {"assets": {"NVDA": local}, "collected_at": w._iso(seen), "benchmark": {}}
         refreshed = seen + dt.timedelta(minutes=1)
         w.record(db, newer, refreshed)
-        latest = next(r for r in w.dashboard(db, "NVDA", refreshed)["rows"] if r["kind"] == "inventory_days")
+        latest = next(
+            r for r in w.dashboard(db, "NVDA", refreshed)["rows"] if r["kind"] == "inventory_days"
+        )
         self.assertEqual(latest["status"], "insufficient")
         self.assertIsNone(latest["current"])
         self.assertEqual(latest["newer_sources"], inv["newer_sources"])
         self.assertEqual(w.dashboard(db, "NVDA", refreshed)["counters"]["current_observations"], 3)
         foreign = dict(
-            b["assets"]["NVDA"]["recent_results_notice"], source_url="https://untrusted.invalid/issuer.htm"
+            b["assets"]["NVDA"]["recent_results_notice"],
+            source_url="https://untrusted.invalid/issuer.htm",
         )
         self.assertIsNone(
-            w._filing_context(dict(local, recent_results_notice=foreign), "recent_results_notice", seen)
+            w._filing_context(
+                dict(local, recent_results_notice=foreign), "recent_results_notice", seen
+            )
         )
 
     def test_graph_identifies_sources_and_does_not_treat_its_prediction_as_an_observation(self):
@@ -279,7 +298,8 @@ class WorldSignalsTest(TestCase):
         self.addCleanup(db.close)
         w.initialize(db)
         self.assertEqual(
-            w.prime(db, b, w._time(b["collected_at"]) - dt.timedelta(seconds=1))["state"], "insufficient"
+            w.prime(db, b, w._time(b["collected_at"]) - dt.timedelta(seconds=1))["state"],
+            "insufficient",
         )
         self.assertEqual(w.dashboard(db)["counters"]["hypotheses"], 0)
 
@@ -315,7 +335,9 @@ class WorldSignalsTest(TestCase):
         self.assertEqual(after["check"]["state"], "refuted")
         graph = w.dashboard(db, "NVDA", w._time(second))["graph"]
         edges = [e for e in graph["edges"] if e["hypothesis_id"] == h["id"]]
-        self.assertEqual([e["period_end"] for e in edges[0]["evidence"]], ["2022-01-30", "2023-01-29"])
+        self.assertEqual(
+            [e["period_end"] for e in edges[0]["evidence"]], ["2022-01-30", "2023-01-29"]
+        )
         self.assertEqual(edges[-1]["evidence"][0]["period_end"], "2024-01-28")
         self.assertEqual(edges[-1]["evidence"][0]["role"], "later_observation")
         conflict = edition(second)
@@ -323,7 +345,9 @@ class WorldSignalsTest(TestCase):
         p["raw"]["inventory_close"]["value"] *= 2
         w.record(db, conflict, w._time(second) + dt.timedelta(hours=1))
         v = w.dashboard(db, "NVDA")
-        self.assertEqual(next(r for r in v["rows"] if r["kind"] == "inventory_days")["status"], "conflict")
+        self.assertEqual(
+            next(r for r in v["rows"] if r["kind"] == "inventory_days")["status"], "conflict"
+        )
         wrong = edition(second)
         p = wrong["assets"]["NVDA"]["world_facts"]["periods"][-1]
         p["source_url"] = "https://untrusted.invalid/fake.htm"

@@ -41,7 +41,9 @@ class FinancialSourcesTests(unittest.TestCase):
                 self.assertTrue(meta["locator"])
                 if key in sec.FIELDS:
                     self.assertIn("#", meta["url"])
-            self.assertEqual(reported["services_revenue"] + reported["products_revenue"], reported["revenue"])
+            self.assertEqual(
+                reported["services_revenue"] + reported["products_revenue"], reported["revenue"]
+            )
             self.assertEqual(reported["operating_cashflow"] - reported["capex"], reported["fcf"])
 
     def test_hypotheses_and_map_keep_conditions_and_opposing_sources(self):
@@ -83,17 +85,35 @@ class FinancialSourcesTests(unittest.TestCase):
             sec._facts_for(facts, filing)
 
     def test_missing_reported_values_never_become_zero(self):
-        filing = {"end": "2026-09-26", "accession": "A", "filed": "2026-11-03", "url": "https://www.sec.gov/"}
-        reported = {"revenue": Decimal(10), "operating_cashflow": Decimal(1), "commercial_paper": Decimal(0)}
-        row = sec._build_year(filing, "2025-09-28", reported, {}, None, None, "2026-12-02T00:00:00Z")
+        filing = {
+            "end": "2026-09-26",
+            "accession": "A",
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/",
+        }
+        reported = {
+            "revenue": Decimal(10),
+            "operating_cashflow": Decimal(1),
+            "commercial_paper": Decimal(0),
+        }
+        row = sec._build_year(
+            filing, "2025-09-28", reported, {}, None, None, "2026-12-02T00:00:00Z"
+        )
         self.assertIsNone(row["values"]["fcf"])
         self.assertIsNone(row["values"]["debt"])
         self.assertEqual(row["values"]["commercial_paper"], 0)
         with self.assertRaises(sec.SourceError):
-            sec._build_year(filing, "2025-09-28", reported, {"revenue": (Decimal(11), "f-1")}, None, None, "")
+            sec._build_year(
+                filing, "2025-09-28", reported, {"revenue": (Decimal(11), "f-1")}, None, None, ""
+            )
 
     def test_cached_segment_requires_the_exact_accession(self):
-        filing = {"end": "2026-09-26", "accession": "A", "filed": "2026-11-03", "url": "https://www.sec.gov/"}
+        filing = {
+            "end": "2026-09-26",
+            "accession": "A",
+            "filed": "2026-11-03",
+            "url": "https://www.sec.gov/",
+        }
         cached = {
             "values": {"services_revenue": 4},
             "provenance": {
@@ -114,7 +134,9 @@ class FinancialSourcesTests(unittest.TestCase):
     def test_nil_zero_dash_and_numeric_scaling(self):
         self.assertIsNone(sec._inline_number(ET.fromstring("<f/>")))
         self.assertEqual(sec._inline_number(ET.fromstring('<f format="ixt:fixed-zero">—</f>')), 0)
-        self.assertEqual(sec._inline_number(ET.fromstring('<f scale="3" sign="-">14,500</f>')), -14500000)
+        self.assertEqual(
+            sec._inline_number(ET.fromstring('<f scale="3" sign="-">14,500</f>')), -14500000
+        )
         self.assertIsNone(sec._inline_number(ET.fromstring("<f>—</f>")))
 
     def test_ir_fallback_checks_pinned_accession_period_and_amount(self):
@@ -154,7 +176,9 @@ class FinancialSourcesTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sec._fetch(None, url)
         with self.assertRaises(sec.Unavailable):
-            sec._NoRedirect().redirect_request(Request(sec.FILINGS_URL), None, 302, "", {}, sec.FACTS_URL)
+            sec._NoRedirect().redirect_request(
+                Request(sec.FILINGS_URL), None, 302, "", {}, sec.FACTS_URL
+            )
 
 
 if __name__ == "__main__":

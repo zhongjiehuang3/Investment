@@ -90,7 +90,9 @@ assert h.bundle('2026-07-31')['assets']['XOM']['cik']==2115436
         dates = ["2025-01-02"]
         d = dates[0]
         markets = {"A": {d: [d, 100, 100.13, 1, 1]}, "SPY": {d: [d, 100, 100, 1, 1]}}
-        self.assertEqual(audit.verify_labels(sample, markets, dates, 1, Decimal("0.0013")), {"observed": 1})
+        self.assertEqual(
+            audit.verify_labels(sample, markets, dates, 1, Decimal("0.0013")), {"observed": 1}
+        )
         altered = copy.deepcopy(sample)
         altered["decisions"][0]["rows"][0]["label"]["success"] = True
         with self.assertRaises(AssertionError):

@@ -20,7 +20,9 @@ PARAMETER = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|`[^`]*`|\?")
 
 
 def bind_parameters(sql):
-    return PARAMETER.sub(lambda token: '%s' if token.group() == '?' else token.group(), sql.replace('%', '%%'))
+    return PARAMETER.sub(
+        lambda token: '%s' if token.group() == '?' else token.group(), sql.replace('%', '%%')
+    )
 
 
 class Row:
@@ -74,17 +76,27 @@ class Database:
             tls = dict(ssl_ca=client["ssl-ca"], ssl_verify_cert=True, ssl_verify_identity=True)
         elif not client.get("socket"):
             raise RuntimeError("Investment MySQL TCP connections require a trusted CA")
-        self.conn = pymysql.connect(read_default_file=configuration, charset='utf8mb4', autocommit=False,
-                                    connect_timeout=4, read_timeout=14, write_timeout=14, binary_prefix=True,
-                                    **tls)
+        self.conn = pymysql.connect(
+            read_default_file=configuration,
+            charset='utf8mb4',
+            autocommit=False,
+            connect_timeout=4,
+            read_timeout=14,
+            write_timeout=14,
+            binary_prefix=True,
+            **tls,
+        )
         self.total_changes = 0
 
     @lru_cache(maxsize=64)
     def primary_key(self, table):
         with self.conn.cursor() as cursor:
-            cursor.execute('''SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+            cursor.execute(
+                '''SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
                               WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s AND CONSTRAINT_NAME='PRIMARY'
-                              ORDER BY ORDINAL_POSITION LIMIT 1''', (table,))
+                              ORDER BY ORDINAL_POSITION LIMIT 1''',
+                (table,),
+            )
             row = cursor.fetchone()
         if not row or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', row[0]):
             raise RuntimeError(f'Missing primary key for {table}')
@@ -103,7 +115,7 @@ class Database:
         conflict = CONFLICT.search(sql)
         if not conflict:
             return sql
-        insert, action = sql[:conflict.start()], conflict.group(1)
+        insert, action = sql[: conflict.start()], conflict.group(1)
         if action.upper() == 'NOTHING':
             key = self.primary_key(TABLE.match(insert).group(1))
             return f'{insert} ON DUPLICATE KEY UPDATE {key}={key}'
@@ -113,16 +125,20 @@ class Database:
         if condition:
             # These timestamp guards protect the latest world signals during a retry.
             table = TABLE.match(insert).group(1)
-            assignments = ', '.join(f'{field}=IF({condition}, {value}, {table}.{field})'
-                                    for clause in assignments.split(',')
-                                    for field, value in [clause.strip().split('=', 1)])
+            assignments = ', '.join(
+                f'{field}=IF({condition}, {value}, {table}.{field})'
+                for clause in assignments.split(',')
+                for field, value in [clause.strip().split('=', 1)]
+            )
         return f'{insert} AS incoming ON DUPLICATE KEY UPDATE {assignments}'
 
     def execute(self, statement, parameters=None):
         sql = self.translate(statement)
         with self.conn.cursor() as cursor:
-            cursor.execute(bind_parameters(sql) if parameters is not None else sql,
-                           tuple(parameters) if parameters is not None else None)
+            cursor.execute(
+                bind_parameters(sql) if parameters is not None else sql,
+                tuple(parameters) if parameters is not None else None,
+            )
             result = Result(cursor)
         if re.match(r'(INSERT|UPDATE|DELETE)\b', sql, re.I):
             self.total_changes += result.rowcount
@@ -203,10 +219,19 @@ def project_backup(configuration, template, target, metadata_table='investment_s
         source.backup(backup)
         backup.execute('PRAGMA journal_mode=DELETE')
         backup.execute('PRAGMA foreign_keys=OFF')
-        tables = dict(backup.execute("SELECT name,sql FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+        tables = dict(
+            backup.execute(
+                "SELECT name,sql FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        )
         triggers = list(backup.execute("SELECT name,sql FROM sqlite_schema WHERE type='trigger'"))
         with session(configuration) as db, backup:
-            table_names = {row[0] for row in db.execute("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")}
+            table_names = {
+                row[0]
+                for row in db.execute(
+                    "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'"
+                )
+            }
             if table_names != set(tables) | {metadata_table}:
                 raise RuntimeError('The backup template and MySQL table inventory differ')
             for name, _ in triggers:
@@ -215,23 +240,39 @@ def project_backup(configuration, template, target, metadata_table='investment_s
                 table = identifier(name)
                 fields = list(backup.execute(f'PRAGMA table_info({table})'))
                 columns = [field[1] for field in fields]
-                mysql_columns = [row[0] for row in db.execute('''SELECT COLUMN_NAME FROM information_schema.COLUMNS
-                    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND EXTRA NOT LIKE '%INVISIBLE%' ORDER BY ORDINAL_POSITION''', (name,))]
+                mysql_columns = [
+                    row[0]
+                    for row in db.execute(
+                        '''SELECT COLUMN_NAME FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND EXTRA NOT LIKE '%INVISIBLE%' ORDER BY ORDINAL_POSITION''',
+                        (name,),
+                    )
+                ]
                 if mysql_columns != columns:
                     raise RuntimeError(f'The backup column inventory differs for {name}')
                 aliases = [field for field in fields if field[5]]
-                if 'WITHOUT ROWID' not in ddl.upper() and not (len(aliases) == 1 and aliases[0][2] == 'INTEGER'):
+                if 'WITHOUT ROWID' not in ddl.upper() and not (
+                    len(aliases) == 1 and aliases[0][2] == 'INTEGER'
+                ):
                     columns.append('rowid')
                 names = ', '.join(map(identifier, columns))
                 values = ', '.join('?' for _ in columns)
                 rows = db.execute(f'SELECT {names} FROM {table}')
                 backup.execute(f'DELETE FROM {table}')
-                backup.executemany(f'INSERT INTO {table} ({names}) VALUES ({values})', (tuple(row) for row in rows))
+                backup.executemany(
+                    f'INSERT INTO {table} ({names}) VALUES ({values})', (tuple(row) for row in rows)
+                )
                 if 'AUTOINCREMENT' in ddl.upper():
-                    next_value = db.execute('''SELECT AUTO_INCREMENT FROM information_schema.TABLES
-                        WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?''', (name,)).fetchone()[0]
+                    next_value = db.execute(
+                        '''SELECT AUTO_INCREMENT FROM information_schema.TABLES
+                        WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?''',
+                        (name,),
+                    ).fetchone()[0]
                     backup.execute('DELETE FROM sqlite_sequence WHERE name=?', (name,))
-                    backup.execute('INSERT INTO sqlite_sequence(name,seq) VALUES(?,?)', (name, (next_value or 1)-1))
+                    backup.execute(
+                        'INSERT INTO sqlite_sequence(name,seq) VALUES(?,?)',
+                        (name, (next_value or 1) - 1),
+                    )
             for _, ddl in triggers:
                 backup.execute(ddl)
             if backup.execute('PRAGMA foreign_key_check').fetchone():

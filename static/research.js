@@ -70,22 +70,37 @@ function finite(value) {
   return typeof value === 'number' && Number.isFinite(value);
 }
 function num(value) {
-  return finite(value) ? money.format(value) : uiText("Missing");
+  if (finite(value)) {
+    return money.format(value);
+  }
+  return uiText("Missing");
 }
 function price(value) {
-  return finite(value) ? priceFormat.format(value) : uiText("Missing");
+  if (finite(value)) {
+    return priceFormat.format(value);
+  }
+  return uiText("Missing");
 }
 function pct(value) {
-  return finite(value) ? percentage.format(value) : uiText("Missing");
+  if (finite(value)) {
+    return percentage.format(value);
+  }
+  return uiText("Missing");
 }
 function yi(value) {
-  return finite(value) ? num(value / 100) : uiText("Missing");
+  if (finite(value)) {
+    return num(value / 100);
+  }
+  return uiText("Missing");
 }
 function delta(value, formatter) {
   return finite(value) ? (value > 0 ? '+' : '') + formatter(value) : uiText("Not comparable");
 }
 function date(value) {
-  return typeof value === 'string' && value.length ? value.slice(0, 10) : uiText("Date unverified");
+  if (typeof value === 'string' && value.length) {
+    return value.slice(0, 10);
+  }
+  return uiText("Date unverified");
 }
 function timestamp(value) {
   if (typeof value !== 'string' || !value) return uiText("Time unverified");
@@ -94,7 +109,10 @@ function timestamp(value) {
 function safeUrl(raw) {
   try {
     const url = new URL(raw);
-    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+    if (url.protocol === 'https:' && !url.username && !url.password) {
+      return url.href;
+    }
+    return '';
   } catch {
     return '';
   }
@@ -849,7 +867,10 @@ function companyMetric(ctx, years, key) {
 }
 function hypothesisText(item) {
   if (item === null || item === undefined) return '';
-  return typeof item === 'string' ? item : item.text || item.claim || '';
+  if (typeof item === 'string') {
+    return item;
+  }
+  return item.text || item.claim || '';
 }
 function hypothesisDetails(company, hyp) {
   return (

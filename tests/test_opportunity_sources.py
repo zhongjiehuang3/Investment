@@ -158,7 +158,9 @@ class EventTests(TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["observed_at"], old["observed_at"])
         self.assertTrue(events)
-        rows, events = op.merge_observations([old], [dict(new, current=249)], [], new["observed_at"])
+        rows, events = op.merge_observations(
+            [old], [dict(new, current=249)], [], new["observed_at"]
+        )
         self.assertEqual(rows[0]["verification"], "conflict")
         self.assertFalse(events)
         rows, events = op.merge_observations(
@@ -249,18 +251,27 @@ class EventTests(TestCase):
         self.assertLessEqual(cov["request_count"], cov["request_limit"])
         self.assertGreater(cov["matched_filings"], cov["checked_filings"])
         self.assertEqual(cov["checked_filings"], 4)
-        mrvl = next(x for x in seed["measurements"] if x["symbol"] == "MRVL" and x["metric"] == "revenue")
+        mrvl = next(
+            x for x in seed["measurements"] if x["symbol"] == "MRVL" and x["metric"] == "revenue"
+        )
         self.assertEqual((mrvl["previous"], mrvl["current"]), (2074.5, 3155.2))
         self.assertEqual(mrvl["available_at"], "2026-12-01T21:15:04Z")
         self.assertEqual(mrvl["inputs"]["operating_income"]["current"], 643.9)
         self.assertGreater(cov["tracked_verified"], 0)
         self.assertTrue(set(seed["universe"]["event_selected"]) - set(ds.CORE))
-        self.assertFalse(seed["event_market_context"][mrvl["accession"]]["available_by_reference_open"])
-        pending = next(x for x in seed["filing_leads"] if x["review_status"] == "outside_batch_budget")
+        self.assertFalse(
+            seed["event_market_context"][mrvl["accession"]]["available_by_reference_open"]
+        )
+        pending = next(
+            x for x in seed["filing_leads"] if x["review_status"] == "outside_batch_budget"
+        )
         self.assertIsNone(pending["available_at"])
         self.assertEqual(seed["assets"]["MRVL"]["years"][-1]["securities"], 21.7)
         self.assertTrue(
-            all(x["available_at"] <= x["observed_at"] <= seed["collected_at"] for x in seed["measurements"])
+            all(
+                x["available_at"] <= x["observed_at"] <= seed["collected_at"]
+                for x in seed["measurements"]
+            )
         )
         for a in [seed["benchmark"], *seed["assets"].values()]:
             self.assertTrue(a["opens"])

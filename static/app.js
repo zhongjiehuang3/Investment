@@ -67,7 +67,10 @@ export function number(value) {
   if (value == null || typeof value === 'boolean' || (typeof value === 'string' && !value.trim()))
     return null;
   const n = Number(value);
-  return Number.isFinite(n) ? n : null;
+  if (Number.isFinite(n)) {
+    return n;
+  }
+  return null;
 }
 export function fmt(value, digits = 2) {
   const n = number(value);
@@ -80,13 +83,19 @@ export function displayDate(value) {
   if (!value) return uiText("Date unverified");
   const raw = String(value);
   const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? m[1] + '.' + m[2] + '.' + m[3] : raw;
+  if (m) {
+    return m[1] + '.' + m[2] + '.' + m[3];
+  }
+  return raw;
 }
 export function safeURL(value) {
   if (!value) return '';
   try {
     const parsed = new URL(value);
-    return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : '';
+    if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
+      return parsed.href;
+    }
+    return '';
   } catch {
     return '';
   }
@@ -127,7 +136,10 @@ let csrf = '',
   toastTimer = 0;
 function pathKey(value = location.hash.slice(1)) {
   const key = aliases[value] || value;
-  return (routes.includes(key) || Object.hasOwn(subpages, key)) ? key : 'overview';
+  if (routes.includes(key) || Object.hasOwn(subpages, key)) {
+    return key;
+  }
+  return 'overview';
 }
 function selectedRoute() { return pathKey().split('/')[0]; }
 const cookiePanel = document.getElementById('cookie-settings');

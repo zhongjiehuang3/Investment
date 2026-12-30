@@ -69,19 +69,11 @@ class Dispatch(unittest.TestCase):
         with self.assertRaises(ValueError):
             balance.load_score(metrics, 1, now + 30)
         j = dict(kind="discovery", dkey="discovery:a", id="1")
+        self.assertEqual(balance.placement(j, {1: sample(10, 40), 2: sample(60)}, set(), now), 2)
+        self.assertEqual(balance.placement(j, {1: sample(10), 2: sample(60)}, {1}, now), 2)
+        self.assertIsNone(balance.placement(j, {1: sample(100), 2: sample(100)}, set(), now))
         self.assertEqual(
-            balance.placement(j, {1: sample(10, 40), 2: sample(60)}, set(), now), 2
-        )
-        self.assertEqual(
-            balance.placement(j, {1: sample(10), 2: sample(60)}, {1}, now), 2
-        )
-        self.assertIsNone(
-            balance.placement(j, {1: sample(100), 2: sample(100)}, set(), now)
-        )
-        self.assertEqual(
-            balance.placement(
-                dict(j, kind="market"), {1: sample(0), 2: sample(60)}, set(), now
-            ),
+            balance.placement(dict(j, kind="market"), {1: sample(0), 2: sample(60)}, set(), now),
             2,
         )
 
@@ -131,9 +123,7 @@ class Dispatch(unittest.TestCase):
         with st.session() as db:
             self.assertIsNone(st.meta(db, balance.HANDOFF))
             self.assertEqual(
-                db.execute(
-                    "SELECT status FROM strategy_jobs WHERE id=?", (uid,)
-                ).fetchone()[0],
+                db.execute("SELECT status FROM strategy_jobs WHERE id=?", (uid,)).fetchone()[0],
                 "done",
             )
 
@@ -166,9 +156,7 @@ class Dispatch(unittest.TestCase):
         with st.session() as db:
             self.assertIsNone(st.meta(db, balance.HANDOFF))
             self.assertEqual(
-                db.execute(
-                    "SELECT status FROM strategy_jobs WHERE id=?", (uid,)
-                ).fetchone()[0],
+                db.execute("SELECT status FROM strategy_jobs WHERE id=?", (uid,)).fetchone()[0],
                 "done",
             )
 
@@ -182,11 +170,15 @@ class Dispatch(unittest.TestCase):
         worker.recover_owned_jobs()
         with st.session() as db:
             self.assertEqual(st.meta(db, uid), 4)
-            self.assertGreater(db.execute("SELECT lease_until FROM jobs WHERE id=?", (uid,)).fetchone()[0], 0)
+            self.assertGreater(
+                db.execute("SELECT lease_until FROM jobs WHERE id=?", (uid,)).fetchone()[0], 0
+            )
         with patch.object(st, "node_id", return_value=4):
             worker.recover_owned_jobs()
         with st.session() as db:
-            self.assertEqual(db.execute("SELECT lease_until FROM jobs WHERE id=?", (uid,)).fetchone()[0], 0)
+            self.assertEqual(
+                db.execute("SELECT lease_until FROM jobs WHERE id=?", (uid,)).fetchone()[0], 0
+            )
 
     def test_japan_never_claims_market_or_prepared_work(self):
         j = dict(kind="discovery", dkey="a", id="x")
@@ -228,9 +220,7 @@ class Dispatch(unittest.TestCase):
     def test_persistent_bridge_request_isolation(self):
         def frame(path):
             fields = ["GET", path, "", "127.0.0.1", "localhost", "", "", "", "", "", ""]
-            return b"".join(
-                struct.pack(">I", len(x.encode())) + x.encode() for x in fields
-            )
+            return b"".join(struct.pack(">I", len(x.encode())) + x.encode() for x in fields)
 
         p = subprocess.run(
             [

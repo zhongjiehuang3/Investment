@@ -49,7 +49,11 @@ RULES = {
     },
 }
 TAGS = {
-    "revenue": ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet"),
+    "revenue": (
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "Revenues",
+        "SalesRevenueNet",
+    ),
     "gross_profit": ("GrossProfit",),
     "cost": ("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"),
     "rd": ("ResearchAndDevelopmentExpense",),
@@ -77,7 +81,9 @@ def _time(v):
             v = dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
         except ValueError:
             return None
-    return v.astimezone(UTC) if isinstance(v, dt.datetime) and v.tzinfo is not None else None
+    if isinstance(v, dt.datetime) and v.tzinfo is not None:
+        return v.astimezone(UTC)
+    return None
 
 
 def _iso(v):
@@ -111,7 +117,10 @@ def _filings(meta, cik, observed, forms):
         except (TypeError, IndexError, KeyError):
             continue
         dates = recent.get("acceptanceDateTime") or []
-        accepted = _time(dates[i]) if i < len(dates) else None
+        if i < len(dates):
+            accepted = _time(dates[i])
+        else:
+            accepted = None
         if not _day(end) or not _day(filed) or end > filed or not ACC.fullmatch(str(acc)):
             continue
         accepted = accepted or dt.datetime.combine(
@@ -123,7 +132,9 @@ def _filings(meta, cik, observed, forms):
         if form == "10-K/A":
             amendments.append((end, _iso(accepted)))
             continue
-        rows.append(dict(end=end, filed_at=filed, accession=acc, available_at=_iso(accepted), url=url))
+        rows.append(
+            dict(end=end, filed_at=filed, accession=acc, available_at=_iso(accepted), url=url)
+        )
     for r in forms or []:
         acc = r.get("accession")
         accepted = _time(r.get("available_at"))
@@ -145,7 +156,8 @@ def _filings(meta, cik, observed, forms):
         by_end.setdefault(row["end"], row)
     for row in by_end.values():
         row["amended_at"] = next(
-            (t for end, t in sorted(amendments) if end == row["end"] and t >= row["available_at"]), None
+            (t for end, t in sorted(amendments) if end == row["end"] and t >= row["available_at"]),
+            None,
         )
     return sorted(by_end.values(), key=lambda f: f["end"])[-FORM_LIMIT:]
 
@@ -191,7 +203,9 @@ def _read_fact(facts, filing, kind, end, start=None, flow=False):
             dates[(begin, value)] = True
     if len(dates) > 1:
         return None, "conflict"
-    return (candidates[0], None) if candidates else (None, "missing")
+    if candidates:
+        return (candidates[0], None)
+    return (None, "missing")
 
 
 def _raw_period(company, source, facts, observed_at):
@@ -240,7 +254,12 @@ def _raw_period(company, source, facts, observed_at):
 def extract_facts(company, meta, companyfacts, observed_at, filings=None):
     """Attach to the existing SEC response, with validated older annual filing metadata optionally supplied."""
     if isinstance(company, dict):
-        company = (company.get("symbol"), company.get("cik"), company.get("name"), company.get("exchange"))
+        company = (
+            company.get("symbol"),
+            company.get("cik"),
+            company.get("name"),
+            company.get("exchange"),
+        )
     symbol, cik = company[:2]
     when = _time(observed_at)
     out = {
@@ -252,7 +271,9 @@ def extract_facts(company, meta, companyfacts, observed_at, filings=None):
         "gaps": [],
     }
     registered = {
-        s for s, x in zip(meta.get("tickers", []), meta.get("exchanges", [])) if str(x).upper() in EXCHANGES
+        s
+        for s, x in zip(meta.get("tickers", []), meta.get("exchanges", []))
+        if str(x).upper() in EXCHANGES
     }
     if (
         not when
@@ -272,7 +293,8 @@ def extract_facts(company, meta, companyfacts, observed_at, filings=None):
     out["submissions_url"] = f"https://data.sec.gov/submissions/CIK{cik:010d}.json"
     if facts:
         out["periods"] = [
-            _raw_period(company, f, facts, out["observed_at"]) for f in _filings(meta, cik, when, filings)
+            _raw_period(company, f, facts, out["observed_at"])
+            for f in _filings(meta, cik, when, filings)
         ]
     out["status"] = "observed" if out["periods"] else "insufficient"
     if not out["periods"]:
@@ -287,7 +309,12 @@ def measures(period):
     rev, cost, gross, rd = (values.get(k) for k in ("revenue", "cost", "gross_profit", "rd"))
     if rev is not None and gross is not None and cost is None and gaps.get("cost") == "missing":
         cost = rev - gross
-    if rev is not None and cost is not None and gross is None and gaps.get("gross_profit") == "missing":
+    if (
+        rev is not None
+        and cost is not None
+        and gross is None
+        and gaps.get("gross_profit") == "missing"
+    ):
         gross = rev - cost
     balanced = not (
         rev is not None
@@ -296,7 +323,10 @@ def measures(period):
         and abs(rev - gross - cost) > max(0.001, abs(rev) * 0.00005)
     )
     begin, end = (_day(period.get(k)) for k in ("start", "end"))
-    days = (end - begin).days + 1 if begin and end else None
+    if begin and end:
+        days = (end - begin).days + 1
+    else:
+        days = None
     opening, closing = (values.get(k) for k in ("inventory_open", "inventory_close"))
     inventory = (
         (opening + closing) / 2 * days / cost
@@ -347,7 +377,12 @@ def _year_pair(a, b):
 
 
 def _valid_period(p, symbol, cik):
-    if not isinstance(p, dict) or p.get("symbol") != symbol or p.get("cik") != cik or p.get("form") != "10-K":
+    if (
+        not isinstance(p, dict)
+        or p.get("symbol") != symbol
+        or p.get("cik") != cik
+        or p.get("form") != "10-K"
+    ):
         return False
     url = p.get("source_url")
     if (
@@ -359,12 +394,21 @@ def _valid_period(p, symbol, cik):
     begin, end = _day(p.get("start")), _day(p.get("end"))
     available = _time(p.get("available_at"))
     seen = _time(p.get("observed_at"))
-    if not end or not available or not seen or available > seen or end > available.astimezone(NY).date():
+    if (
+        not end
+        or not available
+        or not seen
+        or available > seen
+        or end > available.astimezone(NY).date()
+    ):
         return False
     if begin and not 350 <= (end - begin).days + 1 <= 380:
         return False
     for name, item in p.get("raw", {}).items():
-        tag_type = "inventory" if name in ("inventory_open", "inventory_close") else name
+        if name in ("inventory_open", "inventory_close"):
+            tag_type = "inventory"
+        else:
+            tag_type = name
         if (
             tag_type not in TAGS
             or not isinstance(item, dict)
@@ -374,7 +418,12 @@ def _valid_period(p, symbol, cik):
         ):
             return False
         if tag_type == "inventory":
-            expected = end if name == "inventory_close" else begin - dt.timedelta(days=1) if begin else None
+            if name == "inventory_close":
+                expected = end
+            elif begin:
+                expected = begin - dt.timedelta(days=1)
+            else:
+                expected = None
             if item.get("start") or _day(item.get("end")) != expected:
                 return False
         elif not begin or _day(item.get("start")) != begin or _day(item.get("end")) != end:
@@ -386,26 +435,42 @@ def annual_rows(facts, when):
     visible = [
         p
         for p in facts.get("periods", [])
-        if _valid_period(p, facts.get("symbol"), facts.get("cik")) and _time(p["available_at"]) <= when
+        if _valid_period(p, facts.get("symbol"), facts.get("cik"))
+        and _time(p["available_at"]) <= when
     ]
     visible.sort(key=lambda p: p["end"])
     out = []
     for i, p in enumerate(visible):
-        prev = visible[i - 1] if i and _year_pair(visible[i - 1], p) else None
-        a = measures(prev) if prev else {}
+        if i and _year_pair(visible[i - 1], p):
+            prev = visible[i - 1]
+        else:
+            prev = None
+        if prev:
+            a = measures(prev)
+        else:
+            a = {}
         b = measures(p)
         for kind in ("inventory_days", "research_intensity"):
             current = b[kind]
             old = a.get(kind)
             rev = b.get("revenue")
             prior_rev = a.get("revenue")
-            growth = rev / prior_rev - 1 if _finite(rev) and _finite(prior_rev) and prior_rev > 0 else None
-            delta = current - old if _finite(current) and _finite(old) else None
+            if _finite(rev) and _finite(prior_rev) and prior_rev > 0:
+                growth = rev / prior_rev - 1
+            else:
+                growth = None
+            if _finite(current) and _finite(old):
+                delta = current - old
+            else:
+                delta = None
             source_conflict = any(
                 row.get("amended_at") and _time(row["amended_at"]) <= when
                 for row in [p] + ([prev] if prev else [])
             )
-            target_baseline = b["gross_margin"] if kind == "inventory_days" else growth
+            if kind == "inventory_days":
+                target_baseline = b["gross_margin"]
+            else:
+                target_baseline = growth
             status = (
                 "conflict"
                 if source_conflict
@@ -470,7 +535,10 @@ def _prices(asset, symbol):
     duplicate = set()
     archive = "closes" in asset
     for row in asset.get("closes" if archive else "bars", []):
-        i = 1 if archive else 2
+        if archive:
+            i = 1
+        else:
+            i = 2
         if (
             not isinstance(row, (list, tuple))
             or len(row) <= i
@@ -504,8 +572,14 @@ def price_row(symbol, data, end, when):
     days = sorted(bench)
     stop = bisect.bisect_right(days, end)
     segment = days[max(0, stop - 64) : stop]
-    start = segment[0] if len(segment) == 64 else None
-    actual_end = segment[-1] if segment else None
+    if len(segment) == 64:
+        start = segment[0]
+    else:
+        start = None
+    if segment:
+        actual_end = segment[-1]
+    else:
+        actual_end = None
     complete = (
         start
         and actual_end == end
@@ -514,15 +588,29 @@ def price_row(symbol, data, end, when):
         and ref
         and bref
     )
-    a = prices[end] / prices[start] - 1 if complete else None
-    b = bench[end] / bench[start] - 1 if complete else None
-    relative = (1 + a) / (1 + b) - 1 if complete else None
+    if complete:
+        a = prices[end] / prices[start] - 1
+    else:
+        a = None
+    if complete:
+        b = bench[end] / bench[start] - 1
+    else:
+        b = None
+    if complete:
+        relative = (1 + a) / (1 + b) - 1
+    else:
+        relative = None
     refs = [
-        dict(r, start_close=close[start], end_close=close[end], start=start, end=end) if complete else r
+        dict(r, start_close=close[start], end_close=close[end], start=start, end=end)
+        if complete
+        else r
         for r, close in ((ref, prices), (bref, bench))
         if r
     ]
-    known = _iso(dt.datetime.combine(_day(end), dt.time(16, 20), NY)) if _day(end) else None
+    if _day(end):
+        known = _iso(dt.datetime.combine(_day(end), dt.time(16, 20), NY))
+    else:
+        known = None
     row = {
         "kind": "relative_price",
         "symbol": symbol,
@@ -545,7 +633,10 @@ def price_row(symbol, data, end, when):
         "sources": refs,
         "available_at": known,
         "observed_at": max((r["observed_at"] for r in refs), default=None),
-        "limitations": [RULES["relative_price"]["challenge"], "单一行情供应商，美元价格回报未计入现金股息。"],
+        "limitations": [
+            RULES["relative_price"]["challenge"],
+            "单一行情供应商，美元价格回报未计入现金股息。",
+        ],
     }
     row["id"] = _id(
         VERSION,
@@ -598,7 +689,10 @@ def hypothesis(row, formed, mode="forward"):
     if kind == "relative_price":
         if not 0 <= (local - end).days <= 5:
             return None
-        sign = 1 if delta > 0 else -1
+        if delta > 0:
+            sign = 1
+        else:
+            sign = -1
         earliest = local + dt.timedelta(days=24)
         deadline = local + dt.timedelta(days=60)
         claim = "相对重估可能在下一段完整交易日延续。"
@@ -608,7 +702,10 @@ def hypothesis(row, formed, mode="forward"):
         # Never open a forward forecast when the target fiscal period may already have ended.
         if local >= end + dt.timedelta(days=350):
             return None
-        sign = 1 if kind == "research_intensity" or delta < 0 else -1
+        if kind == "research_intensity" or delta < 0:
+            sign = 1
+        else:
+            sign = -1
         earliest = end + dt.timedelta(days=380)
         deadline = end + dt.timedelta(days=510)
         claim = (
@@ -667,7 +764,10 @@ def hypothesis(row, formed, mode="forward"):
 def _check(h, actual, observed, period_end, source_url, extra=None):
     if not _finite(actual):
         return None
-    sign = 1 if h["direction"] == "up" else -1
+    if h["direction"] == "up":
+        sign = 1
+    else:
+        sign = -1
     correct = sign * (actual - h["target"]) >= -1e-12
     base = abs(actual - h["baseline"])
     test = abs(actual - h["target"])
@@ -709,7 +809,12 @@ def annual_check(h, periods, when):
         available = _time(p.get("available_at"))
         seen = _time(p.get("observed_at"))
         amendment = _time(p.get("amended_at"))
-        if not d or not available or not 350 <= (d - end).days <= 380 or not formed < available <= when:
+        if (
+            not d
+            or not available
+            or not 350 <= (d - end).days <= 380
+            or not formed < available <= when
+        ):
             continue
         if h["mode"] == "forward" and (not seen or seen > when):
             continue
@@ -723,7 +828,10 @@ def annual_check(h, periods, when):
     actual = m["gross_margin"]
     if h["kind"] == "research_intensity":
         rv = h.get("origin_revenue")
-        actual = m["revenue"] / rv - 1 if _finite(rv) and rv > 0 and _finite(m["revenue"]) else None
+        if _finite(rv) and rv > 0 and _finite(m["revenue"]):
+            actual = m["revenue"] / rv - 1
+        else:
+            actual = None
     return _check(
         h,
         actual,
@@ -846,7 +954,10 @@ def retrospective(seed):
             rows = [r for r in annual_rows(facts, formed) if r["period_end"] == p["end"]]
             for row in rows:
                 h = hypothesis(row, formed, "historical_reconstruction")
-                check = annual_check(h, periods, bounds) if h else None
+                if h:
+                    check = annual_check(h, periods, bounds)
+                else:
+                    check = None
                 evaluate(row, h, check)
         market = seed.get("market", {})
         data = _market_inputs(market.get(symbol, {}), market.get("SPY", {}), symbol)
@@ -855,7 +966,10 @@ def retrospective(seed):
             formed = dt.datetime.combine(_day(day), dt.time(16, 40), NY).astimezone(UTC)
             row = price_row(symbol, data, day, formed)
             h = hypothesis(row, formed, "historical_reconstruction")
-            check = price_check(h, data, bounds) if h else None
+            if h:
+                check = price_check(h, data, bounds)
+            else:
+                check = None
             evaluate(row, h, check)
     groups = []
     for k, checks in outcomes.items():
@@ -959,7 +1073,14 @@ def _insert_row(db, row, formed):
         ):
             db.execute(
                 "INSERT OR IGNORE INTO world_conflicts VALUES(?,?,?,?,?,?)",
-                (row["symbol"], row["kind"], row["period_end"], _iso(formed), other["id"], row["id"]),
+                (
+                    row["symbol"],
+                    row["kind"],
+                    row["period_end"],
+                    _iso(formed),
+                    other["id"],
+                    row["id"],
+                ),
             )
             return
     h = hypothesis(row, formed)
@@ -975,7 +1096,15 @@ def _insert_row(db, row, formed):
     if h:
         db.execute(
             "INSERT OR IGNORE INTO world_hypotheses VALUES(?,?,?,?,?,?,?)",
-            (h["id"], row["id"], h["symbol"], h["eligible_after"], h["deadline"], h["formed_at"], _dump(h)),
+            (
+                h["id"],
+                row["id"],
+                h["symbol"],
+                h["eligible_after"],
+                h["deadline"],
+                h["formed_at"],
+                _dump(h),
+            ),
         )
 
 
@@ -1040,7 +1169,12 @@ def _record(db, bundle, when, seed=None):
             continue
         symbols.append(s)
         facts = asset.get("world_facts")
-        origin = "collected" if facts else "unavailable" if "world_facts" in asset else "retained"
+        if facts:
+            origin = "collected"
+        elif "world_facts" in asset:
+            origin = "unavailable"
+        else:
+            origin = "retained"
         seed_facts = (seed or {}).get("members", {}).get(s)
         if "world_facts" not in asset and seed_facts and seed_facts.get("cik") == asset.get("cik"):
             facts = seed_facts
@@ -1061,7 +1195,9 @@ def _record(db, bundle, when, seed=None):
                 periods=[
                     p
                     for p in facts.get("periods", [])
-                    if isinstance(p, dict) and _time(p.get("observed_at")) and _time(p["observed_at"]) <= when
+                    if isinstance(p, dict)
+                    and _time(p.get("observed_at"))
+                    and _time(p["observed_at"]) <= when
                 ],
             )
         annual = annual_rows(facts, when)
@@ -1075,7 +1211,10 @@ def _record(db, bundle, when, seed=None):
                     "SELECT o.payload FROM world_current n JOIN world_observations o ON o.id=n.observation WHERE n.symbol=? AND n.kind=?",
                     (s, kind),
                 ).fetchone()
-                earlier = json.loads(retained[0]) if retained and "world_facts" not in asset else None
+                if retained and "world_facts" not in asset:
+                    earlier = json.loads(retained[0])
+                else:
+                    earlier = None
                 rows.append(
                     earlier
                     if earlier and earlier.get("cik") == asset.get("cik")
@@ -1088,10 +1227,14 @@ def _record(db, bundle, when, seed=None):
             price = price_row(s, market, pdate, when)
             if (nowday - _day(pdate)).days > 5:
                 price.update(
-                    status="stale", id=_id(price["id"], "stale"), reason="最近共同收盘距当前超过五个自然日。"
+                    status="stale",
+                    id=_id(price["id"], "stale"),
+                    reason="最近共同收盘距当前超过五个自然日。",
                 )
         else:
-            price = _blank_row(s, "relative_price", stamp, "尚未取得可核对两端时点与来源的完整日线。")
+            price = _blank_row(
+                s, "relative_price", stamp, "尚未取得可核对两端时点与来源的完整日线。"
+            )
         price["cik"] = asset.get("cik")
         price["id"] = _id(price["id"], asset.get("cik"))
         rows.append(price)
@@ -1099,7 +1242,10 @@ def _record(db, bundle, when, seed=None):
             _insert_row(db, r, when)
         ids = [r["id"] for r in rows]
         saved = db.execute("SELECT payload FROM world_coverage WHERE symbol=?", (s,)).fetchone()
-        previous = json.loads(saved[0]) if saved else {}
+        if saved:
+            previous = json.loads(saved[0])
+        else:
+            previous = {}
         if previous.get("cik") != asset.get("cik"):
             previous = {}
         periodic = max(
@@ -1130,10 +1276,16 @@ def _record(db, bundle, when, seed=None):
         confirmed_coverage = (
             asset.get("results_notices_coverage") == "checked" and checked and checked <= when
         )
-        if pending_notice and periodic and periodic["available_at"] >= pending_notice["available_at"]:
+        if (
+            pending_notice
+            and periodic
+            and periodic["available_at"] >= pending_notice["available_at"]
+        ):
             known_period = pending_notice["period_end"]
             if (known_period and periodic["period_end"] >= known_period) or (
-                not known_period and confirmed_coverage and checked >= _time(periodic["available_at"])
+                not known_period
+                and confirmed_coverage
+                and checked >= _time(periodic["available_at"])
             ):
                 pending_notice = None
         details[s] = {
@@ -1169,16 +1321,26 @@ def _record(db, bundle, when, seed=None):
             ).fetchone()
             if checked and not clash:
                 db.execute(
-                    "INSERT OR IGNORE INTO world_checks VALUES(?,?,?)", (h["id"], stamp, _dump(checked))
+                    "INSERT OR IGNORE INTO world_checks VALUES(?,?,?)",
+                    (h["id"], stamp, _dump(checked)),
                 )
     if not symbols:
         return {"state": "empty", "symbols": [], "rows": 0}
     edition = _id(VERSION, last, [(s, details[s]) for s in sorted(symbols)])
     db.execute(
         "INSERT OR IGNORE INTO world_editions VALUES(?,?,?)",
-        (edition, stamp, _dump({"symbols": sorted(symbols), "coverage": details, "source_edition_at": last})),
+        (
+            edition,
+            stamp,
+            _dump({"symbols": sorted(symbols), "coverage": details, "source_edition_at": last}),
+        ),
     )
-    return {"state": "ready" if symbols else "empty", "edition": edition, "symbols": symbols, "rows": count}
+    return {
+        "state": "ready" if symbols else "empty",
+        "edition": edition,
+        "symbols": symbols,
+        "rows": count,
+    }
 
 
 def record(db, bundle, when):
@@ -1208,7 +1370,10 @@ def due_symbols(db, when, limit=3):
     candidates = []
     for symbol, due, payload, last in rows:
         h = json.loads(payload)
-        poll = 3 if h["kind"] == "relative_price" else 14
+        if h["kind"] == "relative_price":
+            poll = 3
+        else:
+            poll = 14
         if last and (current - _day(last)).days < poll:
             continue
         if current > _day(h["deadline"]) + dt.timedelta(days=180):
@@ -1225,14 +1390,20 @@ def mark_attempts(db, symbols, when):
     if when:
         db.executemany(
             "INSERT OR IGNORE INTO world_attempts VALUES(?,?)",
-            [(s, str(when.astimezone(NY).date())) for s in set(symbols) if SYMBOL.fullmatch(str(s))],
+            [
+                (s, str(when.astimezone(NY).date()))
+                for s in set(symbols)
+                if SYMBOL.fullmatch(str(s))
+            ],
         )
 
 
 def _format_value(v, unit):
     if not _finite(v):
         return "缺少原始数值"
-    return f"{v * 100:,.2f}%" if unit == "ratio" else f"{v:,.2f} {unit}"
+    if unit == "ratio":
+        return f"{v * 100:,.2f}%"
+    return f"{v:,.2f} {unit}"
 
 
 def _observed_evidence(row):
@@ -1244,14 +1415,22 @@ def _observed_evidence(row):
             continue
         if row["kind"] == "relative_price":
             family = "vendor:yahoo"
-            start, end = (_format_value(source.get(k), "美元/股") for k in ("start_close", "end_close"))
+            start, end = (
+                _format_value(source.get(k), "美元/股") for k in ("start_close", "end_close")
+            )
             text = f"{source['symbol']}，{source['start']} 至 {when} 拆股可比收盘 {start} 至 {end}。证券和 SPY 均由 Yahoo Finance 提供。"
         else:
             family = f"issuer:{row['cik']}"
             value = _format_value(measures(source)[row["kind"]], row["unit"])
             text = f"{row['symbol']} 财年截至 {when}，由原始 10-K 计算的{row['title']}为{value}。"
         facts.append(
-            dict(text=text, source_url=url, source_group=family, role="observed_input", period_end=when)
+            dict(
+                text=text,
+                source_url=url,
+                source_group=family,
+                role="observed_input",
+                period_end=when,
+            )
         )
     return facts
 
@@ -1317,7 +1496,9 @@ def _graph(hypotheses, rows, frozen_sources=None, results=None):
                 dict(
                     text=f"截至 {check['period_end']}，{check['indicator']}实际为{value}。",
                     source_url=check["source_url"],
-                    source_group="vendor:yahoo" if kind == "relative_price" else f"issuer:{row.get('cik')}",
+                    source_group="vendor:yahoo"
+                    if kind == "relative_price"
+                    else f"issuer:{row.get('cik')}",
                     role="later_observation",
                     period_end=check["period_end"],
                 )
@@ -1326,16 +1507,34 @@ def _graph(hypotheses, rows, frozen_sources=None, results=None):
         signal_detail = " ".join(
             v for v in (row.get("reason"), row.get("freshness_note"), evidence_note) if v
         )
-        validation_detail = h["reference"] if check else h["reference"] + " 当前没有用于核验下期结果的原件。"
+        if check:
+            validation_detail = h["reference"]
+        else:
+            validation_detail = h["reference"] + " 当前没有用于核验下期结果的原件。"
         path = [
             ("signal", row.get("title") or h["title"], "变化", signal_detail, proof),
-            ("mechanism", h["mechanism"], "机制", "研究假设。" + h["claim"] + " " + evidence_note, proof),
-            ("issuer", symbol, "企业", f"{symbol} 的经营或价格资料。各条连线分别呈现所用指标及其反证。", []),
+            (
+                "mechanism",
+                h["mechanism"],
+                "机制",
+                "研究假设。" + h["claim"] + " " + evidence_note,
+                proof,
+            ),
+            (
+                "issuer",
+                symbol,
+                "企业",
+                f"{symbol} 的经营或价格资料。各条连线分别呈现所用指标及其反证。",
+                [],
+            ),
             ("validation", h["indicator"], "下期核验", validation_detail, verification),
         ]
         previous = None
         for type_, label, stage, description, evidence in path:
-            key = "issuer-" + symbol if type_ == "issuer" else prefix + "-" + type_
+            if type_ == "issuer":
+                key = "issuer-" + symbol
+            else:
+                key = prefix + "-" + type_
             if type_ == "issuer":
                 docs = issuer_docs.setdefault(symbol, {})
                 for item in proof:
@@ -1378,7 +1577,10 @@ def _graph(hypotheses, rows, frozen_sources=None, results=None):
                     decision_effect="shadow",
                 )
             if previous:
-                supplied = verification if type_ == "validation" else proof
+                if type_ == "validation":
+                    supplied = verification
+                else:
+                    supplied = proof
                 edges.append(
                     dict(
                         id=prefix + "-" + type_,
@@ -1479,7 +1681,9 @@ def _explain_window(row, now, context=None):
         if notice and (not row.get("available_at") or notice["available_at"] > row["available_at"]):
             later.append(dict(notice, role="newer_results_notice"))
             notice_period = (
-                f"财务期末 {notice['period_end']}" if notice.get("period_end") else "财务期末尚未从原件确认"
+                f"财务期末 {notice['period_end']}"
+                if notice.get("period_end")
+                else "财务期末尚未从原件确认"
             )
             notes.append(
                 f"另有 {notice['available_at'][:10]} 受理的业绩公告（{notice_period}），此处没有该公告的已核验年度指标。"
@@ -1505,18 +1709,34 @@ def _explain_window(row, now, context=None):
 
 def dashboard(db, symbol=None, when=None):
     symbol = (symbol or "").strip().upper()
-    clause = " WHERE symbol=?" if symbol else ""
-    args = (symbol,) if symbol else ()
+    if symbol:
+        clause = " WHERE symbol=?"
+    else:
+        clause = ""
+    if symbol:
+        args = (symbol,)
+    else:
+        args = ()
     ed = db.execute(
         "SELECT checked,payload FROM world_editions ORDER BY checked DESC,rowid DESC LIMIT 1"
     ).fetchone()
-    updated = ed[0] if ed else None
+    if ed:
+        updated = ed[0]
+    else:
+        updated = None
     current = _time(when) or dt.datetime.now(UTC)
-    symbols = [r[0] for r in db.execute("SELECT DISTINCT symbol FROM world_observations ORDER BY symbol")]
+    symbols = [
+        r[0] for r in db.execute("SELECT DISTINCT symbol FROM world_observations ORDER BY symbol")
+    ]
     sources = []
     for s in [symbol] if symbol else symbols:
-        coverage_row = db.execute("SELECT payload FROM world_coverage WHERE symbol=?", (s,)).fetchone()
-        context = json.loads(coverage_row[0]) if coverage_row else {}
+        coverage_row = db.execute(
+            "SELECT payload FROM world_coverage WHERE symbol=?", (s,)
+        ).fetchone()
+        if coverage_row:
+            context = json.loads(coverage_row[0])
+        else:
+            context = {}
         for kind in RULES:
             rec = db.execute(
                 "SELECT o.payload,f.period FROM world_current n JOIN world_observations o ON o.id=n.observation LEFT JOIN world_conflicts f ON f.symbol=o.symbol AND f.kind=o.kind AND f.period=o.period WHERE n.symbol=? AND n.kind=?",
@@ -1525,10 +1745,15 @@ def dashboard(db, symbol=None, when=None):
             if rec:
                 row = json.loads(rec[0])
                 if rec[1]:
-                    row.update(status="conflict", reason="同一期间的已记录来源存在不同数值，留待核对。")
+                    row.update(
+                        status="conflict", reason="同一期间的已记录来源存在不同数值，留待核对。"
+                    )
                 sources.append(_explain_window(row, current, context))
     join = " FROM world_hypotheses h JOIN world_observations o ON o.id=h.observation LEFT JOIN world_checks c ON c.hypothesis=h.id LEFT JOIN world_conflicts f ON f.symbol=o.symbol AND f.kind=o.kind AND f.period=o.period"
-    where = " WHERE h.symbol=?" if symbol else ""
+    if symbol:
+        where = " WHERE h.symbol=?"
+    else:
+        where = ""
     ideas = []
     checks = []
     frozen = {}
@@ -1540,7 +1765,10 @@ def dashboard(db, symbol=None, when=None):
         args,
     ):
         h = json.loads(payload)
-        c = json.loads(checked) if checked else None
+        if checked:
+            c = json.loads(checked)
+        else:
+            c = None
         h["state"] = (
             c["state"]
             if c
@@ -1558,7 +1786,9 @@ def dashboard(db, symbol=None, when=None):
         ideas.append(h)
         frozen[h["signal_id"]] = json.loads(original)
     total = db.execute("SELECT count(*) FROM world_hypotheses" + clause, args).fetchone()[0]
-    counters = {k: 0 for k in ("confirmed", "refuted", "pending", "overdue", "conflict", "insufficient")}
+    counters = {
+        k: 0 for k in ("confirmed", "refuted", "pending", "overdue", "conflict", "insufficient")
+    }
     for state, n in db.execute(
         "SELECT CASE WHEN c.hypothesis IS NULL THEN CASE WHEN f.created IS NOT NULL THEN 'conflict' WHEN h.deadline<? THEN 'overdue' ELSE 'pending' END WHEN c.payload LIKE '%\"state\":\"confirmed\"%' THEN 'confirmed' ELSE 'refuted' END AS state,count(*)"
         + join
@@ -1570,7 +1800,9 @@ def dashboard(db, symbol=None, when=None):
     counters.update(
         hypotheses=total,
         current_observations=len(sources),
-        observations=db.execute("SELECT count(*) FROM world_observations" + clause, args).fetchone()[0],
+        observations=db.execute(
+            "SELECT count(*) FROM world_observations" + clause, args
+        ).fetchone()[0],
         insufficient=sum(r["status"] != "observed" for r in sources),
         covered_symbols=len({r["symbol"] for r in sources}),
     )

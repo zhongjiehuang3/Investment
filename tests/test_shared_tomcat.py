@@ -35,11 +35,22 @@ os.set_inheritable(3, True)
 os.environ.update(LISTEN_PID=str(os.getpid()), LISTEN_FDS="1")
 os.execv(sys.executable, [sys.executable, "-I", "-B", *sys.argv[2:]])"""
                     proc = subprocess.Popen(
-                        [sys.executable, "-I", "-B", "-c", command, str(fd),
-                         str(storage.ROOT / "ops/tomcat/bridge.py"), str(storage.ROOT), "--socket"],
-                        pass_fds=(fd,), stderr=subprocess.PIPE,
+                        [
+                            sys.executable,
+                            "-I",
+                            "-B",
+                            "-c",
+                            command,
+                            str(fd),
+                            str(storage.ROOT / "ops/tomcat/bridge.py"),
+                            str(storage.ROOT),
+                            "--socket",
+                        ],
+                        pass_fds=(fd,),
+                        stderr=subprocess.PIPE,
                     )
                 try:
+
                     def request(uri, peer="127.0.0.1"):
                         with socket.socket(socket.AF_UNIX) as client:
                             client.settimeout(8)
@@ -47,10 +58,24 @@ os.execv(sys.executable, [sys.executable, "-I", "-B", *sys.argv[2:]])"""
                             if uri is None:
                                 client.sendall(struct.pack(">I", 1000000000))
                                 return client.recv(1)
-                            fields = ["GET", uri, "", peer, "investment.zhongjiehuang.com",
-                                      "inv_session=invalid", "", "", "", "", ""]
-                            client.sendall(b"".join(struct.pack(">I", len(x)) + x.encode() for x in fields))
+                            fields = [
+                                "GET",
+                                uri,
+                                "",
+                                peer,
+                                "investment.zhongjiehuang.com",
+                                "inv_session=invalid",
+                                "",
+                                "",
+                                "",
+                                "",
+                                "",
+                            ]
+                            client.sendall(
+                                b"".join(struct.pack(">I", len(x)) + x.encode() for x in fields)
+                            )
                             with client.makefile("rb") as stream:
+
                                 def number():
                                     return struct.unpack(">I", stream.read(4))[0]
 
@@ -68,8 +93,12 @@ os.execv(sys.executable, [sys.executable, "-I", "-B", *sys.argv[2:]])"""
                     self.assertEqual(request("/api/session", "127.0.0.1|" + "a" * 32)[0], 200)
                     self.assertEqual(request(None), b"")
                     with concurrent.futures.ThreadPoolExecutor(2) as pool:
-                        responses = list(pool.map(request, ["/api/session", "/api/state", "/healthz"] * 5))
-                    for session, state, health in zip(responses[::3], responses[1::3], responses[2::3]):
+                        responses = list(
+                            pool.map(request, ["/api/session", "/api/state", "/healthz"] * 5)
+                        )
+                    for session, state, health in zip(
+                        responses[::3], responses[1::3], responses[2::3]
+                    ):
                         self.assertEqual(session[0], 200)
                         self.assertFalse(session[1]["authenticated"])
                         self.assertEqual(state[0], 401)

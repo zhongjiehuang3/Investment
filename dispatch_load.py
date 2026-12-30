@@ -21,9 +21,7 @@ def enabled():
 def load_score(data, node, now):
     if data["serverId"] != node:
         raise ValueError("wrong node")
-    sample = dt.datetime.fromisoformat(
-        data["sampledAt"].replace("Z", "+00:00")
-    ).timestamp()
+    sample = dt.datetime.fromisoformat(data["sampledAt"].replace("Z", "+00:00")).timestamp()
     if not -3 <= now - sample <= 12:
         raise ValueError("stale sample")
     cpu, mem = data["cpu"], data["memory"]
@@ -33,7 +31,10 @@ def load_score(data, node, now):
     if not (0 <= usage <= 100 and 0 <= memory <= 100 and 0 <= available):
         raise ValueError("bad sample")
     load = min(100, 100 * float(cpu["load1"]) / max(1, int(cpu["cores"])))
-    services = data.get("services", {})
+    if "services" in data:
+        services = data["services"]
+    else:
+        services = {}
     pressure = float(services.get("pressure", {}).get("some") or 0)
     state = services.get("assessment", {}).get("state")
     score = 0.40 * usage + 0.20 * load + 0.40 * memory + min(25, 2 * pressure)
@@ -54,16 +55,10 @@ def publish(db, now, model):
 
 def placement(job, nodes, busy, at, prepared=None):
     # The scheduler, ledger and final strategy transaction stay beside MySQL.
-    if (
-        job["kind"] == "market"
-        or job["dkey"] == "strategy:observe"
-        or prepared == job["id"]
-    ):
+    if job["kind"] == "market" or job["dkey"] == "strategy:observe" or prepared == job["id"]:
         return 2
     candidates = {
-        i: m
-        for i, m in nodes.items()
-        if m and i not in busy and -3 <= at - m["time"] <= SAMPLE_TTL
+        i: m for i, m in nodes.items() if m and i not in busy and -3 <= at - m["time"] <= SAMPLE_TTL
     }
     if job["kind"] == "research" and any(m and m.get("model") for m in nodes.values()):
         candidates = {i: m for i, m in candidates.items() if m.get("model")}
@@ -71,7 +66,9 @@ def placement(job, nodes, busy, at, prepared=None):
             return None  # Wait for a fresh, free model worker.
     scored = {i: m["score"] for i, m in candidates.items() if m["score"] is not None}
     if not scored:
-        return 2 if 2 in candidates or not candidates else min(candidates)
+        if 2 in candidates or not candidates:
+            return 2
+        return min(candidates)
     if min(scored.values()) >= 100:
         return None
     # Prefer the database host on a tie to avoid remote SQL. Use the idle

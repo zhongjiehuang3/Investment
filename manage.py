@@ -40,7 +40,9 @@ def verify(p):
                 "strategy_outcomes",
             ):
                 counts[table] = db.execute("SELECT count(*) FROM " + table).fetchone()[0]
-        if db.execute("SELECT 1 FROM meta WHERE key='decision_policy_schema' AND value='2'").fetchone():
+        if db.execute(
+            "SELECT 1 FROM meta WHERE key='decision_policy_schema' AND value='2'"
+        ).fetchone():
             for table in (
                 "adaptive_decisions",
                 "adaptive_forecasts",
@@ -153,7 +155,9 @@ def main():
             ).fetchall()
             for row in rows:
                 p = st.load(
-                    db.execute("SELECT payload FROM strategy_decisions WHERE id=?", row).fetchone()[0]
+                    db.execute("SELECT payload FROM strategy_decisions WHERE id=?", row).fetchone()[
+                        0
+                    ]
                 )
                 if p.get("policy", {}).get("period_sessions") == 63:
                     db.execute(

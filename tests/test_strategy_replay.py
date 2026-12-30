@@ -19,11 +19,14 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual(set(h.members), {"CRM", "AMGN", "HON", "XOM", "PFE", "RTX"})
         self.assertEqual(h.members["XOM"]["cik"], 34088)
         self.assertEqual(
-            collections.Counter(v["action"] for v in h.members.values()), {"addition": 3, "deletion": 3}
+            collections.Counter(v["action"] for v in h.members.values()),
+            {"addition": 3, "deletion": 3},
         )
         self.assertLess(h.protocol["universe_announced"], h.protocol["phases"][0]["start"])
         for ph in h.protocol["phases"]:
-            days = replay.exchange_sessions(ph, json.loads((replay.ARCHIVE / "sessions.json").read_text()))
+            days = replay.exchange_sessions(
+                ph, json.loads((replay.ARCHIVE / "sessions.json").read_text())
+            )
             self.assertFalse(replay.unknown_prices(h, days, ["SPY", *h.members]))
 
     def test_no_future_prices_filings_or_unseen_adjustments(self):
@@ -54,14 +57,17 @@ class ReplayTest(unittest.TestCase):
         self.assertNotEqual(last[2] / first[2] - 1, v["stock_return"])
         self.assertTrue(replay.usable_label(v, h.protocol["phases"][-1]))
         self.assertFalse(
-            replay.usable_label(replay.security_label(h, "AMGN", "2023-11-30"), h.protocol["phases"][1])
+            replay.usable_label(
+                replay.security_label(h, "AMGN", "2023-11-30"), h.protocol["phases"][1]
+            )
         )
 
     def test_published_precision_only_changes_numeric_rendering(self):
         value = 0.123456789123
         far = 0.123456789125
         self.assertEqual(
-            replay.canonical(replay.published([value])), replay.canonical(replay.published([value + 1e-16]))
+            replay.canonical(replay.published([value])),
+            replay.canonical(replay.published([value + 1e-16])),
         )
         self.assertNotEqual(
             replay.canonical(replay.published([value])), replay.canonical(replay.published([far]))
@@ -75,12 +81,18 @@ class ReplayTest(unittest.TestCase):
         date = "2024-01-02"
         prices = {"SPY": {date: [date, 100, 100, 1, 1]}, "A": {}}
         h = SimpleNamespace(prices=prices, days=[date], protocol={"target_excess": 0.0013})
-        for close, beats in ((100.12999999999998, False), (100.13, False), (100.13000000000002, True)):
+        for close, beats in (
+            (100.12999999999998, False),
+            (100.13, False),
+            (100.13000000000002, True),
+        ):
             prices["A"][date] = [date, 100, close, 1, 1]
             label = replay.security_label(h, "A", "2023-12-29", horizon=1)
             self.assertEqual(replay.published(label["gross_excess"]), 0.0013)
             self.assertIs(label["success"], beats)
-        self.assertEqual(replay.canonical(replay.published([-1e-17, False, None])), b"[0.0,false,null]")
+        self.assertEqual(
+            replay.canonical(replay.published([-1e-17, False, None])), b"[0.0,false,null]"
+        )
         with self.assertRaises(ValueError):
             replay.published(float("nan"))
 
@@ -116,7 +128,8 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual(replay.security_label(h, "AMGN", "2024-03-28")["status"], "unidentified")
         self.assertIn("AMGN", h.members)
         self.assertEqual(
-            replay.unknown_prices(h, ["2024-04-02"], h.members), [{"symbol": "AMGN", "date": "2024-04-02"}]
+            replay.unknown_prices(h, ["2024-04-02"], h.members),
+            [{"symbol": "AMGN", "date": "2024-04-02"}],
         )
         self.assertFalse(replay.unknown_prices(h, ["2024-04-02"], ["SPY"]))
         import adaptive_learning as adaptive
@@ -174,7 +187,9 @@ class ReplayTest(unittest.TestCase):
         )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.assertEqual(module.verify(), json.loads((replay.ARCHIVE / "examples.json").read_text()))
+        self.assertEqual(
+            module.verify(), json.loads((replay.ARCHIVE / "examples.json").read_text())
+        )
         r = replay.report()
         test = r["phases"][-1]
         self.assertEqual(test["id"], "test")

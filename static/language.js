@@ -1061,7 +1061,10 @@ function chosenLanguage() {
 const isChinese = chosenLanguage() === "zh";
 export const locale = isChinese ? "zh-CN" : "en-GB";
 export function uiText(english) {
-  return isChinese && Object.hasOwn(chinese, english) ? chinese[english] : english;
+  if (isChinese && Object.hasOwn(chinese, english)) {
+    return chinese[english];
+  }
+  return english;
 }
 export function languageButton() {
   return isChinese

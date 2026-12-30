@@ -115,9 +115,7 @@ class DecisionBoundaries(unittest.TestCase):
             "INSERT INTO strategy_bars VALUES(?,?,?,?,?,?)",
             ("SPY", reference, 100, 100, 100_000, 1),
         )
-        proposal = strategy.review(
-            db, payload["id"], "approve", {}, "boundary-test", approved
-        )
+        proposal = strategy.review(db, payload["id"], "approve", {}, "boundary-test", approved)
         self.assertEqual(proposal["status"], "approved")
         self.assertIsNone(db.execute("SELECT price FROM strategy_orders").fetchone()[0])
         quote = {"bars": [[day, 100, 100, 100_000, 1]], "opens": [[day, 100]]}
@@ -161,8 +159,7 @@ class DecisionBoundaries(unittest.TestCase):
             )
         ]
         history = {
-            c["symbol"]: {str(i): 0.002 * math.sin(i) for i in range(180)}
-            for c in candidates
+            c["symbol"]: {str(i): 0.002 * math.sin(i) for i in range(180)} for c in candidates
         }
         ledger = {
             "equity": 100_000,
@@ -189,9 +186,7 @@ class DecisionBoundaries(unittest.TestCase):
         company["years"][-1]["shares"] = None
         _, rows, history, _ = policy.research(bundle, NOW, {})
         c = rows[0]
-        self.assertEqual(
-            (c["chain"]["state"], c["chain"]["severity"]), ("applied", "invalidation")
-        )
+        self.assertEqual((c["chain"]["state"], c["chain"]["severity"]), ("applied", "invalidation"))
         self.assertIsNone(c.get("raw_return"))
         self.assertIsNone(c["probability_forecast"]["probability"])
         self.assertGreater(c["liquidity"], 2_000_000)

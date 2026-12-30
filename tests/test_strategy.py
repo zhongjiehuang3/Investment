@@ -28,6 +28,7 @@ class StrategyTests(unittest.TestCase):
         self.env = patch.dict(os.environ, {"INV_DB": str(Path(self.temp.name) / "test.sqlite")})
         self.env.start()
         from tests.test_decision_chain import train
+
         with st.session(True) as db:
             strategy.adaptive.initialize(db)
             train(db)
@@ -131,7 +132,9 @@ class StrategyTests(unittest.TestCase):
             ledger.settle(db, AFTER)
             ledger.settle(db, AFTER)
             fills = [dict(r) for r in db.execute("SELECT * FROM strategy_orders")]
-            self.assertTrue(all(f["status"] == "filled" and f["execution_day"] == DAY for f in fills))
+            self.assertTrue(
+                all(f["status"] == "filled" and f["execution_day"] == DAY for f in fills)
+            )
             for f in fills:
                 self.assertAlmostEqual(f["price"], 99 * 1.0005)
                 self.assertAlmostEqual(f["fee"], 0.50 + f["quantity"] * f["price"] * 0.0001)
@@ -152,10 +155,14 @@ class StrategyTests(unittest.TestCase):
             strategy.review(db, ident, "approve", {}, "example", AT.replace(hour=15))
             self.quotes(db)
             ledger.settle(db, AFTER)
-            self.assertEqual({r[0] for r in db.execute("SELECT status FROM strategy_orders")}, {"pending"})
+            self.assertEqual(
+                {r[0] for r in db.execute("SELECT status FROM strategy_orders")}, {"pending"}
+            )
             self.quotes(db, "2026-12-03", (9999, 99))
             ledger.settle(db, AFTER + dt.timedelta(days=1))
-            self.assertEqual({r[0] for r in db.execute("SELECT status FROM strategy_orders")}, {"cancelled"})
+            self.assertEqual(
+                {r[0] for r in db.execute("SELECT status FROM strategy_orders")}, {"cancelled"}
+            )
             self.assertEqual(ledger.holdings(db), {})
             self.assertEqual(st.meta(db, "strategy_cash"), 100000)
 
@@ -169,7 +176,9 @@ class StrategyTests(unittest.TestCase):
             ident = self.proposal(db)
             self.assertEqual(strategy.view(db, a, AT)["status"], "superseded")
             self.assertEqual(
-                strategy.review(db, ident, "reject", {"reason": "需要新资料"}, "example", AT)["status"],
+                strategy.review(db, ident, "reject", {"reason": "需要新资料"}, "example", AT)[
+                    "status"
+                ],
                 "rejected",
             )
             with self.assertRaises(strategy.Conflict):
@@ -229,12 +238,16 @@ class StrategyTests(unittest.TestCase):
 
     def test_split_settlement_retry_and_forward_benchmark(self):
         with st.session(True) as db:
-            db.executemany("INSERT INTO strategy_holdings VALUES(?,?)", [("ANOTHER", 2), ("TEST", 5)])
+            db.executemany(
+                "INSERT INTO strategy_holdings VALUES(?,?)", [("ANOTHER", 2), ("TEST", 5)]
+            )
             st.put(db, "strategy_cash", 99000)
             self.quotes(db)
             ledger.settle(db, AFTER)
             self.quotes(db, "2026-12-03", (99, 49.5), split=2)
-            db.execute("UPDATE strategy_bars SET split=2,price=300 WHERE symbol='SPY' AND day='2026-12-03'")
+            db.execute(
+                "UPDATE strategy_bars SET split=2,price=300 WHERE symbol='SPY' AND day='2026-12-03'"
+            )
             db.execute("DELETE FROM strategy_bars WHERE symbol='ANOTHER' AND day='2026-12-03'")
             ledger.settle(db, AFTER + dt.timedelta(days=1))
             self.assertEqual(ledger.holdings(db)["TEST"], 5)

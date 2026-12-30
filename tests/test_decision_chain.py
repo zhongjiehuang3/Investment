@@ -22,7 +22,9 @@ NOW = dt.datetime(2026, 12, 2, 14, 5, tzinfo=dt.timezone.utc)
 
 def synthetic_asset():
     # Financial history used only as a shape for a mythical issuer with deliberately controlled quotes.
-    base = json.loads((Path(__file__).resolve().parents[1] / "data/decision_seed_v1.json").read_text())
+    base = json.loads(
+        (Path(__file__).resolve().parents[1] / "data/decision_seed_v1.json").read_text()
+    )
     a = base["assets"]["AAPL"]
     a.update(
         results_notices_checked_at=iso(NOW),
@@ -124,7 +126,12 @@ def train(db, reverse_at=None, direction_only=False):
                 100.0
                 if s == "SPY"
                 else round(
-                    100 * (1 + learning.COST + (excess if reverse_at is None or i < reverse_at else -excess)),
+                    100
+                    * (
+                        1
+                        + learning.COST
+                        + (excess if reverse_at is None or i < reverse_at else -excess)
+                    ),
                     8,
                 )
             )
@@ -157,7 +164,10 @@ class DecisionChain(unittest.TestCase):
         self.bundle = synthetic_asset()
         empty = copy.deepcopy(self.bundle)
         empty["assets"] = {}
-        with patch("decision_sources.load_seed", return_value=empty), patch("strategy.now", return_value=NOW):
+        with (
+            patch("decision_sources.load_seed", return_value=empty),
+            patch("strategy.now", return_value=NOW),
+        ):
             st.initialize()
 
     def experiment(self):
@@ -177,12 +187,17 @@ class DecisionChain(unittest.TestCase):
             self.assertTrue(c["probability_forecast"]["calibrated"])
             self.assertEqual(db.execute("SELECT COUNT(*) FROM strategy_orders").fetchone()[0], 0)
             strategy.review(db, accepted["id"], "approve", {}, "isolated-reviewer", NOW)
-            pending = db.execute("SELECT count(*) FROM strategy_orders WHERE status='pending'").fetchone()[0]
+            pending = db.execute(
+                "SELECT count(*) FROM strategy_orders WHERE status='pending'"
+            ).fetchone()[0]
             self.assertEqual(pending, 1)
             learning.rollback(db, NOW, "isolated-reviewer", "实验撤回")
             strategy.invalidate_orders(db, NOW)
             self.assertEqual(
-                db.execute("SELECT count(*) FROM strategy_orders WHERE status='cancelled'").fetchone()[0], 1
+                db.execute(
+                    "SELECT count(*) FROM strategy_orders WHERE status='cancelled'"
+                ).fetchone()[0],
+                1,
             )
             self.assertEqual(strategy.book.holdings(db), {})
             after = strategy.view(db, strategy.generate(db, NOW), NOW)
@@ -305,7 +320,8 @@ class DecisionChain(unittest.TestCase):
             self.assertEqual(evidence.stats(db, later)["contradicted"], 1)
             self.assertFalse(evidence.operating_control(db, NOW))
             self.assertEqual(
-                evidence.governed(old, evidence.operating_control(db, later))["state"], "quarantined"
+                evidence.governed(old, evidence.operating_control(db, later))["state"],
+                "quarantined",
             )
             self.assertEqual(strategy.view(db, first, later)["candidates"][0]["chain"], old)
 
