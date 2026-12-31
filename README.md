@@ -47,3 +47,7 @@ node --check static/workbench.js
 The Python request handler and worker share a database. Production uses two Tomcat gateways with a single MySQL database on server 2. Keep private settings and operator-managed recovery copies outside deployment packages. See the operations guide for rolling updates, health checks and recovery.
 
 The [observability dashboard](https://www.zhongjiehuang.com/observability/) measures entry, Tomcat, WSGI and MySQL durations. Deploy the compatible `bridge.py` reader before the servlet. Only a validated gateway ID is appended to the internal peer field. The reader strips it before invoking WSGI. Timing packets contain no SQL or parameters.
+
+## Release and recovery
+
+Track each deployment by Git commit, UTC time and package digest. Restoring the application does not rewind portfolios or decision records. Keep dated, encrypted database copies off the serving hosts and check a restore separately.
