@@ -6,17 +6,29 @@
 
 ## Local verification
 
-Follow the [development instructions](../README.md#development) to isolate the test database. Run these commands from the repository root to check the simulated workflows, routing, interface language and frozen replay.
+Follow the [development instructions](../README.md#development) to install dependencies and isolate the test database. Run these checks from the repository root with `INV_MYSQL_CONFIG` unset. The first three commands cover simulated workflows, routing and interface language. The last three verify local archives and their recorded results.
 
 ```sh
-python3 -m pip install --require-hashes -r requirements.txt
 python3 -B -m unittest discover -s tests -q
 python3 -B -m unittest discover -s ops/cluster
 node --test tests/language.test.mjs
 python3 -B -m strategy_replay --verify
+python3 -B archives/holdout_2025/run.py --verify
+python3 -B archives/holdout_2025/check.py
 ```
 
 The historical results below apply to the recorded deployment and sample. See the [operations guide](../OPERATIONS.md) for the current setup.
+
+### Replay windows and exclusions
+
+| Archive | Decision and outcome windows |
+| --- | --- |
+| [Original replay](../archives/replay_v2/protocol.json) | Train on 2021–2022, validate on 2023 and test on 2024. Entry determines the phase. A scored outcome must mature by the end of that phase. |
+| [Historical holdout](../archives/holdout_2025/protocol.json) | Calibrate on the original six companies through 31 December 2024. Exclude four forecasts that matured beyond that boundary. Evaluate the registered cohorts from 1 January 2025 through 30 November 2026. |
+
+Freeze inputs at 16:40 New York time on the last trading day of the month. Annual filings require `available_at` at or before the cutoff. Measurements and events also require `observed_at` by then. A reporting period ending in April with a first disclosure in June cannot supply a May decision.
+
+Measure from the next common open through the 63rd common close, counting entry as day one. The stock's split-adjusted price return must exceed SPY's by **more than 13 basis points**. Keep missing prices, delistings and pending labels distinct. [Replay scoring](../strategy_replay.py) reports `magnitude_pairs` for numeric forecast errors and `probability_scored` for probability metrics. A missing probability contributes no observation to the Brier score or log loss.
 
 ## From sources to the next decision
 

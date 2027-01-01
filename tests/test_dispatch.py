@@ -68,38 +68,38 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(balance.load_score(metrics, 1, now), 100)
         with self.assertRaises(ValueError):
             balance.load_score(metrics, 1, now + 30)
-        j = dict(kind="discovery", dkey="discovery:a", id="1")
-        self.assertEqual(balance.placement(j, {1: sample(10, 40), 2: sample(60)}, set(), now), 2)
-        self.assertEqual(balance.placement(j, {1: sample(10), 2: sample(60)}, {1}, now), 2)
-        self.assertIsNone(balance.placement(j, {1: sample(100), 2: sample(100)}, set(), now))
+        job = dict(kind="discovery", dkey="discovery:a", id="1")
+        self.assertEqual(balance.placement(job, {1: sample(10, 40), 2: sample(60)}, set(), now), 2)
+        self.assertEqual(balance.placement(job, {1: sample(10), 2: sample(60)}, {1}, now), 2)
+        self.assertIsNone(balance.placement(job, {1: sample(100), 2: sample(100)}, set(), now))
         self.assertEqual(
-            balance.placement(dict(j, kind="market"), {1: sample(0), 2: sample(60)}, set(), now),
+            balance.placement(dict(job, kind="market"), {1: sample(0), 2: sample(60)}, set(), now),
             2,
         )
 
     def test_load_reversal_does_not_steal_live_lease(self):
         self.loads(5, 70)
         with st.session(True) as db:
-            uid = st.enqueue(db, "test item", auto=True)
+            job_id = st.enqueue(db, "test item", auto=True)
         self.assertIsNone(worker.claim())
         with patch.object(st, "node_id", return_value=1):
-            job = worker.claim()
-        self.assertEqual(job["id"], uid)
+            original_claim = worker.claim()
+        self.assertEqual(original_claim["id"], job_id)
         self.loads(72, 4)
         self.assertIsNone(worker.claim())
         with st.session(True) as db:
-            db.execute("UPDATE jobs SET lease_until=0 WHERE id=?", (uid,))
+            db.execute("UPDATE jobs SET lease_until=0 WHERE id=?", (job_id,))
         replacement = worker.claim()
         self.assertEqual(replacement["attempts"], 2)
         with self.assertRaises(worker.LostLease):
-            worker.progress(job, 1, "stale")
+            worker.progress(original_claim, 1, "stale")
         with st.session() as db:
-            self.assertEqual(st.meta(db, uid), 2)
+            self.assertEqual(st.meta(db, job_id), 2)
 
     def test_two_workers_one_collection_one_finalisation(self):
         self.loads(8, 66)
         with st.session(True) as db:
-            uid = strategy.enqueue(db, auto=True)
+            job_id = strategy.enqueue(db, auto=True)
         with (
             patch.object(
                 worker.decision_sources, "refresh", return_value={"warnings": []}
@@ -107,23 +107,23 @@ class Dispatch(unittest.TestCase):
             patch.object(strategy, "store", return_value="one-result") as save,
         ):
             with patch.object(st, "node_id", return_value=1):
-                first = worker.claim()
-                worker.run(first)
+                collector = worker.claim()
+                worker.run(collector)
                 save.assert_not_called()
                 self.assertIsNone(worker.claim())
-            second = worker.claim()
-            self.assertEqual(second["id"], uid)
-            self.assertEqual(second["attempts"], 1)
-            worker.run(second)
+            finalizer = worker.claim()
+            self.assertEqual(finalizer["id"], job_id)
+            self.assertEqual(finalizer["attempts"], 1)
+            worker.run(finalizer)
             fetch.assert_called_once()
             save.assert_called_once()
             with self.assertRaises(worker.LostLease):
-                worker.progress(first, 2, "stale")
+                worker.progress(collector, 2, "stale")
             self.assertIsNone(worker.claim())
         with st.session() as db:
             self.assertIsNone(st.meta(db, balance.HANDOFF))
             self.assertEqual(
-                db.execute("SELECT status FROM strategy_jobs WHERE id=?", (uid,)).fetchone()[0],
+                db.execute("SELECT status FROM strategy_jobs WHERE id=?", (job_id,)).fetchone()[0],
                 "done",
             )
 
@@ -132,7 +132,7 @@ class Dispatch(unittest.TestCase):
         with st.session(True) as db:
             st.put(db, "dispatch:node:4", sample(4))
         with st.session(True) as db:
-            uid = strategy.enqueue(db, auto=True)
+            job_id = strategy.enqueue(db, auto=True)
         with (
             patch.object(
                 worker.decision_sources, "refresh", return_value={"warnings": []}
@@ -140,23 +140,23 @@ class Dispatch(unittest.TestCase):
             patch.object(strategy, "store", return_value="one-result") as save,
         ):
             with patch.object(st, "node_id", return_value=4):
-                first = worker.claim()
-                worker.run(first)
+                collector = worker.claim()
+                worker.run(collector)
                 save.assert_not_called()
                 self.assertIsNone(worker.claim())
-            second = worker.claim()
-            self.assertEqual(second["id"], uid)
-            self.assertEqual(second["attempts"], 1)
-            worker.run(second)
+            finalizer = worker.claim()
+            self.assertEqual(finalizer["id"], job_id)
+            self.assertEqual(finalizer["attempts"], 1)
+            worker.run(finalizer)
             fetch.assert_called_once()
             save.assert_called_once()
             with self.assertRaises(worker.LostLease):
-                worker.progress(first, 2, "stale")
+                worker.progress(collector, 2, "stale")
             self.assertIsNone(worker.claim())
         with st.session() as db:
             self.assertIsNone(st.meta(db, balance.HANDOFF))
             self.assertEqual(
-                db.execute("SELECT status FROM strategy_jobs WHERE id=?", (uid,)).fetchone()[0],
+                db.execute("SELECT status FROM strategy_jobs WHERE id=?", (job_id,)).fetchone()[0],
                 "done",
             )
 
@@ -164,32 +164,32 @@ class Dispatch(unittest.TestCase):
         self.loads(72, 55)
         with st.session(True) as db:
             st.put(db, "dispatch:node:4", sample(3))
-            uid = st.enqueue(db, "isolation", auto=True)
+            job_id = st.enqueue(db, "isolation", auto=True)
         with patch.object(st, "node_id", return_value=4):
-            self.assertEqual(worker.claim()["id"], uid)
+            self.assertEqual(worker.claim()["id"], job_id)
         worker.recover_owned_jobs()
         with st.session() as db:
-            self.assertEqual(st.meta(db, uid), 4)
+            self.assertEqual(st.meta(db, job_id), 4)
             self.assertGreater(
-                db.execute("SELECT lease_until FROM jobs WHERE id=?", (uid,)).fetchone()[0], 0
+                db.execute("SELECT lease_until FROM jobs WHERE id=?", (job_id,)).fetchone()[0], 0
             )
         with patch.object(st, "node_id", return_value=4):
             worker.recover_owned_jobs()
         with st.session() as db:
             self.assertEqual(
-                db.execute("SELECT lease_until FROM jobs WHERE id=?", (uid,)).fetchone()[0], 0
+                db.execute("SELECT lease_until FROM jobs WHERE id=?", (job_id,)).fetchone()[0], 0
             )
 
     def test_japan_never_claims_market_or_prepared_work(self):
-        j = dict(kind="discovery", dkey="a", id="x")
+        job = dict(kind="discovery", dkey="a", id="x")
         nodes = {1: sample(80), 2: sample(70), 4: sample(1)}
         now = time.time()
-        self.assertEqual(balance.placement(j, nodes, set(), now), 4)
-        self.assertEqual(balance.placement(dict(j, kind="market"), nodes, set(), now), 2)
-        self.assertEqual(balance.placement(j, nodes, set(), now, "x"), 2)
-        self.assertEqual(balance.placement(j, nodes, {4}, now), 2)
+        self.assertEqual(balance.placement(job, nodes, set(), now), 4)
+        self.assertEqual(balance.placement(dict(job, kind="market"), nodes, set(), now), 2)
+        self.assertEqual(balance.placement(job, nodes, set(), now, "x"), 2)
+        self.assertEqual(balance.placement(job, nodes, {4}, now), 2)
         nodes[4]["time"] -= 100
-        self.assertEqual(balance.placement(j, nodes, set(), now), 2)
+        self.assertEqual(balance.placement(job, nodes, set(), now), 2)
 
     def test_web_reuses_committed_connections_only(self):
         def build(*args):

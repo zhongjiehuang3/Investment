@@ -134,24 +134,24 @@ def view(db, model_configured):
     measured["review_token"] = approval_token(validation["version"])
     measured["operating"] = evidence_policy.stats(db, now)
     jobs = [
-        st.job_dict(r)
-        for r in db.execute("""SELECT * FROM (
+        st.job_dict(row)
+        for row in db.execute("""SELECT * FROM (
         SELECT * FROM jobs UNION ALL SELECT * FROM strategy_jobs) AS combined_jobs
         ORDER BY created_at DESC,id DESC LIMIT 30""")
     ]
     history = []
-    for (
-        r
-    ) in db.execute("""SELECT d.id,d.created,d.as_of,d.payload,r.status FROM strategy_decisions d
-        LEFT JOIN strategy_reviews r ON r.decision_id=d.id ORDER BY d.rowid DESC LIMIT 40"""):
-        stored = st.load(r["payload"])
+    for row in db.execute(
+        """SELECT d.id,d.created,d.as_of,d.payload,r.status FROM strategy_decisions d
+        LEFT JOIN strategy_reviews r ON r.decision_id=d.id ORDER BY d.rowid DESC LIMIT 40"""
+    ):
+        stored = st.load(row["payload"])
         history.append(
             {
-                "id": r["id"],
-                "created": r["created"],
-                "as_of": r["as_of"],
-                "status": r["status"]
-                or (current["status"] if current["id"] == r["id"] else "superseded"),
+                "id": row["id"],
+                "created": row["created"],
+                "as_of": row["as_of"],
+                "status": row["status"]
+                or (current["status"] if current["id"] == row["id"] else "superseded"),
                 "action": stored["action"],
                 "summary": stored["summary"],
             }
@@ -159,13 +159,13 @@ def view(db, model_configured):
     heartbeat = st.meta(db, st.heartbeat_key())
     heartbeat_time = strategy_engine.date_utc(heartbeat)
     if heartbeat_time:
-        beat_age = (now - heartbeat_time).total_seconds()
+        heartbeat_age_seconds = (now - heartbeat_time).total_seconds()
     else:
-        beat_age = None
-    old = strategy_replay.report()
-    fresh = historical("holdout")
-    latest_finance = st.meta(db, "financial_checked")
-    market = st.meta(db, "market_checked")
+        heartbeat_age_seconds = None
+    prior_replay = strategy_replay.report()
+    holdout = historical("holdout")
+    financial_checked = st.meta(db, "financial_checked")
+    market_checked = st.meta(db, "market_checked")
     return public_record(
         dict(
             as_of=strategy_engine.iso(now),
@@ -181,11 +181,11 @@ def view(db, model_configured):
             world=world_signals.dashboard(db, when=now),
             jobs=jobs,
             validation={
-                "prior": [brief(x) for x in old.get("phases", []) if x["id"] == "test"],
-                "prior_sources": old.get("source_urls", []),
-                "prior_limits": old.get("limitations", []),
-                "holdout": fresh,
-                "seen_before": bool(old.get("phases")),
+                "prior": [brief(x) for x in prior_replay.get("phases", []) if x["id"] == "test"],
+                "prior_sources": prior_replay.get("source_urls", []),
+                "prior_limits": prior_replay.get("limitations", []),
+                "holdout": holdout,
+                "seen_before": bool(prior_replay.get("phases")),
             },
             snapshots=st.snapshot_list(db),
             archive={
@@ -196,14 +196,14 @@ def view(db, model_configured):
             },
             runtime={
                 "heartbeat": heartbeat,
-                "worker": "ready"
-                if beat_age is not None and -30 <= beat_age <= 420
-                else "stale"
-                if heartbeat
-                else "missing",
+                "worker": (
+                    "ready"
+                    if heartbeat_age_seconds is not None and -30 <= heartbeat_age_seconds <= 420
+                    else ("stale" if heartbeat else "missing")
+                ),
                 "model": "configured" if model_configured else "unconfigured",
-                "financial_checked": latest_finance,
-                "market_checked": market,
+                "financial_checked": financial_checked,
+                "market_checked": market_checked,
             },
         )
     )

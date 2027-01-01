@@ -58,10 +58,12 @@ class AppTests(unittest.TestCase):
         return response[0], json.loads(raw), response[1]
 
     def login(self):
-        n, d, h = self.call("/api/login", {"username": "owner", "password": self.password})
-        self.assertEqual(n, 200)
-        self.cookie = h["Set-Cookie"].split(";")[0]
-        self.csrf = d["csrf"]
+        status, session, headers = self.call(
+            "/api/login", {"username": "owner", "password": self.password}
+        )
+        self.assertEqual(status, 200)
+        self.cookie = headers["Set-Cookie"].split(";")[0]
+        self.csrf = session["csrf"]
 
     def test_health_discloses_task_failure_separately_from_web_status(self):
         with st.session(True) as db:
@@ -224,44 +226,51 @@ class AppTests(unittest.TestCase):
 
     def test_reverse_cases_and_timestamp_boundaries(self):
         self.login()
-        c = self.call("/api/state")[1]["valuation"]["challenge"]
-        self.assertEqual(c["period_end"], "2026-09-26")
-        self.assertEqual(c["filing_accepted_at"], "2026-11-03T13:05:15Z")
-        self.assertAlmostEqual(c["history_cagr"], 0.049740, places=5)
-        v = self.call("/api/valuation", {"inputs": {"reference_price": 351.19}})[1]
-        self.assertAlmostEqual(v["base"]["price"], 128.2312240814, places=7)
+        challenge = self.call("/api/state")[1]["valuation"]["challenge"]
+        self.assertEqual(challenge["period_end"], "2026-09-26")
+        self.assertEqual(challenge["filing_accepted_at"], "2026-11-03T13:05:15Z")
+        self.assertAlmostEqual(challenge["history_cagr"], 0.049740, places=5)
+        valuation = self.call("/api/valuation", {"inputs": {"reference_price": 351.19}})[1]
+        self.assertAlmostEqual(valuation["base"]["price"], 128.2312240814, places=7)
         self.assertAlmostEqual(
-            v["challenge"]["implied_by_discount"][0]["growth"], 0.274878, places=5
+            valuation["challenge"]["implied_by_discount"][0]["growth"], 0.274878, places=5
         )
-        self.assertAlmostEqual(v["challenge"]["implied_discount_at_growth"], 0.048528, places=5)
-        self.assertEqual(len(v["challenge"]["implied_by_margin"]), 3)
+        self.assertAlmostEqual(
+            valuation["challenge"]["implied_discount_at_growth"], 0.048528, places=5
+        )
+        self.assertEqual(len(valuation["challenge"]["implied_by_margin"]), 3)
         custom = self.call("/api/valuation", {"inputs": {"reference_price": 70}})[1]
         self.assertIsNone(custom["challenge"]["reference_date"])
 
     def test_dcf_cash_debt_and_reverse_identity(self):
         with st.session() as db:
-            c = st.company(db)
-        v = finance.valuation(c)
-        b, r = v["basis"], v["base"]
+            company = st.company(db)
+        valuation = finance.valuation(company)
+        basis, base = valuation["basis"], valuation["base"]
         self.assertAlmostEqual(
-            r["price"] * b["shares"],
-            r["pv_explicit"]
-            + r["pv_terminal"]
-            + b["cash"]
-            + b["marketable_securities"]
-            - b["debt"],
+            base["price"] * basis["shares"],
+            base["pv_explicit"]
+            + base["pv_terminal"]
+            + basis["cash"]
+            + basis["marketable_securities"]
+            - basis["debt"],
         )
-        self.assertAlmostEqual(r["pv_explicit"], sum(f["pv"] for f in r["flows"]))
-        self.assertAlmostEqual(v["heatmap"]["values"][2][2], r["price"])
-        v2 = finance.valuation(c, dict(v["inputs"], reference_price=r["price"]))
-        self.assertAlmostEqual(v2["reverse"]["growth"], v["inputs"]["growth"], places=10)
+        self.assertAlmostEqual(base["pv_explicit"], sum(flow["pv"] for flow in base["flows"]))
+        self.assertAlmostEqual(valuation["heatmap"]["values"][2][2], base["price"])
+        reverse_valuation = finance.valuation(
+            company, dict(valuation["inputs"], reference_price=base["price"])
+        )
+        self.assertAlmostEqual(
+            reverse_valuation["reverse"]["growth"], valuation["inputs"]["growth"], places=10
+        )
         self.assertGreater(
-            v["scenarios"][2]["result"]["price"], v["scenarios"][0]["result"]["price"]
+            valuation["scenarios"][2]["result"]["price"],
+            valuation["scenarios"][0]["result"]["price"],
         )
         with self.assertRaises(finance.Invalid):
-            finance.valuation(c, {"wacc": 0.03, "terminal": 0.03})
-        c["years"][-1]["values"]["debt"] = None
-        self.assertIsNone(finance.valuation(c)["base"])
+            finance.valuation(company, {"wacc": 0.03, "terminal": 0.03})
+        company["years"][-1]["values"]["debt"] = None
+        self.assertIsNone(finance.valuation(company)["base"])
 
     def test_snapshot_evidence_and_manual_review_are_immutable(self):
         self.login()
@@ -296,16 +305,16 @@ class AppTests(unittest.TestCase):
 
     def test_persistent_jobs_cancel_recover_and_budget(self):
         with st.session(True) as db:
-            j = st.enqueue(db, "AAPL")
-            self.assertEqual(st.enqueue(db, "aapl"), j)
-        claim = worker.claim()
+            job_id = st.enqueue(db, "AAPL")
+            self.assertEqual(st.enqueue(db, "aapl"), job_id)
+        original_claim = worker.claim()
         with st.session(True) as db:
-            db.execute("UPDATE jobs SET lease_until=0 WHERE id=?", (j,))
+            db.execute("UPDATE jobs SET lease_until=0 WHERE id=?", (job_id,))
         self.assertEqual(worker.claim()["attempts"], 2)
         with st.session() as db, self.assertRaises(worker.LostLease):
-            worker.check(db, claim)
+            worker.check(db, original_claim)
         self.login()
-        self.assertEqual(self.call("/api/jobs/" + j + "/cancel", {})[0], 200)
+        self.assertEqual(self.call("/api/jobs/" + job_id + "/cancel", {})[0], 200)
         self.assertIsNone(worker.claim())
         with st.session(True) as db:
             st.put(db, "settings", {**st.DEFAULTS, "enabled": True, "daily_limit": 0})
@@ -318,7 +327,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(self.call("/api/trades", {"side": "buy"})[0], 410)
         with st.session(True) as db:
             st.put(db, "inception", "2025-12-01T00:00:00Z")
-            q = portfolio.quotes(db)["AAPL"]
+            quote = portfolio.quotes(db)["AAPL"]
             # Reconstruct a pending record written before the manual book became read-only.
             statement = "INSERT INTO trades VALUES(?,?,?,?,?,?,'pending',?,NULL,NULL,?,?)"
             ident = st.uid()
@@ -328,7 +337,7 @@ class AppTests(unittest.TestCase):
                 3,
                 1,
                 sid,
-                q["id"],
+                quote["id"],
                 "2025-12-02T15:00:00Z",
                 "归档前已提交",
                 ident,
@@ -344,13 +353,17 @@ class AppTests(unittest.TestCase):
             fill = db.execute("SELECT * FROM trades WHERE id=?", (ident,)).fetchone()
             self.assertEqual(fill["executed_at"][:10], "2025-12-03")
             portfolio.settle(db)
-            p = portfolio.portfolio(db)
-            self.assertAlmostEqual(p["cash"], st.CAPITAL - fill["price"] * 3 - 1)
-            self.assertEqual(p["positions"][0]["quantity"], 3)
-            b = portfolio.backtest(db, dict(start="2026-01-05", end="2026-06-10", capital=10000))
-            self.assertEqual(b["history"][0]["return_pct"], 0)
-            self.assertLessEqual(b["max_drawdown"], 0)
-            self.assertAlmostEqual(b["history"][-1]["equity"], 10000 * (1 + b["return_pct"]))
+            account = portfolio.portfolio(db)
+            self.assertAlmostEqual(account["cash"], st.CAPITAL - fill["price"] * 3 - 1)
+            self.assertEqual(account["positions"][0]["quantity"], 3)
+            backtest = portfolio.backtest(
+                db, dict(start="2026-01-05", end="2026-06-10", capital=10000)
+            )
+            self.assertEqual(backtest["history"][0]["return_pct"], 0)
+            self.assertLessEqual(backtest["max_drawdown"], 0)
+            self.assertAlmostEqual(
+                backtest["history"][-1]["equity"], 10000 * (1 + backtest["return_pct"])
+            )
 
     def test_backup_restore_separate_file_survives_reinit(self):
         self.login()

@@ -30,35 +30,37 @@ class ReplayTest(unittest.TestCase):
             self.assertFalse(replay.unknown_prices(h, days, ["SPY", *h.members]))
 
     def test_no_future_prices_filings_or_unseen_adjustments(self):
-        h = self.history
+        history = self.history
         day = "2022-02-01"
-        b = h.bundle(day)
-        cut = replay.iso(replay.time_at(day))
-        self.assertTrue(all(r[0] <= day for r in b["benchmark"]["bars"]))
-        for a in b["assets"].values():
-            self.assertTrue(all(r["available_at"] <= cut and r["end"] <= day for r in a["years"]))
-            self.assertEqual(len(a["years"]), len({r["end"] for r in a["years"]}))
-        for obs in b["measurements"]:
-            self.assertLessEqual(obs["available_at"], cut)
-            self.assertLessEqual(obs["observed_at"], cut)
-        a = [["2021-01-04", 10, 11, 100, 1], ["2021-01-05", 5, 6, 200, 2]]
-        self.assertEqual(replay.market_slice(a, "2021-01-04")[0][0][2], 11)
-        self.assertEqual(replay.market_slice(a, "2021-01-05")[0][0][2], 5.5)
+        bundle = history.bundle(day)
+        cutoff_utc = replay.iso(replay.time_at(day))
+        self.assertTrue(all(r[0] <= day for r in bundle["benchmark"]["bars"]))
+        for asset in bundle["assets"].values():
+            self.assertTrue(
+                all(r["available_at"] <= cutoff_utc and r["end"] <= day for r in asset["years"])
+            )
+            self.assertEqual(len(asset["years"]), len({r["end"] for r in asset["years"]}))
+        for observation in bundle["measurements"]:
+            self.assertLessEqual(observation["available_at"], cutoff_utc)
+            self.assertLessEqual(observation["observed_at"], cutoff_utc)
+        split_bars = [["2021-01-04", 10, 11, 100, 1], ["2021-01-05", 5, 6, 200, 2]]
+        self.assertEqual(replay.market_slice(split_bars, "2021-01-04")[0][0][2], 11)
+        self.assertEqual(replay.market_slice(split_bars, "2021-01-05")[0][0][2], 5.5)
 
     def test_next_open_to_sixty_third_close(self):
-        h = self.history
-        when = "2024-03-28"
-        v = replay.security_label(h, "AMGN", when)
-        self.assertEqual(v["entry"], "2024-04-01")
-        self.assertEqual(v["target"], "2024-06-28")
-        first = h.prices["AMGN"][v["entry"]]
-        last = h.prices["AMGN"][v["target"]]
-        self.assertAlmostEqual(last[2] / first[1] - 1, v["stock_return"])
-        self.assertNotEqual(last[2] / first[2] - 1, v["stock_return"])
-        self.assertTrue(replay.usable_label(v, h.protocol["phases"][-1]))
+        history = self.history
+        decision_day = "2024-03-28"
+        label = replay.security_label(history, "AMGN", decision_day)
+        self.assertEqual(label["entry"], "2024-04-01")
+        self.assertEqual(label["target"], "2024-06-28")
+        entry_bar = history.prices["AMGN"][label["entry"]]
+        target_bar = history.prices["AMGN"][label["target"]]
+        self.assertAlmostEqual(target_bar[2] / entry_bar[1] - 1, label["stock_return"])
+        self.assertNotEqual(target_bar[2] / entry_bar[2] - 1, label["stock_return"])
+        self.assertTrue(replay.usable_label(label, history.protocol["phases"][-1]))
         self.assertFalse(
             replay.usable_label(
-                replay.security_label(h, "AMGN", "2023-11-30"), h.protocol["phases"][1]
+                replay.security_label(history, "AMGN", "2023-11-30"), history.protocol["phases"][1]
             )
         )
 
@@ -166,15 +168,19 @@ class ReplayTest(unittest.TestCase):
     def test_costs_cash_and_missing_not_zero(self):
         import strategy_v2 as v2
 
-        p = v2.POLICY
-        tar = replay.benchmark_target(100000, {}, 1, 100, 101, p)
-        c, held, fee, slip, fills = replay.execution(100000, {}, tar, {"SPY": 101}, p)
-        self.assertLessEqual(c + held["SPY"] * 101, 100000)
-        self.assertAlmostEqual(100000 - c - held["SPY"] * 101, fee + slip)
-        self.assertGreater(fee, 0)
-        self.assertGreater(slip, 0)
+        policy = v2.POLICY
+        target = replay.benchmark_target(100000, {}, 1, 100, 101, policy)
+        cash_usd, held, fee_usd, slippage_usd, fills = replay.execution(
+            100000, {}, target, {"SPY": 101}, policy
+        )
+        self.assertLessEqual(cash_usd + held["SPY"] * 101, 100000)
+        self.assertAlmostEqual(100000 - cash_usd - held["SPY"] * 101, fee_usd + slippage_usd)
+        self.assertGreater(fee_usd, 0)
+        self.assertGreater(slippage_usd, 0)
         self.assertEqual(len(fills), 1)
-        self.assertIsNone(replay.execution(1, {}, {"SPY": 5}, {"SPY": 101}, p))
+        self.assertIsNone(replay.execution(1, {}, {"SPY": 5}, {"SPY": 101}, policy))
+
+        # Empty prices, zero returns and missing probabilities have different meanings.
         self.assertIsNone(replay.metrics([], 100)["return_pct"])
         self.assertIsNone(replay.metrics([100, 100], 100)["sharpe"])
         self.assertEqual(replay.metrics([100, 100], 100)["return_pct"], 0)

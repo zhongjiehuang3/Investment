@@ -23,7 +23,9 @@ Each machine runs one `tomcat.service`. Nginx preserves `Host: investment.zhongj
 
 ### Job placement
 
-Both workers use `INV_DYNAMIC_TASKS=1`. An idle worker publishes a score about every eight seconds based on CPU, one-minute load, memory and pressure. Lower scores take priority. Scores expire after 25 seconds. Node 2 owns scheduling, settlement and final strategy transactions. Either node can research or discover opportunities. Node 1 commits collected evidence and the handoff to node 2 in one transaction. Node 2 checks the job identity and the 15-minute freshness window.
+With `INV_DYNAMIC_TASKS=1`, an idle worker publishes a score about every eight seconds based on CPU, one-minute load, memory and pressure. Lower scores take priority. [`dispatch_load.py`](dispatch_load.py) accepts samples aged −3 through 25 seconds, allowing for clock skew. The `meta` table stores worker scores and job ownership.
+
+Node 2 schedules work, handles market settlement and commits final strategy results. The dispatcher also supports collection on nodes 1 and 4. Each collector commits its evidence and the handoff to node 2 in one transaction. [`worker.py`](worker.py) reuses the result only for the matching job when its age is between 0 and 900 seconds, inclusive. Progress, retries and final writes check the running job's lease token.
 
 Drain both queues before an upgrade. Update node 2, verify health and job state, then repeat on node 1. Finish outstanding handoffs before reverting. To suspend dynamic placement, configure both workers consistently and verify their job records.
 
@@ -55,13 +57,18 @@ The project root contains Python modules, `static/`, `data/`, `tests/` and `ops/
 
 Node 1 uses `/etc/investment-ssh/destination.env` and `ssh.conf`. Pin the host key, restrict the private key to the tunnel account and the client socket to the application. Before switching traffic, check each local probe and compare the MySQL instance identities. The `investment-db-link-cleanup.timer` checks each minute. At 1,000 connection directories it removes empty directories older than ten minutes from completed connections to protect the inode budget in `/run`.
 
-Run these commands at the repository root using verified SSH host keys.
+Run the local checks from the repository root in an isolated environment.
 
 ```sh
 python3 -m unittest discover -s tests -q
 node --check static/app.js
 node --check static/research.js
 node --check static/workbench.js
+```
+
+For a production release, use verified SSH host keys. Check node 2 before proceeding to node 1.
+
+```sh
 python3 ops/deploy.py "$INV_SERVER_2" --identity "$INV_SSH_IDENTITY"
 python3 ops/deploy.py "$INV_SERVER_1" --socket "$INV_SSH_SOCKET"
 ```
@@ -107,28 +114,55 @@ Restore data in an isolated environment. Check schema version, counts, foreign k
 
 Overview shows cash, risks, decisions, benchmarks, data timestamps and job heartbeats. Cognition connects disclosures, inventory turnover, research and development intensity and relative returns to hypotheses, counterevidence and the next check. Evidence distinguishes the reporting period, first publication and actual retrieval time. Decision supports candidate review, frozen assumptions, approval, Apple research and valuation snapshots. Learning tracks errors, counterexamples, withdrawals and isolated experiments. Validation compares historical holdouts with the prospective ledger and identifies gaps.
 
-Only a valid, human-approved system proposal can submit simulated orders. Historical records remain traceable. Limits are 70% total exposure, 20% per name and 35% per two-digit SIC sector. Positions are unleveraged. USD cash earns no interest. Equity and SPY comparisons use split-adjusted price returns excluding dividends, tax and currency conversion. Simulated fills require the next common trading day's opening data. Each order costs USD 0.50 plus one basis point and five basis points of one-way slippage. Missing prices or risk limits can halt execution. Historical replay uses an isolated ledger.
+### Valuation inputs and units
+
+The Apple worksheet in [`finance.py`](finance.py) starts from the latest annual filing in the selected data version. The default operating margin is operating income divided by revenue. The other defaults are 6% annual revenue growth, 20% tax, 22% reinvestment, 9% weighted average cost of capital (`wacc`) and 2.5% perpetual growth (`terminal`). User inputs can override these assumptions within `BOUNDS`. Rates are stored as fractions.
+
+1. Project five years of revenue. Each year's free cash flow to the firm (FCFF) equals after-tax operating profit less reinvestment.
+2. Calculate terminal value as `FCFF₅ × (1 + terminal) / (wacc − terminal)`. The discount rate must exceed perpetual growth. Discount the annual flows and terminal value to the reporting year end.
+3. Add cash and marketable securities to enterprise value and subtract debt. Divide by period-end shares. Amounts in USD millions divided by shares in millions give USD per share. Missing debt or share data leaves the base value unavailable.
+
+The strategy uses [`strategy_engine.py`](strategy_engine.py) and the assumptions in `POLICY`. It estimates growth from historical revenue and the terminal growth prior, uses the median operating margin over three years and cross-checks FCFF against operating cash flow less capital expenditure. It rolls discounted flows forward to the quote date before adding net cash to the operating valuation. The [63-session policy](strategy_v2.py) keeps the valuation score separate from a calibrated probability.
+
+### Simulated orders and fills
+
+Only a valid, human-approved system proposal can submit simulated orders. Historical records remain traceable. Limits are 70% total exposure, 20% per name and 35% per two-digit SIC sector. Positions are unleveraged. USD cash earns no interest. Equity and SPY comparisons use split-adjusted price returns excluding dividends, tax and currency conversion.
+
+Strategy fills require the next common trading day's opening data. Each order costs USD 0.50 plus one basis point and five basis points of one-way slippage. Missing prices or risk limits can halt execution. The legacy manual account accepts no new orders. [`portfolio.py`](portfolio.py) retains its close-based settlement for existing records. Historical replay uses an isolated ledger.
+
+### Forecasts and verification
 
 Valuation scenarios model long-term cash flow. Trading probability concerns outperformance of SPY by more than 13 basis points over the next 63 common trading days. Growth, profit, valuation score, probability and intended exposure remain separate. Use only information available at each calibration, validation and monitoring date. Inadequate coverage, drift or stale evidence can trigger withdrawal.
 
-The shadow experiment uses eight completed periods. At least six errors in the same direction and a 25-basis-point threshold can support a proposed valuation adjustment capped at five percentage points either way. Freeze the reference method, flat-to-SPY baseline and strongest comparable fixed method, then compare over eight future periods. Abstain when training or controls are insufficient. Scheduled research runs after 16:40 Eastern on weekdays within daily UTC budgets. Inspect partial completion when sources fail. Frozen material remains readable. Prices cover completed sessions.
+The shadow experiment uses eight completed periods. At least six errors in the same direction and a 25-basis-point threshold can support a proposed valuation adjustment capped at five percentage points either way. Freeze the reference method, flat-to-SPY baseline and strongest comparable fixed method, then compare over eight future periods. Abstain when training or controls are insufficient.
+
+Scheduled research runs after 16:40 Eastern on weekdays within daily UTC budgets. Inspect partial completion when sources fail. Frozen material remains readable. Prices cover completed sessions.
 
 The optional language model drafts research only. On AWS use a restricted editor for root-only `/etc/investment/model.env` with `INV_MODEL_KEY` and `INV_MODEL_NAME`. Restart the web and worker services and set the daily limit in the workspace. Upstream requests use approved HTTPS sources. The interface reports session expiry and the HTTPS node.
 
 ## Independent verification and cleanup
 
-See the [historical holdout archive](archives/holdout_2025/README.md) for registration dates, membership, corporate actions and missing data. Historical financial, audit and decision text retains original rule identifiers. From the repository root, run the independent checks.
+See the [historical holdout archive](archives/holdout_2025/README.md) for registration dates, membership, corporate actions and missing data. Historical financial, audit and decision text retains original rule identifiers. Run the following checks from the repository root.
 
 ```sh
 python3 -B -m unittest discover -s tests -q
 python3 -B -m strategy_replay --verify
 python3 -B archives/holdout_2025/run.py --verify
 python3 -B archives/holdout_2025/check.py
+```
+
+The following scripts also run controlled experiments with isolated test inputs. Their results describe the test cases only.
+
+```sh
 python3 -B verification/operations/independent.py
 python3 -B verification/operations/method_experiment.py
 ```
 
-Use the [browser checks](verification/browser_workbench.py) to verify each endpoint. Preview inactive releases first. Applying the command removes verified inactive code directories without archiving them. It preserves the active directory and database.
+Use the [browser checks](verification/browser_workbench.py) to verify each endpoint.
+
+### Retiring inactive releases
+
+Preview inactive releases first. Applying the command removes verified inactive code directories without archiving them. It preserves the active directory and database.
 
 ```sh
 sudo /opt/investment/current/ops/prune-releases

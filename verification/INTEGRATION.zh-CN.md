@@ -6,17 +6,29 @@
 
 ## 本地复核
 
-在隔离环境中按 [开发说明](../README.zh-CN.md#开发) 准备依赖和测试库。在仓库根目录运行以下命令，分别检查模拟业务流程、路由、界面语言和冻结数据回放。
+按[开发说明](../README.zh-CN.md#开发)安装依赖并准备隔离测试库。保持 `INV_MYSQL_CONFIG` 未设置，在仓库根目录运行以下命令。前三条检查模拟业务流程、路由和界面语言，后三条核对本地档案及已记录的结果。
 
 ```sh
-python3 -m pip install --require-hashes -r requirements.txt
 python3 -B -m unittest discover -s tests -q
 python3 -B -m unittest discover -s ops/cluster
 node --test tests/language.test.mjs
 python3 -B -m strategy_replay --verify
+python3 -B archives/holdout_2025/run.py --verify
+python3 -B archives/holdout_2025/check.py
 ```
 
 下文保留原核验日期、部署方式和样本范围。当前运行要求见 [运维手册](../OPERATIONS.zh-CN.md)。
+
+### 回放窗口和排除规则
+
+| 档案 | 决策与结果窗口 |
+| --- | --- |
+| [原始回放](../archives/replay_v2/protocol.json) | 2021 至 2022 年训练，2023 年验证，2024 年测试。按入场日划分阶段，参与评分的结果必须在该阶段结束前或结束当天到期。 |
+| [历史留出](../archives/holdout_2025/protocol.json) | 用原六家公司截至 2024 年 12 月 31 日的资料校准，排除 4 条跨过该截止日才到期的预测。登记队列的核验期为 2025 年 1 月 1 日至 2026 年 11 月 30 日，含首尾两日。 |
+
+在每月最后一个交易日的纽约时间 16:40 冻结输入。年报的 `available_at` 必须不晚于截止时刻，指标和事件还要求 `observed_at` 不晚于该时刻。若财务期间在 4 月结束，结果到 6 月才首次披露，5 月的决策就不能使用该结果。
+
+从下一共同交易日开盘算至第 63 个共同交易日收盘，入场日计为第 1 日。个股拆股可比价格回报与 SPY 同期回报之差必须**严格大于 13 个基点**。缺价、退市和未到期分别记录。[回放评分](../strategy_replay.py)分别用 `magnitude_pairs` 和 `probability_scored` 报告数值预测误差与概率指标的样本数。缺少概率的记录不计入 Brier 分数或对数损失。
 
 ## 从资料到下一次决策
 

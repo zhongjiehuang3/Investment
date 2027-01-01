@@ -802,98 +802,145 @@ function forwardVariants(s) {
         : null,
   }));
 }
+
 function lineChart(host, rows, initial, source) {
   if (!rows.length || !finite(initial) || initial <= 0) {
-    host.innerHTML = empty(uiText("No comparable equity curves"), uiText("Awaiting actual closing prices or resolution of pricing gaps."));
+    host.innerHTML = empty(
+      uiText("No comparable equity curves"),
+      uiText("Awaiting actual closing prices or resolution of pricing gaps."),
+    );
     return;
   }
-  const keys = ['full', 'spy_70', 'spy_100'],
-    selected = new Set(keys);
-  let idx = rows.length - 1;
-  host.innerHTML = `<div class="iw-legend">${keys.map((k) => `<label><input type="checkbox" value="${k}" checked><i style="background:${colors[k]}"></i>${e(seriesNames[k])}</label>`).join('')}</div><div data-plot></div><label class="iw-range">${uiText("Observation date")} <input type="range" min="0" max="${rows.length - 1}" value="${idx}"></label><div data-reading class="iw-readout" aria-live="polite"></div>${foot(source)}${details(
-    uiText("View daily values · USD"),
-    table(
-      [uiText("Closing date"), ...keys.map((k) => seriesNames[k])],
-      rows.map((r) => [e(r.date), ...keys.map((k) => num(r[k]))]),
-    ),
-  )}`;
+  const keys = ['full', 'spy_70', 'spy_100'];
+  const selected = new Set(keys);
+  let selectedIndex = rows.length - 1;
+  host.innerHTML =
+    '<div class="iw-legend">' +
+    keys
+      .map(
+        (key) =>
+          `<label><input type="checkbox" value="${key}" checked>` +
+          `<i style="background:${colors[key]}"></i>${e(seriesNames[key])}</label>`,
+      )
+      .join('') +
+    '</div><div data-plot></div>' +
+    `<label class="iw-range">${uiText("Observation date")} ` +
+    `<input type="range" min="0" max="${rows.length - 1}" value="${selectedIndex}"></label>` +
+    '<div data-reading class="iw-readout" aria-live="polite"></div>' +
+    foot(source) +
+    details(
+      uiText("View daily values · USD"),
+      table(
+        [uiText("Closing date"), ...keys.map((key) => seriesNames[key])],
+        rows.map((row) => [e(row.date), ...keys.map((key) => num(row[key]))]),
+      ),
+    );
   const range = host.querySelector('input[type=range]');
+
   function draw() {
-    const vals = rows
-      .flatMap((r) => [...selected].map((k) => r[k]).filter(finite))
-      .map((n) => n / initial - 1);
-    const box = host.querySelector('[data-plot]'),
-      out = host.querySelector('[data-reading]');
-    range.value = idx;
-    const current = rows[idx];
-    out.textContent =
+    const returns = rows
+      .flatMap((row) => [...selected].map((key) => row[key]).filter(finite))
+      .map((equity) => equity / initial - 1);
+    const box = host.querySelector('[data-plot]');
+    const readout = host.querySelector('[data-reading]');
+    range.value = selectedIndex;
+    const current = rows[selectedIndex];
+    readout.textContent =
       date(current.date) +
       '  ' +
       [...selected]
-        .map((k) => seriesNames[k] + ' ' + (finite(current[k]) ? signed(current[k] / initial - 1) : uiText("Data gap")))
+        .map(
+          (key) =>
+            seriesNames[key] +
+            ' ' +
+            (finite(current[key]) ? signed(current[key] / initial - 1) : uiText("Data gap")),
+        )
         .join('  ·  ');
-    if (!vals.length) {
+    if (!returns.length) {
       box.innerHTML = empty(uiText("No comparable observations in this selection"));
       return;
     }
-    const lo = Math.min(0, ...vals),
-      hi = Math.max(0, ...vals),
-      pad = Math.max((hi - lo) * 0.08, 0.005);
-    const low = lo - pad,
-      high = hi + pad,
-      w = Math.max(300, Math.min(960, Math.round(box.getBoundingClientRect().width || 700))),
-      h = 202,
-      left = 48,
-      right = w - 12,
-      top = 16,
-      bot = h - 27;
-    const x = (i) => left + ((right - left) * i) / Math.max(1, rows.length - 1),
-      y = (v) => bot - ((v / initial - 1 - low) / (high - low)) * (bot - top);
+
+    const minReturn = Math.min(0, ...returns);
+    const maxReturn = Math.max(0, ...returns);
+    const padding = Math.max((maxReturn - minReturn) * 0.08, 0.005);
+    const low = minReturn - padding;
+    const high = maxReturn + padding;
+    const width = Math.max(300, Math.min(960, Math.round(box.getBoundingClientRect().width || 700)));
+    const height = 202;
+    const left = 48;
+    const right = width - 12;
+    const top = 16;
+    const bottom = height - 27;
+    const x = (index) => left + ((right - left) * index) / Math.max(1, rows.length - 1);
+    const y = (equity) => bottom - ((equity / initial - 1 - low) / (high - low)) * (bottom - top);
+
     const guides = Array.from({ length: 4 }, (_, i) => {
-      const v = low + ((high - low) * i) / 3,
-        yy = y((1 + v) * initial);
-      return `<path d="M${left} ${yy}H${right}" class="iw-gridline"/><text x="${left - 6}" y="${yy + 4}" text-anchor="end">${e(pct(v, 1))}</text>`;
+      const rate = low + ((high - low) * i) / 3;
+      const guideY = y((1 + rate) * initial);
+      return (
+        `<path d="M${left} ${guideY}H${right}" class="iw-gridline"/>` +
+        `<text x="${left - 6}" y="${guideY + 4}" text-anchor="end">${e(pct(rate, 1))}</text>`
+      );
     }).join('');
     const paths = [...selected]
-      .map((k) => {
-        let d = '',
-          start = true;
-        rows.forEach((r, i) => {
-          if (!finite(r[k])) {
-            start = true;
+      .map((key) => {
+        let path = '';
+        let startSegment = true;
+        rows.forEach((row, index) => {
+          if (!finite(row[key])) {
+            // Start a new segment after a gap instead of joining across missing prices.
+            startSegment = true;
             return;
           }
-          d += (start ? ' M' : ' L') + x(i).toFixed(2) + ' ' + y(r[k]).toFixed(2);
-          start = false;
+          path += (startSegment ? ' M' : ' L') + x(index).toFixed(2) + ' ' + y(row[key]).toFixed(2);
+          startSegment = false;
         });
-        return `<path d="${d}" stroke="${colors[k]}" stroke-width="2.4" fill="none" stroke-linejoin="round"/>${finite(current[k]) ? `<circle cx="${x(idx)}" cy="${y(current[k])}" r="3.6" fill="${colors[k]}"><title>${e(seriesNames[k])} ${num(current[k])} USD</title></circle>` : ''}`;
+        return (
+          `<path d="${path}" stroke="${colors[key]}" stroke-width="2.4" fill="none" stroke-linejoin="round"/>` +
+          (finite(current[key])
+            ? `<circle cx="${x(selectedIndex)}" cy="${y(current[key])}" r="3.6" fill="${colors[key]}">` +
+              `<title>${e(seriesNames[key])} ${num(current[key])} USD</title></circle>`
+            : '')
+        );
       })
       .join('');
-    box.innerHTML = `<svg class="iw-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${uiText("Cumulative net price return from equal starting capital")}">${guides}<path d="M${left} ${y(initial)}H${right}" class="iw-zero"/><path d="M${x(idx)} ${top}V${bot}" class="iw-cursor"/>${paths}<text x="${left}" y="${h - 6}">${e(rows[0].date)}</text><text x="${right}" y="${h - 6}" text-anchor="end">${e(rows.at(-1).date)}</text></svg>`;
-    box.onpointerdown = (ev) => {
+    box.innerHTML =
+      `<svg class="iw-chart" viewBox="0 0 ${width} ${height}" role="img" ` +
+      `aria-label="${uiText("Cumulative net price return from equal starting capital")}">` +
+      guides +
+      `<path d="M${left} ${y(initial)}H${right}" class="iw-zero"/>` +
+      `<path d="M${x(selectedIndex)} ${top}V${bottom}" class="iw-cursor"/>` +
+      paths +
+      `<text x="${left}" y="${height - 6}">${e(rows[0].date)}</text>` +
+      `<text x="${right}" y="${height - 6}" text-anchor="end">${e(rows.at(-1).date)}</text></svg>`;
+
+    box.onpointerdown = (event) => {
       const rect = box.getBoundingClientRect();
-      idx = Math.min(
+      selectedIndex = Math.min(
         rows.length - 1,
         Math.max(
           0,
           Math.round(
-            ((((ev.clientX - rect.left) / rect.width) * w - left) / (right - left)) * (rows.length - 1),
+            ((((event.clientX - rect.left) / rect.width) * width - left) / (right - left)) *
+              (rows.length - 1),
           ),
         ),
       );
       draw();
     };
   }
+
   host.querySelectorAll('input[type=checkbox]').forEach(
-    (n) =>
-      (n.onchange = () => {
-        if (n.checked) selected.add(n.value);
-        else selected.delete(n.value);
+    (checkbox) =>
+      (checkbox.onchange = () => {
+        if (checkbox.checked) selected.add(checkbox.value);
+        else selected.delete(checkbox.value);
         draw();
       }),
   );
   range.oninput = () => {
-    idx = Number(range.value);
+    selectedIndex = Number(range.value);
     draw();
   };
   draw();

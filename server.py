@@ -155,20 +155,20 @@ def login(env, data):
 
 
 def state(db):
-    c = st.company(db)
-    p = portfolio.portfolio(db)
-    q = p["quote"]
-    v = finance.valuation(
-        c,
-        reference=q["price"] if q and not q["stale"] else None,
-        reference_date=q["date"] if q and not q["stale"] else None,
+    company = st.company(db)
+    account = portfolio.portfolio(db)
+    quote = account["quote"]
+    valuation = finance.valuation(
+        company,
+        reference=quote["price"] if quote and not quote["stale"] else None,
+        reference_date=quote["date"] if quote and not quote["stale"] else None,
         research_at=st.utc(),
     )
     warnings = st.meta(db, "financial_warnings", [])
-    age = (dt.date.today() - dt.date.fromisoformat(c["as_of"])).days
+    report_age_days = (dt.date.today() - dt.date.fromisoformat(company["as_of"])).days
     if warnings:
         financial = "partial"
-    elif age > 460:
+    elif report_age_days > 460:
         financial = "stale"
     else:
         financial = "ready"
@@ -176,14 +176,14 @@ def state(db):
         financial_detail = "；".join(warnings)
     else:
         financial_detail = "五份原始年度披露，来源与报表项目逐项绑定。"
-    last_fin = db.execute(
+    last_research_job = db.execute(
         "SELECT status,message FROM jobs WHERE kind='research' ORDER BY rowid DESC LIMIT 1"
     ).fetchone()
-    if last_fin and last_fin["status"] == "failed":
+    if last_research_job and last_research_job["status"] == "failed":
         financial, financial_detail = "failed", "最近刷新失败，继续展示上次核验的版本。"
-    if not q:
+    if not quote:
         market_status = "missing"
-    elif q["stale"]:
+    elif quote["stale"]:
         market_status = "stale"
     else:
         market_status = "ready"
@@ -211,9 +211,9 @@ def state(db):
                     model_status = "ready"
                 model_detail = note + " · " + recent["updated_at"]
     return dict(
-        company=c,
-        portfolio=p,
-        valuation=v,
+        company=company,
+        portfolio=account,
+        valuation=valuation,
         snapshots=st.snapshot_list(db),
         jobs=[
             st.job_dict(r)
@@ -229,8 +229,8 @@ def state(db):
             financial=dict(status=financial, detail=financial_detail),
             market=dict(
                 status=market_status,
-                detail=("AAPL、SPY 的共同收盘日 " + q["date"] + "，来源为 Yahoo Finance。")
-                if q
+                detail=("AAPL、SPY 的共同收盘日 " + quote["date"] + "，来源为 Yahoo Finance。")
+                if quote
                 else "等待采集",
             ),
             model=dict(status=model_status, detail=model_detail),
@@ -349,12 +349,15 @@ def mutate(db, path, data, username=None):
         except strategy.Conflict as exc:
             raise HttpError(409, str(exc)) from None
     if path == "/api/valuation" or path == "/api/snapshots":
-        c, quote = st.company(db), portfolio.quotes(db).get("AAPL")
+        company, quote = st.company(db), portfolio.quotes(db).get("AAPL")
         expected = data.get("expected_dataset")
-        if expected is not None and expected not in (c["dataset_id"], c["source_fingerprint"]):
+        if expected is not None and expected not in (
+            company["dataset_id"],
+            company["source_fingerprint"],
+        ):
             raise HttpError(409, "财报资料已更新，请重新读取并核对后保存")
         if "expected_hypotheses" in data and data["expected_hypotheses"] != [
-            h["id"] for h in c["hypotheses"]
+            h["id"] for h in company["hypotheses"]
         ]:
             raise HttpError(409, "假设清单已变化，请刷新并核对后保存")
         if "expected_quote_id" in data and (
@@ -362,24 +365,26 @@ def mutate(db, path, data, username=None):
         ):
             raise HttpError(409, "参考行情已变化或过期，请重新核对")
         if quote and not quote["stale"]:
-            price = quote["price"]
+            price_usd = quote["price"]
         else:
-            price = None
-        v = finance.valuation(
-            c,
+            price_usd = None
+        valuation = finance.valuation(
+            company,
             data.get("inputs"),
-            price,
-            reference_date=quote["date"] if price else None,
+            price_usd,
+            reference_date=quote["date"] if price_usd else None,
             research_at=st.utc(),
         )
         if path.endswith("/valuation"):
-            return v
+            return valuation
         data["_reference"] = (
             quote
-            if quote and v["inputs"]["reference_price"] == price and price is not None
-            else {"price": v["inputs"]["reference_price"], "kind": "用户假设"}
+            if quote
+            and valuation["inputs"]["reference_price"] == price_usd
+            and price_usd is not None
+            else {"price": valuation["inputs"]["reference_price"], "kind": "用户假设"}
         )
-        return {"id": st.snapshot(db, data, c, v)}
+        return {"id": st.snapshot(db, data, company, valuation)}
     if path == "/api/jobs":
         return {"id": st.enqueue(db, data.get("query"), data.get("kind"))}
     cancel = re.fullmatch(r"/api/jobs/([0-9a-f]{24})/cancel", path)
@@ -453,7 +458,7 @@ def dispatch(env):
             asset = "index.html"
         else:
             asset = path.removeprefix("/static/")
-        if path != "/" and asset not in ASSETS or not (STATIC / asset).is_file():
+        if (path != "/" and asset not in ASSETS) or not (STATIC / asset).is_file():
             raise HttpError(404, "File not found")
         mime = {
             "js": "text/javascript",
@@ -496,6 +501,7 @@ def dispatch(env):
         if path == "/api/login":
             response, hdr = login(env, data)
             return response, None, hdr
+    # Valuation and backtest accept POST bodies but only read the stored inputs.
     with st.session(method == "POST" and path not in ("/api/valuation", "/api/backtest")) as db:
         user = principal(db, env)
         if path == "/api/session" and method in ("GET", "HEAD"):

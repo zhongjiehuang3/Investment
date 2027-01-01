@@ -85,7 +85,11 @@ class Unavailable(SourceError):
 FIELDS = {
     "revenue": ("营业收入", "RevenueFromContractWithCustomerExcludingAssessedTax", PERIOD_FLOW),
     "operating_income": ("经营利润", "OperatingIncomeLoss", PERIOD_FLOW),
-    "operating_cashflow": ("经营活动现金流", "NetCashProvidedByUsedInOperatingActivities", PERIOD_FLOW),
+    "operating_cashflow": (
+        "经营活动现金流",
+        "NetCashProvidedByUsedInOperatingActivities",
+        PERIOD_FLOW,
+    ),
     "capex": ("购建固定资产支出", "PaymentsToAcquirePropertyPlantAndEquipment", PERIOD_FLOW),
     "net_income": ("净利润", "NetIncomeLoss", PERIOD_FLOW),
     "cash": ("现金及现金等价物", "CashAndCashEquivalentsAtCarryingValue", PERIOD_END),
@@ -107,9 +111,17 @@ FIELDS = {
         PERIOD_FLOW,
     ),
     "research_expense": ("研发费用", "ResearchAndDevelopmentExpense", PERIOD_FLOW),
-    "services_revenue": ("服务收入", "RevenueFromContractWithCustomerExcludingAssessedTax", PERIOD_FLOW),
+    "services_revenue": (
+        "服务收入",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        PERIOD_FLOW,
+    ),
     "services_cost": ("服务销售成本", "CostOfGoodsAndServicesSold", PERIOD_FLOW),
-    "products_revenue": ("产品收入", "RevenueFromContractWithCustomerExcludingAssessedTax", PERIOD_FLOW),
+    "products_revenue": (
+        "产品收入",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        PERIOD_FLOW,
+    ),
     "products_cost": ("产品销售成本", "CostOfGoodsAndServicesSold", PERIOD_FLOW),
 }
 SEGMENTS = {
@@ -287,7 +299,10 @@ def _filings(data, today):
     recent = data["filings"]["recent"]
     selected = {}
     for form, filed, end, accession, doc in zip(
-        *(recent[k] for k in ("form", "filingDate", "reportDate", "accessionNumber", "primaryDocument"))
+        *(
+            recent[k]
+            for k in ("form", "filingDate", "reportDate", "accessionNumber", "primaryDocument")
+        )
     ):
         if form != "10-K" or filed > today or end in selected:
             continue
@@ -402,7 +417,9 @@ def _target_facts(tree, start, end, inline):
         else:
             continue
         contexts[context.get("id")] = (timing, dim)
-    units = {unit.get("id"): unit.findtext(SEC_NS + "measure") for unit in tree.iter(SEC_NS + "unit")}
+    units = {
+        unit.get("id"): unit.findtext(SEC_NS + "measure") for unit in tree.iter(SEC_NS + "unit")
+    }
     by_concept = {("us-gaap:" + spec[1], spec[2], SEGMENTS.get(k)): k for k, spec in FIELDS.items()}
     found = {}
     nodes = tree.iter(IX_NS + "nonFraction") if inline else tree
@@ -456,10 +473,16 @@ def _ir_instance(client, filing, start):
     if digest != expected_hash:
         raise SourceError("苹果 IR 实例与此 SEC 备案的已核验指纹不一致。")
     tree = ET.fromstring(raw)
-    expected = {"DocumentType": "10-K", "DocumentPeriodEndDate": filing["end"], "EntityCentralIndexKey": CIK}
+    expected = {
+        "DocumentType": "10-K",
+        "DocumentPeriodEndDate": filing["end"],
+        "EntityCentralIndexKey": CIK,
+    }
     for tag, value in expected.items():
         found = {
-            node.text for node in tree.findall("{*}" + tag) if node.tag.startswith("{http://xbrl.sec.gov/dei/")
+            node.text
+            for node in tree.findall("{*}" + tag)
+            if node.tag.startswith("{http://xbrl.sec.gov/dei/")
         }
         if found != {value}:
             raise SourceError("苹果 IR 实例的发行人、文档类型或期间不一致。")
@@ -496,14 +519,18 @@ def _calculated_values(values, origins, source_id, url):
         }
 
 
-def _build_year(filing, start, reported, inline, cached_row, cached_source, checked_at, mirror=None):
+def _build_year(
+    filing, start, reported, inline, cached_row, cached_source, checked_at, mirror=None
+):
     end = filing["end"]
     source_id = "apple-10k-" + end[:4]
     url = filing["url"]
     values, origins = {}, {}
     for key, (label, tag, timing) in FIELDS.items():
         value = reported.get(key)
-        locator = ("合并资产负债表" if timing == PERIOD_END else "合并财务报表") + " · us-gaap:" + tag
+        locator = (
+            ("合并资产负债表" if timing == PERIOD_END else "合并财务报表") + " · us-gaap:" + tag
+        )
         origin = {
             "source_id": source_id,
             "url": url,
@@ -517,7 +544,9 @@ def _build_year(filing, start, reported, inline, cached_row, cached_source, chec
                 raise SourceError("年报原文与 Companyfacts 不一致：" + label)
             value = detailed
             origin["url"] = url + (("#" + quote(anchor, safe="")) if anchor else "")
-            origin["verification"] = "年报原文与 Companyfacts 交叉核验" if key in reported else "年报分类项目"
+            origin["verification"] = (
+                "年报原文与 Companyfacts 交叉核验" if key in reported else "年报分类项目"
+            )
             if mirror:
                 origin["verification"] = (
                     "苹果 IR 同备案 XBRL 与 SEC Companyfacts 交叉核验"
@@ -561,12 +590,12 @@ def _build_year(filing, start, reported, inline, cached_row, cached_source, chec
 def refresh_apple(progress=None, prior=None):
     """Return a fresh data edition. Never writes research history. Optional callback (done,total,detail)."""
     client = _client()
-    now = utc_now()
+    checked_at = utc_now()
     total = 7
     if progress:
         progress(0, total, "核对 Apple SEC 备案清单")
     try:
-        filings = _filings(json.loads(_fetch(client, FILINGS_URL)), now[:10])
+        filings = _filings(json.loads(_fetch(client, FILINGS_URL)), checked_at[:10])
         if progress:
             progress(1, len(filings) + 2, "读取 SEC Companyfacts")
         time.sleep(0.18)
@@ -578,7 +607,7 @@ def refresh_apple(progress=None, prior=None):
     if prior is None and (DATA_DIR / "apple.json").exists():
         prior = load_apple()
     prior = prior or {}
-    cached = {x["end"]: x for x in prior.get("years", [])}
+    cached_by_end = {x["end"]: x for x in prior.get("years", [])}
     with (DATA_DIR / "apple_research.json").open(encoding="utf-8") as data:
         research = json.load(data)
     years, warnings = [], []
@@ -586,11 +615,13 @@ def refresh_apple(progress=None, prior=None):
     skip_archive = False
     for index, filing in enumerate(filings):
         if progress:
-            progress(index + 2, len(filings) + 2, "核对 " + filing["end"][:4] + " 财年原文与 XBRL 项目")
+            progress(
+                index + 2, len(filings) + 2, "核对 " + filing["end"][:4] + " 财年原文与 XBRL 项目"
+            )
         start, reported = _facts_for(facts_data["facts"]["us-gaap"], filing)
         source_id = "apple-10k-" + filing["end"][:4]
-        old_source = prior.get("sources", {}).get(source_id)
-        inline, digest, mirror = {}, None, None
+        prior_source = prior.get("sources", {}).get(source_id)
+        inline, filing_digest, mirror = {}, None, None
         reason = "SEC 原文入口暂不可用。"
         if not skip_archive:
             time.sleep(0.18)
@@ -599,7 +630,7 @@ def refresh_apple(progress=None, prior=None):
                 inline = _inline_facts(raw, start, filing["end"])
                 if "revenue" not in inline:
                     raise SourceError("SEC 主文档未识别到完整收入项目。")
-                digest = hashlib.sha256(raw).hexdigest()
+                filing_digest = hashlib.sha256(raw).hexdigest()
             except Unavailable as exc:
                 reason = str(exc)
                 skip_archive = exc.status in {401, 403, 429} or exc.status is None
@@ -617,9 +648,22 @@ def refresh_apple(progress=None, prior=None):
                 + reason
                 + " 合并项目取自 SEC Companyfacts，分类项目沿用已核验值或标为缺失。"
             )
-        row = _build_year(filing, start, reported, inline, cached.get(filing["end"]), old_source, now, mirror)
+        row = _build_year(
+            filing,
+            start,
+            reported,
+            inline,
+            cached_by_end.get(filing["end"]),
+            prior_source,
+            checked_at,
+            mirror,
+        )
         years.append(row)
-        cached_match = old_source if old_source and old_source.get("accession") == filing["accession"] else {}
+        cached_match = (
+            prior_source
+            if prior_source and prior_source.get("accession") == filing["accession"]
+            else {}
+        )
         sources[source_id] = {
             "id": source_id,
             "title": "Apple FY" + str(row["year"]) + " Form 10-K",
@@ -628,21 +672,23 @@ def refresh_apple(progress=None, prior=None):
             "filed_at": filing["filed"],
             "period": row["start"] + " — " + row["end"],
             "accession": filing["accession"],
-            "sha256": digest or cached_match.get("sha256"),
-            "retrieved_at": now if digest else cached_match.get("retrieved_at"),
+            "sha256": filing_digest or cached_match.get("sha256"),
+            "retrieved_at": checked_at if filing_digest else cached_match.get("retrieved_at"),
             "kind": "经审计年度申报",
             "facts_url": FACTS_URL,
             "document_provider": "Apple 投资者关系 XBRL"
             if mirror
             else ("SEC EDGAR" if inline else "同备案已有分类资料"),
-            "facts_checked_at": now,
+            "facts_checked_at": checked_at,
         }
         if mirror:
             sources[source_id].update(mirror)
-            sources[source_id]["ir_checked_at"] = now
+            sources[source_id]["ir_checked_at"] = checked_at
     if progress:
         progress(len(filings) + 2, len(filings) + 2, "已校验年度事实、分类收入和口径")
-    fingerprint = [[r["start"], r["end"], sources[r["source_id"]]["accession"], r["values"]] for r in years]
+    fingerprint = [
+        [r["start"], r["end"], sources[r["source_id"]]["accession"], r["values"]] for r in years
+    ]
     fingerprint.append(research)
     return {
         "schema_version": 1,
@@ -652,7 +698,7 @@ def refresh_apple(progress=None, prior=None):
         "market": "NASDAQ",
         "data_mode": "真实资料",
         "as_of": years[-1]["end"],
-        "retrieved_at": now,
+        "retrieved_at": checked_at,
         "source_fingerprint": hashlib.sha256(
             json.dumps(fingerprint, sort_keys=True, ensure_ascii=False).encode()
         ).hexdigest(),

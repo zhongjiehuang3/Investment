@@ -884,10 +884,8 @@ def _operating(db, case, when, available):
         result = "unresolved"
     status = result
     if result in ("confirmed", "contradicted"):
-        if (
-            date_utc(row[0]) <= date_utc(case["issued"])
-            or published
-            and published <= date_utc(case["issued"])
+        if date_utc(row[0]) <= date_utc(case["issued"]) or (
+            published and published <= date_utc(case["issued"])
         ):
             status = "known_at_issue"
         elif published is None:
@@ -924,13 +922,13 @@ def _attributions(db, when, stamp, matured):
     )
     out = []
     for r in rows:
-        pred = r["gross"]
+        predicted_excess = r["gross"]
         observed = r["known"] is not None
-        comparable = observed and pred is not None
-        if pred is not None:
-            pred_net = pred - COST
+        comparable = observed and predicted_excess is not None
+        if predicted_excess is not None:
+            predicted_net = predicted_excess - COST
         else:
-            pred_net = None
+            predicted_net = None
         operating, proof = _operating(db, r, when, available)
         out.append(
             {
@@ -940,13 +938,13 @@ def _attributions(db, when, stamp, matured):
                 "known_at": r["known"],
                 "method_id": r["method"],
                 "method_name": _describe(r["method"])[0],
-                "state": "input_missing"
-                if pred is None
-                else "observed"
-                if observed
-                else "awaiting_outcome",
-                "predicted_excess": pred,
-                "predicted_net": pred_net,
+                "state": (
+                    "input_missing"
+                    if predicted_excess is None
+                    else ("observed" if observed else "awaiting_outcome")
+                ),
+                "predicted_excess": predicted_excess,
+                "predicted_net": predicted_net,
                 "actual_excess": r["excess"],
                 "actual_net": r["net"],
                 "stock_return": r["stock_return"],
@@ -958,14 +956,16 @@ def _attributions(db, when, stamp, matured):
                 "exit_stock": r["stock_close"],
                 "entry_spy": r["spy_open"],
                 "exit_spy": r["spy_close"],
-                "direction_correct": bool((pred_net > 0) == bool(r["label"]))
+                "direction_correct": bool((predicted_net > 0) == bool(r["label"]))
                 if comparable
                 else None,
-                "absolute_error": abs(r["excess"] - pred) if comparable else None,
-                "magnitude_error": abs(abs(r["net"]) - abs(pred_net)) if comparable else None,
-                "relative_error": r["excess"] - pred if comparable else None,
+                "absolute_error": abs(r["excess"] - predicted_excess) if comparable else None,
+                "magnitude_error": abs(abs(r["net"]) - abs(predicted_net)) if comparable else None,
+                "relative_error": r["excess"] - predicted_excess if comparable else None,
                 "benchmark_surprise": r["spy_return"] - SPY_PRIOR if observed else None,
-                "stock_error": r["stock_return"] - (SPY_PRIOR + pred) if comparable else None,
+                "stock_error": r["stock_return"] - (SPY_PRIOR + predicted_excess)
+                if comparable
+                else None,
                 "operating_status": operating,
                 "operating_proof": proof,
                 "missing_reason": r["reason"],
@@ -1025,13 +1025,12 @@ def report(db, when):
                 "direction_rate": None,
             },
         )
-        status = (
-            per_method[key]["status"]
-            if key in per_method
-            else "fixed_control"
-            if key in comparison_only
-            else "standing"
-        )
+        if key in per_method:
+            status = per_method[key]["status"]
+        elif key in comparison_only:
+            status = "fixed_control"
+        else:
+            status = "standing"
         methods.append(
             {
                 "id": key,

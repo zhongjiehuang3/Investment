@@ -6,9 +6,24 @@ const app = document.getElementById('app');
 const dialog = document.getElementById('detail-dialog');
 const drawer = document.getElementById('detail-body');
 const toast = document.getElementById('toast');
-const routeLabels = { overview: uiText("Overview"), cognition: uiText("Research"), decision: uiText("Decisions"), learning: uiText("Learning"), validation: uiText("Validation") };
-const aliases = { map: 'cognition/industry', company: 'cognition/company', lab: 'decision/valuation', portfolio: 'decision' };
-const subpages = { 'cognition/company': 'company', 'cognition/industry': 'map', 'decision/valuation': 'lab' };
+const routeLabels = {
+  overview: uiText("Overview"),
+  cognition: uiText("Research"),
+  decision: uiText("Decisions"),
+  learning: uiText("Learning"),
+  validation: uiText("Validation"),
+};
+const aliases = {
+  map: 'cognition/industry',
+  company: 'cognition/company',
+  lab: 'decision/valuation',
+  portfolio: 'decision',
+};
+const subpages = {
+  'cognition/company': 'company',
+  'cognition/industry': 'map',
+  'decision/valuation': 'lab',
+};
 const routes = Object.keys(routeLabels);
 const iconPaths = {
   overview:
@@ -53,7 +68,9 @@ export function icon(name, extra = '') {
     '<svg class="icon ' +
     extra +
     '" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
-    (iconPaths[{cognition:'map',decision:'portfolio',learning:'journal',validation:'chart'}[name] || name] || '') +
+    (iconPaths[
+      { cognition: 'map', decision: 'portfolio', learning: 'journal', validation: 'chart' }[name] || name
+    ] || '') +
     '</svg>'
   );
 }
@@ -265,10 +282,24 @@ function updateConnectionDisplay() {
     const text = entry ? `${uiText("Connected to server")} ${entry}` : uiText("Connection unconfirmed");
     if (label.textContent !== text) label.textContent = text;
     label.toggleAttribute('data-connected', Boolean(entry));
-    label.title = entry === '1' ? uiText("This response came through Alibaba Cloud") : entry === '2' ? uiText("This response came through AWS") : entry === '4' ? uiText("This response came through WeaselCloud") : uiText("Server identity unconfirmed");
+    if (entry === '1') {
+      label.title = uiText("This response came through Alibaba Cloud");
+    } else if (entry === '2') {
+      label.title = uiText("This response came through AWS");
+    } else if (entry === '4') {
+      label.title = uiText("This response came through WeaselCloud");
+    } else {
+      label.title = uiText("Server identity unconfirmed");
+    }
   }
   for (const label of app.querySelectorAll('[data-session-phase]')) {
-    label.textContent = signedIn ? uiText("Signed in") : verified ? uiText("Signed out") : uiText("Checking session");
+    if (signedIn) {
+      label.textContent = uiText("Signed in");
+    } else if (verified) {
+      label.textContent = uiText("Signed out");
+    } else {
+      label.textContent = uiText("Checking session");
+    }
   }
   const label = app.querySelector('[data-expiry]');
   if (!label) return;
@@ -305,12 +336,24 @@ function authoritativeTime(value) {
 }
 function setSessionClock(data) {
   clearTimeout(expiryTimer);
-  const end = authoritativeTime(data.expires_at), now = authoritativeTime(data.server_time);
-  sessionClock = Number.isFinite(end) && Number.isFinite(now)
-    ? {end, duration: end - now - (data[transportElapsed] || 0), monotonic: monotonicTime(), wall: Date.now()} : null;
+  const end = authoritativeTime(data.expires_at);
+  const serverTime = authoritativeTime(data.server_time);
+  if (Number.isFinite(end) && Number.isFinite(serverTime)) {
+    sessionClock = {
+      end,
+      duration: end - serverTime - (data[transportElapsed] || 0),
+      monotonic: monotonicTime(),
+      wall: Date.now(),
+    };
+  } else {
+    sessionClock = null;
+  }
   // An older authenticated server may lack timing metadata during a rolling release.
-  const wait = sessionClock ? Math.max(250, Math.min(2147483000, sessionClock.duration)) : 60000;
-  expiryTimer = setTimeout(() => synchronize({protect: true, deadline: sessionClock != null}), wait);
+  const waitMs = sessionClock ? Math.max(250, Math.min(2147483000, sessionClock.duration)) : 60000;
+  expiryTimer = setTimeout(
+    () => synchronize({ protect: true, deadline: sessionClock != null }),
+    waitMs,
+  );
 }
 function maskWorkspace(message, clearPrivate = false) {
   if (!signedIn) return;

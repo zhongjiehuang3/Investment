@@ -137,36 +137,47 @@ class WorldSignalsTest(TestCase):
         self.assertIsNone(w.measures(recent)["inventory_days"])
 
     def test_market_uses_strict_joint_dates_and_next_complete_session(self):
-        s = w.load_seed()
+        seed = w.load_seed()
         sym = "NVDA"
-        market = s["market"]
+        market = seed["market"]
         payload = w._market_inputs(market[sym], market["SPY"], sym)
-        prices, bench, ref, bref = payload
-        days = sorted(bench)
+        prices, benchmark, stock_ref, benchmark_ref = payload
+        days = sorted(benchmark)
         i = 63
         end = days[i]
-        formed = dt.datetime.combine(w._day(end), dt.time(16, 40), w.NY).astimezone(w.UTC)
-        row = w.price_row(sym, payload, end, formed)
-        r = (prices[end] / prices[days[0]]) / (bench[end] / bench[days[0]]) - 1
-        self.assertAlmostEqual(r, row["current"])
+        formed_at = dt.datetime.combine(w._day(end), dt.time(16, 40), w.NY).astimezone(w.UTC)
+        row = w.price_row(sym, payload, end, formed_at)
+        relative_return = (prices[end] / prices[days[0]]) / (
+            benchmark[end] / benchmark[days[0]]
+        ) - 1
+        self.assertAlmostEqual(relative_return, row["current"])
         self.assertIsNone(row["previous"])
-        h = w.hypothesis(row, formed, "historical_reconstruction")
-        self.assertIsNotNone(h)
-        self.assertIsNone(w.price_check(h, payload, formed))
-        checked = w.price_check(h, payload, w._time(s["observed_at"]))
+        hypothesis = w.hypothesis(row, formed_at, "historical_reconstruction")
+        self.assertIsNotNone(hypothesis)
+        self.assertIsNone(w.price_check(hypothesis, payload, formed_at))
+        checked = w.price_check(hypothesis, payload, w._time(seed["observed_at"]))
         self.assertEqual(checked["entry_day"], days[64])
         self.assertEqual(checked["period_end"], days[85])
         self.assertAlmostEqual(
             checked["actual"],
-            (prices[days[85]] / prices[days[64]]) / (bench[days[85]] / bench[days[64]]) - 1,
+            (prices[days[85]] / prices[days[64]]) / (benchmark[days[85]] / benchmark[days[64]]) - 1,
         )
-        bad = dict(prices)
-        del bad[days[18]]
+        incomplete_prices = dict(prices)
+        del incomplete_prices[days[18]]
         self.assertEqual(
-            w.price_row(sym, (bad, bench, ref, bref), end, formed)["status"], "insufficient"
+            w.price_row(
+                sym, (incomplete_prices, benchmark, stock_ref, benchmark_ref), end, formed_at
+            )["status"],
+            "insufficient",
         )
-        del bad[days[74]]
-        self.assertIsNone(w.price_check(h, (bad, bench, ref, bref), w._time(s["observed_at"])))
+        del incomplete_prices[days[74]]
+        self.assertIsNone(
+            w.price_check(
+                hypothesis,
+                (incomplete_prices, benchmark, stock_ref, benchmark_ref),
+                w._time(seed["observed_at"]),
+            )
+        )
 
     def test_idempotency_frozen_graph_prior_and_scheduler(self):
         db = sqlite3.connect(":memory:")
@@ -292,13 +303,13 @@ class WorldSignalsTest(TestCase):
         self.assertEqual({e["source_group"] for e in docs}, {"issuer:1045810", "vendor:yahoo"})
 
     def test_future_receipt_and_seed_do_not_create_retrospective_forward_claim(self):
-        s = w.load_seed()
-        b = ds.load_seed()
+        _seed = w.load_seed()
+        bundle = ds.load_seed()
         db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
         w.initialize(db)
         self.assertEqual(
-            w.prime(db, b, w._time(b["collected_at"]) - dt.timedelta(seconds=1))["state"],
+            w.prime(db, bundle, w._time(bundle["collected_at"]) - dt.timedelta(seconds=1))["state"],
             "insufficient",
         )
         self.assertEqual(w.dashboard(db)["counters"]["hypotheses"], 0)

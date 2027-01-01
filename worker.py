@@ -141,13 +141,13 @@ def recover_owned_jobs():
 
 
 def claim():
-    t = time.time()
+    now = time.time()
     owner = ownership()
     dynamic = balance.enabled()
     if dynamic:
         # Idle polling must not repeatedly acquire the trading write guard.
         with st.session() as db:
-            if not balance.pending(db, t):
+            if not balance.pending(db, now):
                 return None
     with st.session(True) as db:
         for table in ("jobs", "strategy_jobs"):
@@ -159,26 +159,26 @@ def claim():
                 f"""UPDATE {table} SET status=CASE WHEN attempts>=? THEN 'failed' ELSE 'queued' END,
                 message='前次任务租约到期，等待恢复或重新提交',stage=0,lease=NULL,lease_until=NULL,updated_at=?
                 WHERE status='running' AND lease_until<?{restriction}""",
-                (MAX_ATTEMPTS, st.utc(), t, *(() if dynamic else owner)),
+                (MAX_ATTEMPTS, st.utc(), now, *(() if dynamic else owner)),
             )
-        row = (
-            balance.choose(db, t)
-            if dynamic
-            else db.execute(
+        if dynamic:
+            row = balance.choose(db, now)
+        else:
+            row = db.execute(
                 f"""SELECT * FROM (SELECT id,created_at,'jobs' AS queue FROM jobs
                  WHERE status='queued' AND available<=? AND {owned_jobs('jobs')}
                  UNION ALL SELECT id,created_at,'strategy_jobs' AS queue FROM strategy_jobs
                  WHERE status='queued' AND available<=? AND {owned_jobs('strategy_jobs')}) AS combined_jobs
                  ORDER BY created_at,id LIMIT 1""",
-                (t, *owner, t, *owner),
+                (now, *owner, now, *owner),
             ).fetchone()
-        )
         if not row:
             return None
         table = row["queue"]
         acquired = db.execute(
-            f"UPDATE {table} SET status='running',attempts=attempts+1,stage=0,lease=?,lease_until=?,updated_at=? WHERE id=? AND status='queued'",
-            (st.uid(), t + LEASE_SECONDS, st.utc(), row["id"]),
+            f"UPDATE {table} SET status='running',attempts=attempts+1,stage=0,"
+            "lease=?,lease_until=?,updated_at=? WHERE id=? AND status='queued'",
+            (st.uid(), now + LEASE_SECONDS, st.utc(), row["id"]),
         )
         if acquired.rowcount != 1:
             raise LostLease()
@@ -210,7 +210,8 @@ def progress(j, stage, message):
 def finish(db, j, status, stage, message, out=None):
     check(db, j)
     db.execute(
-        f"UPDATE {queue(j)} SET status=?,stage=?,message=?,output=?,updated_at=?,lease=NULL,lease_until=NULL WHERE id=?",
+        f"UPDATE {queue(j)} SET status=?,stage=?,message=?,output=?,updated_at=?,"
+        "lease=NULL,lease_until=NULL WHERE id=?",
         (status, stage, message, st.dump(out or {}), st.utc(), j["id"]),
     )
 
@@ -260,9 +261,14 @@ def run(j):
         if balance.enabled() and st.node_id() == 2:
             with st.session() as db:
                 if st.meta(db, balance.READY) == j["id"]:
-                    item = st.meta(db, balance.HANDOFF)
-                    if item and item["id"] == j["id"] and 0 <= time.time() - item["at"] <= 900:
-                        bundle = item["result"]
+                    handoff = st.meta(db, balance.HANDOFF)
+                    # Accept a matching handoff only when its age is in [0, 900] seconds.
+                    if (
+                        handoff
+                        and handoff["id"] == j["id"]
+                        and 0 <= time.time() - handoff["at"] <= 900
+                    ):
+                        bundle = handoff["result"]
         if bundle is None:
             bundle = collect(j)
         if balance.enabled() and st.node_id() in (1, 4):
@@ -330,28 +336,41 @@ def run(j):
             check(db, j)
             st.import_market(db, data)
             portfolio.settle(db)
-            q = portfolio.quotes(db)["AAPL"]
-            finish(db, j, "partial" if q["stale"] else "done", 4, "已同步共同收盘日 " + q["date"])
+            market_quote = portfolio.quotes(db)["AAPL"]
+            finish(
+                db,
+                j,
+                "partial" if market_quote["stale"] else "done",
+                4,
+                "已同步共同收盘日 " + market_quote["date"],
+            )
         return
     if j["kind"] == "discovery":
         from discovery import discover
 
         progress(j, 1, "从 SEC 核对发行人")
-        d = discover(j["query"])
+        discovery_result = discover(j["query"])
         progress(j, 3, "核对公开线索的资料日期")
         with st.session(True) as db:
             finish(
-                db, j, "done" if d["items"] else "partial", 4 if d["items"] else 2, d["message"], d
+                db,
+                j,
+                "done" if discovery_result["items"] else "partial",
+                4 if discovery_result["items"] else 2,
+                discovery_result["message"],
+                discovery_result,
             )
         return
     with st.session() as db:
         prior = st.company(db, custom=False)
     progress(j, 1, "开始核验财报资料")
-    c = research_sources.refresh_apple(lambda done, total, msg: progress(j, 1, msg), prior=prior)
+    company = research_sources.refresh_apple(
+        lambda done, total, msg: progress(j, 1, msg), prior=prior
+    )
     progress(j, 2, "核对经营链条和假设对应的资料")
-    if not c["graph"]["edges"]:
+    if not company["graph"]["edges"]:
         raise ValueError("缺少商业机制")
-    for hypothesis in c["hypotheses"]:
+    for hypothesis in company["hypotheses"]:
         if (
             not hypothesis["indicator"]
             or not hypothesis["invalidation"]
@@ -359,18 +378,20 @@ def run(j):
         ):
             raise ValueError("缺少验证条件")
     progress(j, 3, "检验反证并读取模型配置")
-    draft, note = model_draft(j["query"], c, st.utc()[:10])
+    draft, note = model_draft(j["query"], company, st.utc()[:10])
     progress(j, 4, "按相同财务口径计算五年 FCFF")
     with st.session(True) as db:
         check(db, j)
         quote = portfolio.quotes(db).get("AAPL")
-        v = valuation(c, reference=quote["price"] if quote and not quote["stale"] else None)
-        st.store_company(db, c)
-        warnings = c.get("warnings", [])
+        valuation_result = valuation(
+            company, reference=quote["price"] if quote and not quote["stale"] else None
+        )
+        st.store_company(db, company)
+        warnings = company.get("warnings", [])
         providers = sorted(
             {
-                str(c["sources"][row["source_id"]].get("document_provider") or "SEC EDGAR")
-                for row in c["years"]
+                str(company["sources"][row["source_id"]].get("document_provider") or "SEC EDGAR")
+                for row in company["years"]
             }
         )
         msg = (
@@ -382,47 +403,49 @@ def run(j):
             + note
             + "。"
         )
-        insufficient = not v["base"] or bool(warnings) or "失败" in note
+        insufficient = not valuation_result["base"] or bool(warnings) or "失败" in note
         out = dict(
             model_draft=draft,
             model_status=note,
             warnings=warnings,
             items=[
                 {"title": s["title"], "detail": s["kind"], "url": s["url"], "date": s["filed_at"]}
-                for s in (c["sources"][c["years"][-1]["source_id"]],)
+                for s in (company["sources"][company["years"][-1]["source_id"]],)
             ],
         )
         finish(db, j, "partial" if insufficient else "done", 6, msg, out)
 
 
 def run_once():
-    j = claim()
-    if not j:
+    job = claim()
+    if not job:
         return False
     try:
-        run(j)
+        run(job)
     except LostLease:
         pass
     except Exception as e:
         with st.session(True) as db:
+            # A replacement worker may have claimed the job while this attempt was running.
             try:
-                check(db, j)
+                check(db, job)
             except LostLease:
                 return True
-            if j["attempts"] < MAX_ATTEMPTS:
+            if job["attempts"] < MAX_ATTEMPTS:
                 status = "queued"
             else:
                 status = "failed"
-            msg = "资料来源暂不可用或格式未通过核验。" + (
+            message = "资料来源暂不可用或格式未通过核验。" + (
                 "等待有限重试。" if status == "queued" else "已达重试上限，保留上次资料。"
             )
             db.execute(
-                f"UPDATE {queue(j)} SET status=?,message=?,available=?,lease=NULL,lease_until=NULL,updated_at=? WHERE id=?",
-                (status, msg, time.time() + 15 * j["attempts"], st.utc(), j["id"]),
+                f"UPDATE {queue(job)} SET status=?,message=?,available=?,"
+                "lease=NULL,lease_until=NULL,updated_at=? WHERE id=?",
+                (status, message, time.time() + 15 * job["attempts"], st.utc(), job["id"]),
             )
-            if status == "failed" and j["kind"] == "strategy":
-                balance.clear_bundle(db, j["id"])
-            print("Research task failure:", j["kind"], type(e).__name__, flush=True)
+            if status == "failed" and job["kind"] == "strategy":
+                balance.clear_bundle(db, job["id"])
+            print("Research task failure:", job["kind"], type(e).__name__, flush=True)
     return True
 
 

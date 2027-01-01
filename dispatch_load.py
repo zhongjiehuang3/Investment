@@ -21,24 +21,24 @@ def enabled():
 def load_score(data, node, now):
     if data["serverId"] != node:
         raise ValueError("wrong node")
-    sample = dt.datetime.fromisoformat(data["sampledAt"].replace("Z", "+00:00")).timestamp()
-    if not -3 <= now - sample <= 12:
+    sample_time = dt.datetime.fromisoformat(data["sampledAt"].replace("Z", "+00:00")).timestamp()
+    if not -3 <= now - sample_time <= 12:
         raise ValueError("stale sample")
-    cpu, mem = data["cpu"], data["memory"]
-    usage = float(cpu["usedPercent"])
-    available = float(mem["availableBytes"]) / (1024 * 1024)
-    memory = float(mem["usedPercent"])
-    if not (0 <= usage <= 100 and 0 <= memory <= 100 and 0 <= available):
+    cpu, memory_stats = data["cpu"], data["memory"]
+    cpu_pct = float(cpu["usedPercent"])
+    available_mib = float(memory_stats["availableBytes"]) / (1024 * 1024)
+    memory_pct = float(memory_stats["usedPercent"])
+    if not (0 <= cpu_pct <= 100 and 0 <= memory_pct <= 100 and 0 <= available_mib):
         raise ValueError("bad sample")
-    load = min(100, 100 * float(cpu["load1"]) / max(1, int(cpu["cores"])))
+    load_pct = min(100, 100 * float(cpu["load1"]) / max(1, int(cpu["cores"])))
     if "services" in data:
         services = data["services"]
     else:
         services = {}
     pressure = float(services.get("pressure", {}).get("some") or 0)
     state = services.get("assessment", {}).get("state")
-    score = 0.40 * usage + 0.20 * load + 0.40 * memory + min(25, 2 * pressure)
-    if available < 180 or state == "critical" or pressure >= 10:
+    score = 0.40 * cpu_pct + 0.20 * load_pct + 0.40 * memory_pct + min(25, 2 * pressure)
+    if available_mib < 180 or state == "critical" or pressure >= 10:
         return 100
     return round(min(99, score + (8 if state == "spike" else 0)), 2)
 
@@ -104,23 +104,23 @@ def choose(db, now):
                          UNION ALL SELECT id,kind,dkey,status,available,created_at,'strategy_jobs'
                          FROM strategy_jobs WHERE status IN ('running','queued')
                          ORDER BY created_at,id""").fetchall()
-    busy = {st.meta(db, r["id"], 2) for r in rows if r["status"] == "running"}
-    for r in rows:
-        if r["status"] != "queued" or r["available"] > now:
+    busy = {st.meta(db, job["id"], 2) for job in rows if job["status"] == "running"}
+    for job in rows:
+        if job["status"] != "queued" or job["available"] > now:
             continue
-        target = placement(r, nodes, busy, now, prepared)
+        target = placement(job, nodes, busy, now, prepared)
         if target == st.node_id():
-            st.put(db, r["id"], target)
+            st.put(db, job["id"], target)
             print(
                 "claim",
-                r["kind"],
+                job["kind"],
                 "node",
                 target,
                 "scores",
                 [(nodes[n] or {}).get("score") for n in WORKERS],
                 flush=True,
             )
-            return r
+            return job
         if target:
             busy.add(target)
     return None

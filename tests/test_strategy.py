@@ -108,9 +108,11 @@ class StrategyTests(unittest.TestCase):
     def test_concurrent_approval_is_one_atomic_order_group(self):
         with st.session(True) as db:
             ident = self.proposal(db)
-            p = strategy.view(db, ident, AT)
-            self.assertEqual(p["action"], "buy")
-            self.assertLessEqual(sum(v["target_weight"] for v in p["positions"]), 0.35)
+            proposal = strategy.view(db, ident, AT)
+            self.assertEqual(proposal["action"], "buy")
+            self.assertLessEqual(
+                sum(position["target_weight"] for position in proposal["positions"]), 0.35
+            )
             self.assertEqual(ledger.holdings(db), {})
             self.assertEqual(db.execute("SELECT COUNT(*) FROM strategy_orders").fetchone()[0], 0)
 
@@ -130,24 +132,27 @@ class StrategyTests(unittest.TestCase):
             ledger.settle(db, AT)
             self.assertEqual(ledger.holdings(db), {})
             ledger.settle(db, AFTER)
+            # Repeating settlement at the same instant must leave a single set of fills.
             ledger.settle(db, AFTER)
             fills = [dict(r) for r in db.execute("SELECT * FROM strategy_orders")]
             self.assertTrue(
-                all(f["status"] == "filled" and f["execution_day"] == DAY for f in fills)
+                all(fill["status"] == "filled" and fill["execution_day"] == DAY for fill in fills)
             )
-            for f in fills:
-                self.assertAlmostEqual(f["price"], 99 * 1.0005)
-                self.assertAlmostEqual(f["fee"], 0.50 + f["quantity"] * f["price"] * 0.0001)
+            for fill in fills:
+                self.assertAlmostEqual(fill["price"], 99 * 1.0005)
+                self.assertAlmostEqual(
+                    fill["fee"], 0.50 + fill["quantity"] * fill["price"] * 0.0001
+                )
             self.assertAlmostEqual(
                 st.meta(db, "strategy_cash"),
-                100000 - sum(f["price"] * f["quantity"] + f["fee"] for f in fills),
+                100000 - sum(fill["price"] * fill["quantity"] + fill["fee"] for fill in fills),
             )
             self.assertEqual(db.execute("SELECT count(*) FROM strategy_marks").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT count(*) FROM trades").fetchone()[0], 0)
-            b = ledger.ledger(db, DAY)
-            self.assertGreater(b["cash"], 0)
-            self.assertLess(b["equity"], 100000)
-            self.assertEqual(strategy.view(db, ident, AFTER)["positions"], p["positions"])
+            account = ledger.ledger(db, DAY)
+            self.assertGreater(account["cash"], 0)
+            self.assertLess(account["equity"], 100000)
+            self.assertEqual(strategy.view(db, ident, AFTER)["positions"], proposal["positions"])
 
     def test_no_same_session_and_no_partial_or_unfunded_execution(self):
         with st.session(True) as db:
@@ -168,21 +173,25 @@ class StrategyTests(unittest.TestCase):
 
     def test_stale_rejected_and_frozen_proposals(self):
         with st.session(True) as db:
-            a = st.meta(db, "strategy_latest")
-            self.assertEqual(strategy.generate(db, AT), a)
-            self.assertEqual(strategy.view(db, a, AT + dt.timedelta(hours=24))["status"], "expired")
-            with self.assertRaises(strategy.Conflict):
-                strategy.review(db, a, "approve", {}, "example", AT + dt.timedelta(hours=24))
-            ident = self.proposal(db)
-            self.assertEqual(strategy.view(db, a, AT)["status"], "superseded")
+            original_id = st.meta(db, "strategy_latest")
+            self.assertEqual(strategy.generate(db, AT), original_id)
             self.assertEqual(
-                strategy.review(db, ident, "reject", {"reason": "需要新资料"}, "example", AT)[
-                    "status"
-                ],
+                strategy.view(db, original_id, AT + dt.timedelta(hours=24))["status"], "expired"
+            )
+            with self.assertRaises(strategy.Conflict):
+                strategy.review(
+                    db, original_id, "approve", {}, "example", AT + dt.timedelta(hours=24)
+                )
+            replacement_id = self.proposal(db)
+            self.assertEqual(strategy.view(db, original_id, AT)["status"], "superseded")
+            self.assertEqual(
+                strategy.review(
+                    db, replacement_id, "reject", {"reason": "需要新资料"}, "example", AT
+                )["status"],
                 "rejected",
             )
             with self.assertRaises(strategy.Conflict):
-                strategy.review(db, ident, "approve", {}, "example", AT)
+                strategy.review(db, replacement_id, "approve", {}, "example", AT)
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("UPDATE strategy_decisions SET payload=?", (st.dump({}),))
             self.assertEqual(ledger.holdings(db), {})
@@ -192,28 +201,28 @@ class StrategyTests(unittest.TestCase):
         target, _ = eng.allocation(
             candidates, series, dict(cash=100000, equity=100000, orders=[], positions=[])
         )
-        qty = target[0]
-        bought = sum(qty.values()) * 100.0
+        target_shares = target[0]
+        cost_usd = sum(target_shares.values()) * 100.0
         current = dict(
-            cash=100000 - bought,
+            cash=100000 - cost_usd,
             equity=100000,
             orders=[],
-            positions=[dict(symbol=k, quantity=v) for k, v in qty.items()],
+            positions=[dict(symbol=k, quantity=v) for k, v in target_shares.items()],
         )
         held, _ = eng.allocation(candidates, series, current)
-        self.assertEqual(held[0], qty)
+        self.assertEqual(held[0], target_shares)
         for c in candidates:
             c.update(status="below_hurdle", expected_return=-0.03)
         exited, _ = eng.allocation(candidates, series, current)
-        for name, q in qty.items():
+        for name, q in target_shares.items():
             self.assertEqual(eng.classify(q, exited[0][name]), "exit")
         for c in candidates:
             c.update(status="eligible", expected_return=0.07)
         series = {s: {i: x * 20.0 for i, x in rs.items()} for s, rs in series.items()}
         lower, _ = eng.allocation(candidates, series, current)
-        self.assertLess(sum(lower[0].values()), sum(qty.values()))
+        self.assertLess(sum(lower[0].values()), sum(target_shares.values()))
         self.assertLessEqual(lower[1]["volatility"], 0.18)
-        self.assertIn("reduce", [eng.classify(q, lower[0][s]) for s, q in qty.items()])
+        self.assertIn("reduce", [eng.classify(q, lower[0][s]) for s, q in target_shares.items()])
 
     def test_recovery_budget_and_rollback_isolate_queue(self):
         with st.session(True) as db:

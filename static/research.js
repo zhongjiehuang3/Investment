@@ -326,7 +326,14 @@ function evidenceRows(company, items, emptyText) {
     items
       .map((item) => {
         const text = typeof item === 'string' ? item : item?.text || item?.claim || uiText("Description pending.");
-        const sources = Array.isArray(item?.source_ids) ? item.source_ids : item?.source_id ? [item.source_id] : [];
+        let sources;
+        if (Array.isArray(item?.source_ids)) {
+          sources = item.source_ids;
+        } else if (item?.source_id) {
+          sources = [item.source_id];
+        } else {
+          sources = [];
+        }
         const metadata = typeof item === 'object' && item ? [item.kind, item.locator].filter(Boolean).join(' · ') : '';
         return (
           '<li>' +
@@ -644,13 +651,23 @@ export function renderMap(ctx) {
     }
   });
 }
+
 function tickSize(span) {
   if (!(span > 0)) return 1;
-  const rough = span / 4,
-    mag = 10 ** Math.floor(Math.log10(rough));
-  const unit = rough / mag;
-  return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 2.5 ? 2.5 : unit <= 5 ? 5 : 10) * mag;
+
+  const roughStep = span / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const normalizedStep = roughStep / magnitude;
+
+  let multiple;
+  if (normalizedStep <= 1) multiple = 1;
+  else if (normalizedStep <= 2) multiple = 2;
+  else if (normalizedStep <= 2.5) multiple = 2.5;
+  else if (normalizedStep <= 5) multiple = 5;
+  else multiple = 10;
+  return multiple * magnitude;
 }
+
 function plottedSeries(spec, containerWidth) {
   const width = Math.max(260, Math.floor(containerWidth || 640));
   const height = width < 430 ? 222 : 242;
@@ -1167,7 +1184,14 @@ function bridgeRows(r) {
       continue;
     }
     item.start = item.type === 'total' ? 0 : cumulative;
-    item.end = item.type === 'total' ? item.value : finite(cumulative) ? cumulative + item.value : null;
+    // A reported total starts a new running balance after a missing component.
+    if (item.type === 'total') {
+      item.end = item.value;
+    } else if (finite(cumulative)) {
+      item.end = cumulative + item.value;
+    } else {
+      item.end = null;
+    }
     cumulative = item.end;
   }
   return entries;
@@ -1772,14 +1796,23 @@ function snapshotComparison(snapshots, v, pair, company) {
       second = key === 'price' ? b.price : b.inputs?.[key];
     const missing = !finite(first) || !finite(second),
       changed = missing ? finite(first) !== finite(second) : Math.abs(second - first) > 0.0000001;
-    const change = missing
-      ? uiText("Not comparable")
-      : perShare
-        ? delta(second - first, price)
-        : delta((second - first) * 100, num) + ` ${uiText("percentage points")}`;
+    let change;
+    if (missing) {
+      change = uiText("Not comparable");
+    } else if (perShare) {
+      change = delta(second - first, price);
+    } else {
+      change = delta((second - first) * 100, num) + ` ${uiText("percentage points")}`;
+    }
     const formatter = perShare ? price : pct;
-    const name =
-      key === 'price' ? uiText("Value per share (USD)") : key === 'reference_price' ? uiText("Reference price (USD)") : parameterInfo[key][0];
+    let name;
+    if (key === 'price') {
+      name = uiText("Value per share (USD)");
+    } else if (key === 'reference_price') {
+      name = uiText("Reference price (USD)");
+    } else {
+      name = parameterInfo[key][0];
+    }
     differences.push(
       '<tr' +
         (changed ? ' class="rs-changed"' : '') +

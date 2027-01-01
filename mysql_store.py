@@ -105,9 +105,15 @@ class Database:
     def translate(self, statement):
         sql = statement.strip().rstrip(';')
         if sql == "SELECT 1 FROM sqlite_master WHERE type='table' AND name='operating_checks'":
-            return "SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='operating_checks'"
+            return (
+                "SELECT 1 FROM information_schema.TABLES "
+                "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='operating_checks'"
+            )
         if sql == 'PRAGMA table_info(adaptive_prices)':
-            return "SELECT ORDINAL_POSITION, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='adaptive_prices'"
+            return (
+                "SELECT ORDINAL_POSITION, COLUMN_NAME FROM information_schema.COLUMNS "
+                "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='adaptive_prices'"
+            )
         if re.match(r'INSERT\s+OR\s+IGNORE\s+', sql, re.I):
             sql = re.sub(r'^INSERT\s+OR\s+IGNORE\s+', 'INSERT ', sql, count=1, flags=re.I)
             key = self.primary_key(TABLE.match(sql).group(1))
@@ -229,7 +235,8 @@ def project_backup(configuration, template, target, metadata_table='investment_s
             table_names = {
                 row[0]
                 for row in db.execute(
-                    "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'"
+                    "SELECT TABLE_NAME FROM information_schema.TABLES "
+                    "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'"
                 )
             }
             if table_names != set(tables) | {metadata_table}:

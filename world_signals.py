@@ -471,13 +471,12 @@ def annual_rows(facts, when):
                 target_baseline = b["gross_margin"]
             else:
                 target_baseline = growth
-            status = (
-                "conflict"
-                if source_conflict
-                else "insufficient"
-                if delta is None or target_baseline is None
-                else "observed"
-            )
+            if source_conflict:
+                status = "conflict"
+            elif delta is None or target_baseline is None:
+                status = "insufficient"
+            else:
+                status = "observed"
             counter = (
                 b["gross_margin"] - a["gross_margin"]
                 if b["gross_margin"] is not None and a.get("gross_margin") is not None
@@ -684,7 +683,7 @@ def hypothesis(row, formed, mode="forward"):
         return None
     threshold = rule["trigger"]
     local = formed.astimezone(NY).date()
-    if kind == "research_intensity" and delta < threshold or abs(delta) < threshold:
+    if (kind == "research_intensity" and delta < threshold) or abs(delta) < threshold:
         return None
     if kind == "relative_price":
         if not 0 <= (local - end).days <= 5:
@@ -800,25 +799,27 @@ def _check(h, actual, observed, period_end, source_url, extra=None):
 
 def annual_check(h, periods, when):
     end = _day(h["origin_period_end"])
-    formed = _time(h["formed_at"])
+    formed_at = _time(h["formed_at"])
     choices = []
     for p in periods:
         if not _valid_period(p, h["symbol"], h.get("cik")):
             continue
-        d = _day(p.get("end"))
-        available = _time(p.get("available_at"))
-        seen = _time(p.get("observed_at"))
-        amendment = _time(p.get("amended_at"))
+        period_end = _day(p.get("end"))
+        available_at = _time(p.get("available_at"))
+        observed_at = _time(p.get("observed_at"))
+        amended_at = _time(p.get("amended_at"))
+        # A new filing must be available strictly after formation and by the cutoff.
+        # Forward checks also require the filing to have been observed by that cutoff.
         if (
-            not d
-            or not available
-            or not 350 <= (d - end).days <= 380
-            or not formed < available <= when
+            not period_end
+            or not available_at
+            or not 350 <= (period_end - end).days <= 380
+            or not formed_at < available_at <= when
         ):
             continue
-        if h["mode"] == "forward" and (not seen or seen > when):
+        if h["mode"] == "forward" and (not observed_at or observed_at > when):
             continue
-        if amendment and amendment <= when:
+        if amended_at and amended_at <= when:
             continue
         choices.append(p)
     if len(choices) != 1:
@@ -1717,11 +1718,11 @@ def dashboard(db, symbol=None, when=None):
         args = (symbol,)
     else:
         args = ()
-    ed = db.execute(
+    edition = db.execute(
         "SELECT checked,payload FROM world_editions ORDER BY checked DESC,rowid DESC LIMIT 1"
     ).fetchone()
-    if ed:
-        updated = ed[0]
+    if edition:
+        updated = edition[0]
     else:
         updated = None
     current = _time(when) or dt.datetime.now(UTC)
@@ -1738,18 +1739,25 @@ def dashboard(db, symbol=None, when=None):
         else:
             context = {}
         for kind in RULES:
-            rec = db.execute(
-                "SELECT o.payload,f.period FROM world_current n JOIN world_observations o ON o.id=n.observation LEFT JOIN world_conflicts f ON f.symbol=o.symbol AND f.kind=o.kind AND f.period=o.period WHERE n.symbol=? AND n.kind=?",
+            record = db.execute(
+                "SELECT o.payload,f.period FROM world_current n "
+                "JOIN world_observations o ON o.id=n.observation "
+                "LEFT JOIN world_conflicts f ON f.symbol=o.symbol AND f.kind=o.kind "
+                "AND f.period=o.period WHERE n.symbol=? AND n.kind=?",
                 (s, kind),
             ).fetchone()
-            if rec:
-                row = json.loads(rec[0])
-                if rec[1]:
+            if record:
+                row = json.loads(record[0])
+                if record[1]:
                     row.update(
                         status="conflict", reason="同一期间的已记录来源存在不同数值，留待核对。"
                     )
                 sources.append(_explain_window(row, current, context))
-    join = " FROM world_hypotheses h JOIN world_observations o ON o.id=h.observation LEFT JOIN world_checks c ON c.hypothesis=h.id LEFT JOIN world_conflicts f ON f.symbol=o.symbol AND f.kind=o.kind AND f.period=o.period"
+    join = (
+        " FROM world_hypotheses h JOIN world_observations o ON o.id=h.observation "
+        "LEFT JOIN world_checks c ON c.hypothesis=h.id "
+        "LEFT JOIN world_conflicts f ON f.symbol=o.symbol AND f.kind=o.kind AND f.period=o.period"
+    )
     if symbol:
         where = " WHERE h.symbol=?"
     else:
@@ -1764,36 +1772,35 @@ def dashboard(db, symbol=None, when=None):
         + " ORDER BY h.created DESC,h.id DESC LIMIT 100",
         args,
     ):
-        h = json.loads(payload)
+        hypothesis = json.loads(payload)
         if checked:
-            c = json.loads(checked)
+            check = json.loads(checked)
         else:
-            c = None
-        h["state"] = (
-            c["state"]
-            if c
-            else (
-                "conflict"
-                if disputed
-                else "overdue"
-                if _day(h["deadline"]) < current.astimezone(NY).date()
-                else "pending"
-            )
-        )
-        h["source_disputed_at"] = disputed
-        if c:
-            checks.append(c)
-        ideas.append(h)
-        frozen[h["signal_id"]] = json.loads(original)
+            check = None
+        # Keep the same precedence in the aggregate counts below.
+        if check:
+            hypothesis["state"] = check["state"]
+        elif disputed:
+            hypothesis["state"] = "conflict"
+        elif _day(hypothesis["deadline"]) < current.astimezone(NY).date():
+            hypothesis["state"] = "overdue"
+        else:
+            hypothesis["state"] = "pending"
+        hypothesis["source_disputed_at"] = disputed
+        if check:
+            checks.append(check)
+        ideas.append(hypothesis)
+        frozen[hypothesis["signal_id"]] = json.loads(original)
     total = db.execute("SELECT count(*) FROM world_hypotheses" + clause, args).fetchone()[0]
     counters = {
         k: 0 for k in ("confirmed", "refuted", "pending", "overdue", "conflict", "insufficient")
     }
     for state, n in db.execute(
-        "SELECT CASE WHEN c.hypothesis IS NULL THEN CASE WHEN f.created IS NOT NULL THEN 'conflict' WHEN h.deadline<? THEN 'overdue' ELSE 'pending' END WHEN c.payload LIKE '%\"state\":\"confirmed\"%' THEN 'confirmed' ELSE 'refuted' END AS state,count(*)"
-        + join
-        + where
-        + " GROUP BY state",
+        "SELECT CASE WHEN c.hypothesis IS NULL THEN "
+        "CASE WHEN f.created IS NOT NULL THEN 'conflict' "
+        "WHEN h.deadline<? THEN 'overdue' ELSE 'pending' END "
+        "WHEN c.payload LIKE '%\"state\":\"confirmed\"%' THEN 'confirmed' "
+        "ELSE 'refuted' END AS state,count(*)" + join + where + " GROUP BY state",
         (str(current.astimezone(NY).date()), *args),
     ):
         counters[state] = n
@@ -1807,11 +1814,11 @@ def dashboard(db, symbol=None, when=None):
         covered_symbols=len({r["symbol"] for r in sources}),
     )
     return {
-        "state": "partial"
-        if any(r["status"] != "observed" for r in sources)
-        else "ready"
-        if sources
-        else "empty",
+        "state": (
+            "partial"
+            if any(r["status"] != "observed" for r in sources)
+            else ("ready" if sources else "empty")
+        ),
         "updated_at": updated,
         "mode": "forward",
         "decision_effect": "shadow",
@@ -1825,7 +1832,9 @@ def dashboard(db, symbol=None, when=None):
         "rows": sources,
         "hypotheses": ideas,
         "checks": checks,
-        "graph": _graph(ideas, sources, frozen, {c["hypothesis_id"]: c for c in checks}),
+        "graph": _graph(
+            ideas, sources, frozen, {check["hypothesis_id"]: check for check in checks}
+        ),
         "retrospective": load_seed().get("retrospective"),
         "limitations": [
             "全部为研究影子，未经独立前瞻验证，不进入自动配置或交易。",

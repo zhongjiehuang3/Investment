@@ -40,25 +40,36 @@ class HoldoutAudit(unittest.TestCase):
         code = """
 import copy
 import study, strategy_v2 as v
-h=study.Holdout()
-day='2025-06-30'
-stamp=study.r.iso(study.r.time_at(day))
-old=h.bundle(day)
-old_input=v.research(old,study.r.time_at(day),{})[1]
+
+h = study.Holdout()
+day = "2025-06-30"
+stamp = study.r.iso(study.r.time_at(day))
+old = h.bundle(day)
+old_input = v.research(old, study.r.time_at(day), {})[1]
+
+# Change only prices and disclosures beyond the decision cutoff.
 for rows in h.markets.values():
     for r in rows:
-        if r[0]>day: r[1]=0.01; r[2]=0.02; r[4]=7
+        if r[0] > day:
+            r[1] = 0.01
+            r[2] = 0.02
+            r[4] = 7
 for s in h.documents.values():
-    for y in s['years']:
-        if y['available_at']>stamp:y['revenue']=-1200
-    for row in s['measurements']+s['events']:
-        if row['available_at']>stamp:row['current']=99988877
-cur=h.bundle(day)
-assert cur==old and v.research(cur,study.r.time_at(day),{})[1]==old_input
-assert all(b[0]<=day for a in cur['assets'].values() for b in a['bars'])
-assert all(row['observed_at']<=stamp and row['available_at']<=stamp for row in cur['measurements'])
-assert h.bundle('2026-06-30')['assets']['XOM']['cik']==34088
-assert h.bundle('2026-07-31')['assets']['XOM']['cik']==2115436
+    for y in s["years"]:
+        if y["available_at"] > stamp:
+            y["revenue"] = -1200
+    for row in s["measurements"] + s["events"]:
+        if row["available_at"] > stamp:
+            row["current"] = 99988877
+
+cur = h.bundle(day)
+assert cur == old and v.research(cur, study.r.time_at(day), {})[1] == old_input
+assert all(b[0] <= day for a in cur["assets"].values() for b in a["bars"])
+assert all(
+    row["observed_at"] <= stamp and row["available_at"] <= stamp for row in cur["measurements"]
+)
+assert h.bundle("2026-06-30")["assets"]["XOM"]["cik"] == 34088
+assert h.bundle("2026-07-31")["assets"]["XOM"]["cik"] == 2115436
 """
         with launcher.sealed() as tmp:
             env = dict(os.environ, PYTHONPATH=os.pathsep.join((str(ARCHIVE), str(tmp))))

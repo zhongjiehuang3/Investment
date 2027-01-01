@@ -8,9 +8,11 @@ Investment is a private workspace for company research, cash-flow valuation and 
 
 ## Language and records
 
-The interface opens in English. Select **中文** or use `?lang=zh`. Select **English** or use `?lang=en` to switch back. When only essential cookies are allowed the URL carries the choice. With preferences enabled the browser can remember it. Changing languages keeps evidence, personal notes, database keys and historical observations intact.
+The interface opens in English. Select **中文** or use `?lang=zh`. Select **English** or use `?lang=en` to switch back. With essential cookies only, the URL carries the choice. With preferences enabled, the browser can remember it. Changing languages keeps evidence, personal notes, database keys and historical observations intact.
 
 ## Development
+
+[`server.py`](server.py) handles requests. [`worker.py`](worker.py) claims queued jobs and checks the lease before writing progress or results. [`workbench.py`](workbench.py) prepares records for the [browser interface](static/). See the [valuation methods](OPERATIONS.md#valuation-inputs-and-units) and [replay windows](verification/INTEGRATION.md#replay-windows-and-exclusions) for the inputs behind each result.
 
 ### Install and run locally
 
@@ -31,22 +33,32 @@ Open [the local workspace](http://127.0.0.1:19473/). The server binds to `127.0.
 
 ### Run offline checks
 
-The suite uses isolated databases. The [holdout registration](archives/holdout_2025/protocol.json) also pins the checksums of the replay sources.
+Run these checks from the repository root with the virtual environment active and `INV_MYSQL_CONFIG` unset. The Python tests use isolated databases. Node.js runs the language tests and checks the browser modules.
 
 ```sh
 python3 -B -m unittest discover -s tests -q
 python3 -B -m unittest discover -s ops/cluster
-python3 -B -m strategy_replay --verify
+node --test tests/language.test.mjs
 node --check static/app.js
+node --check static/language.js
+node --check static/research-text.js
 node --check static/research.js
 node --check static/workbench.js
 ```
 
+Verify the [original replay](archives/replay_v2/README.md), then the [registered holdout](archives/holdout_2025/protocol.json) and its independent check. Both replays use the frozen policy in `archives/holdout_2025/policy.zip`. If a file is missing or its checksum differs, report the mismatch and preserve the archive.
+
+```sh
+python3 -B -m strategy_replay --verify
+python3 -B archives/holdout_2025/run.py --verify
+python3 -B archives/holdout_2025/check.py
+```
+
 ## Operations
 
-The Python request handler and worker share a database. Production uses two Tomcat gateways with a single MySQL database on server 2. Keep private settings and operator-managed recovery copies outside deployment packages. See the operations guide for rolling updates, health checks and recovery.
+The Python request handler and worker share a database. Production uses two Tomcat gateways with a single MySQL database on server 2. Keep private settings and operator-managed recovery copies outside deployment packages. See the [operations guide](OPERATIONS.md) for rolling updates, health checks and recovery.
 
-The [observability dashboard](https://www.zhongjiehuang.com/observability/) measures entry, Tomcat, WSGI and MySQL durations. Deploy the compatible `bridge.py` reader before the servlet. Only a validated gateway ID is appended to the internal peer field. The reader strips it before invoking WSGI. Timing packets contain no SQL or parameters.
+The [observability dashboard](https://www.zhongjiehuang.com/observability/) measures entry, Tomcat, WSGI and MySQL durations. Deploy the compatible [`bridge.py` reader](ops/tomcat/bridge.py) before the servlet. Only a validated gateway ID is appended to the internal peer field. The reader strips it before invoking WSGI. Timing packets contain no SQL or parameters.
 
 ## Release and recovery
 

@@ -64,23 +64,35 @@ class Adaptive(unittest.TestCase):
         when = at(days[0], 8)
         candidates = []
         assets = {}
-        for s in self.names + (["MID1", "MID2"] if neutral else []):
-            desired = 0.08 if s.startswith("UP") else -0.06 if s.startswith("DOWN") else 0.025
-            f = desired + model.COST if accurate_score else (0.04 if s.startswith("UP") else -0.04)
-            if s.startswith("MID"):
-                f = 0.0
-            candidates.append({"symbol": s, "as_of": prior(days[0]), "forecast63": f})
-            if mild:
-                if desired > 0:
-                    move = 0.005
-                else:
-                    move = -0.005
+        for symbol in self.names + (["MID1", "MID2"] if neutral else []):
+            if symbol.startswith("UP"):
+                target_return = 0.08
+            elif symbol.startswith("DOWN"):
+                target_return = -0.06
             else:
-                move = desired
-            if bad_neutral and s.startswith("MID"):
-                move = -move
-            realized = (-move if reverse else move) + model.COST
-            assets[s] = asset(days, round(100 * (1 + realized), 8))
+                target_return = 0.025
+
+            if accurate_score:
+                forecast = target_return + model.COST
+            elif symbol.startswith("UP"):
+                forecast = 0.04
+            else:
+                forecast = -0.04
+            if symbol.startswith("MID"):
+                forecast = 0.0
+            candidates.append({"symbol": symbol, "as_of": prior(days[0]), "forecast63": forecast})
+
+            if mild:
+                if target_return > 0:
+                    price_move = 0.005
+                else:
+                    price_move = -0.005
+            else:
+                price_move = target_return
+            if bad_neutral and symbol.startswith("MID"):
+                price_move = -price_move
+            realized_return = (-price_move if reverse else price_move) + model.COST
+            assets[symbol] = asset(days, round(100 * (1 + realized_return), 8))
         model.freeze(self.db, f"D{idx}", candidates, when)
         stamp = at(days[-1], 17)
         model.import_prices(self.db, {"assets": assets, "benchmark": asset(days)}, stamp)

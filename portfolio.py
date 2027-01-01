@@ -45,26 +45,27 @@ def moment(day, hour, minute):
 
 
 def holding(db, closing_day):
-    cash, shares = st.CAPITAL, 0.0
+    # A split applies after the previous fill date through the current fill or closing date.
+    cash_usd, shares = st.CAPITAL, 0.0
     trades = db.execute(
         "SELECT * FROM trades WHERE status='filled' AND substr(executed_at,1,10)<=? ORDER BY executed_at,rowid",
         (closing_day,),
     ).fetchall()
     last = None
-    for t in trades:
-        day = t["executed_at"][:10]
+    for trade in trades:
+        day = trade["executed_at"][:10]
         if last is not None:
             for row in db.execute(
                 "SELECT split FROM bars WHERE symbol='AAPL' AND date>? AND date<=? AND split!=1",
                 (last, day),
             ):
                 shares *= row[0]
-        if t["side"] == "buy":
-            qty = t["quantity"]
+        if trade["side"] == "buy":
+            signed_shares = trade["quantity"]
         else:
-            qty = -t["quantity"]
-        cash -= qty * t["price"] + t["fee"]
-        shares += qty
+            signed_shares = -trade["quantity"]
+        cash_usd -= signed_shares * trade["price"] + trade["fee"]
+        shares += signed_shares
         last = day
     if last:
         for r in db.execute(
@@ -72,10 +73,11 @@ def holding(db, closing_day):
             (last, closing_day),
         ):
             shares *= r[0]
-    return cash, shares
+    return cash_usd, shares
 
 
 def settle(db):
+    # Pending orders in the legacy book use the close. Strategy orders have a separate ledger.
     orders = db.execute(
         "SELECT * FROM trades WHERE status='pending' ORDER BY requested_at,rowid"
     ).fetchall()
@@ -84,13 +86,13 @@ def settle(db):
             day = row["date"]
             if moment(day, 9, 30) <= order["requested_at"]:
                 continue
-            cash, qty = holding(db, day)
-            notional = order["quantity"] * row["price"]
+            cash_usd, shares_held = holding(db, day)
+            notional_usd = order["quantity"] * row["price"]
             reason = ""
-            if order["side"] == "buy" and notional + order["fee"] > cash + 1e-8:
+            if order["side"] == "buy" and notional_usd + order["fee"] > cash_usd + 1e-8:
                 reason = "成交日可用现金不足"
             if order["side"] == "sell" and (
-                order["quantity"] > qty + 1e-8 or cash + notional < order["fee"]
+                order["quantity"] > shares_held + 1e-8 or cash_usd + notional_usd < order["fee"]
             ):
                 reason = "成交日持仓或可用现金不足"
             if reason:
@@ -113,69 +115,71 @@ def settle(db):
 
 def portfolio(db):
     marks = quotes(db)
-    a, spy = marks.get("AAPL"), marks.get("SPY")
+    aapl, spy = marks.get("AAPL"), marks.get("SPY")
     inception = st.meta(db, "inception")
     history = []
     history_rows = common(db, inception[:10])
-    cash, shares = st.CAPITAL, 0.0
-    peak, worst, starting_spy = cash, 0.0, None
+    cash_usd, shares = st.CAPITAL, 0.0
+    peak_usd, max_drawdown, starting_spy = cash_usd, 0.0, None
     filled = {}
-    for t in db.execute("SELECT * FROM trades WHERE status='filled' ORDER BY executed_at,rowid"):
-        filled.setdefault(t["executed_at"][:10], []).append(t)
+    for trade in db.execute(
+        "SELECT * FROM trades WHERE status='filled' ORDER BY executed_at,rowid"
+    ):
+        filled.setdefault(trade["executed_at"][:10], []).append(trade)
     for r in history_rows:
         if moment(r["date"], 9, 30) <= inception:
             continue
         shares *= r["split"]
-        for t in filled.get(r["date"], []):
-            if t["side"] == "buy":
-                qty = t["quantity"]
+        for trade in filled.get(r["date"], []):
+            if trade["side"] == "buy":
+                signed_shares = trade["quantity"]
             else:
-                qty = -t["quantity"]
-            shares += qty
-            cash -= t["price"] * qty + t["fee"]
-        equity = cash + shares * r["price"]
+                signed_shares = -trade["quantity"]
+            shares += signed_shares
+            cash_usd -= trade["price"] * signed_shares + trade["fee"]
+        equity_usd = cash_usd + shares * r["price"]
         if starting_spy is None:
             starting_spy = r["benchmark"]
-        peak = max(peak, equity)
-        draw = equity / peak - 1
-        worst = min(worst, draw)
+        peak_usd = max(peak_usd, equity_usd)
+        drawdown = equity_usd / peak_usd - 1
+        max_drawdown = min(max_drawdown, drawdown)
         history.append(
             dict(
                 date=r["date"],
-                equity=equity,
-                return_pct=equity / st.CAPITAL - 1,
-                drawdown=draw,
+                equity=equity_usd,
+                return_pct=equity_usd / st.CAPITAL - 1,
+                drawdown=drawdown,
                 benchmark_return=r["benchmark"] / starting_spy - 1,
             )
         )
     if shares == 0:
-        equity = cash
-    elif a:
-        equity = cash + shares * a["price"]
+        equity_usd = cash_usd
+    elif aapl:
+        equity_usd = cash_usd + shares * aapl["price"]
     else:
-        equity = None
+        equity_usd = None
     positions = []
     if shares:
         positions.append(
             dict(
                 symbol="AAPL",
                 quantity=shares,
-                price=a["price"] if a else None,
-                date=a["date"] if a else None,
-                market_value=shares * a["price"] if a else None,
-                weight=shares * a["price"] / equity if equity else None,
+                price=aapl["price"] if aapl else None,
+                date=aapl["date"] if aapl else None,
+                market_value=shares * aapl["price"] if aapl else None,
+                weight=shares * aapl["price"] / equity_usd if equity_usd else None,
             )
         )
     return dict(
         initial_cash=st.CAPITAL,
-        cash=cash,
-        equity=equity,
-        profit=equity - st.CAPITAL if equity is not None else None,
-        return_pct=equity / st.CAPITAL - 1 if equity is not None else None,
-        max_drawdown=worst if history else None,
+        cash=cash_usd,
+        equity=equity_usd,
+        profit=equity_usd - st.CAPITAL if equity_usd is not None else None,
+        return_pct=equity_usd / st.CAPITAL - 1 if equity_usd is not None else None,
+        max_drawdown=max_drawdown if history else None,
         positions=positions,
         history=history,
-        quote=a,
+        quote=aapl,
         benchmark=dict(
             symbol="SPY",
             quote=spy,
@@ -199,7 +203,7 @@ def backtest(db, data):
         start, end = (dt.date.fromisoformat(data[k]).isoformat() for k in ("start", "end"))
     except (ValueError, TypeError, KeyError):
         raise Invalid("请使用有效起止日期")
-    capital = number(data.get("capital"), "起始资金", 1, 1e10)
+    capital_usd = number(data.get("capital"), "起始资金", 1, 1e10)
     last = quotes(db).get("AAPL")
     first = db.execute(
         "SELECT min(a.date) FROM bars a JOIN bars b ON b.symbol='SPY' AND b.date=a.date WHERE a.symbol='AAPL'"
@@ -211,29 +215,29 @@ def backtest(db, data):
     rows = common(db, start, end)
     if len(rows) < 2:
         raise Invalid("所选期间至少需要两个共同交易日")
-    first_a, first_b = rows[0]["adjusted"], rows[0]["benchmark"]
-    history, peak, worst = [], capital, 0
+    initial_aapl, initial_spy = rows[0]["adjusted"], rows[0]["benchmark"]
+    history, peak_usd, max_drawdown = [], capital_usd, 0
     for row in rows:
-        ret = row["adjusted"] / first_a - 1
-        eq = capital * (1 + ret)
-        peak = max(peak, eq)
-        draw = eq / peak - 1
-        worst = min(worst, draw)
+        price_return = row["adjusted"] / initial_aapl - 1
+        equity_usd = capital_usd * (1 + price_return)
+        peak_usd = max(peak_usd, equity_usd)
+        drawdown = equity_usd / peak_usd - 1
+        max_drawdown = min(max_drawdown, drawdown)
         history.append(
             dict(
                 date=row["date"],
-                equity=eq,
-                return_pct=ret,
-                drawdown=draw,
-                benchmark_return=row["benchmark"] / first_b - 1,
+                equity=equity_usd,
+                return_pct=price_return,
+                drawdown=drawdown,
+                benchmark_return=row["benchmark"] / initial_spy - 1,
             )
         )
     return dict(
         start=rows[0]["date"],
         end=rows[-1]["date"],
-        capital=capital,
-        return_pct=ret,
-        max_drawdown=worst,
+        capital=capital_usd,
+        return_pct=price_return,
+        max_drawdown=max_drawdown,
         benchmark_return=history[-1]["benchmark_return"],
         history=history,
         source_url=market.PUBLIC["AAPL"],
